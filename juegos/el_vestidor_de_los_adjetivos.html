@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>El Vestidor de los Adjetivos</title>
+
+  <!-- Google Fonts: Fredoka y Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            title: ['Fredoka', 'Nunito', 'sans-serif'],
+            body: ['Nunito', 'sans-serif'],
+          },
+          colors: {
+            ink: '#2D1B4E',
+            sunny: '#FFD93D',
+            coral: '#FF6B6B',
+            mint: '#4ECDC4',
+            berry: '#FF85A1',
+            skycartoon: '#54C6EB',
+            wood: '#D98A4E',
+            wooddark: '#B56932',
+            woodlight: '#F3BA7A',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --ink: #2D1B4E;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      background-color: #FFF4D6;
+    }
+
+    /* Fondo general de lunares pastel */
+    .cartoon-bg {
+      background-color: #FFF3D6;
+      background-image:
+        radial-gradient(#FFE099 2.5px, transparent 2.5px),
+        radial-gradient(#FFD1DC 2px, transparent 2px);
+      background-size: 36px 36px;
+      background-position: 0 0, 18px 18px;
+    }
+
+    /* Bordes y sombras sólidas estilo cómic */
+    .comic-panel {
+      border: 4px solid var(--ink);
+      box-shadow: 0 6px 0 var(--ink);
+    }
+
+    .comic-btn {
+      border: 3.5px solid var(--ink);
+      box-shadow: 0 5px 0 var(--ink);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .comic-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    /* Pared del camerino con rayas pastel suaves */
+    .stage-wallpaper {
+      background: repeating-linear-gradient(
+        90deg,
+        #FFF8EC 0px,
+        #FFF8EC 26px,
+        #FFEAF0 26px,
+        #FFEAF0 52px
+      );
+    }
+
+    /* Textura madera cartoon para el armario */
+    .wardrobe-wood {
+      background: linear-gradient(180deg, #E3965A 0%, #D48144 100%);
+    }
+    .wardrobe-inner {
+      background: linear-gradient(180deg, #7A4424 0%, #5E3219 100%);
+      box-shadow: inset 0 8px 16px rgba(45, 27, 78, 0.35);
+    }
+
+    /* Tarjeta de prenda colgada */
+    .touch-drag {
+      touch-action: none;
+    }
+
+    .garment-card {
+      border: 3.5px solid var(--ink);
+      box-shadow: 0 5px 0 rgba(45, 27, 78, 0.9);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, opacity 0.25s ease;
+    }
+    .garment-card:hover {
+      transform: translateY(-3px) rotate(-1deg);
+    }
+    .garment-card.selected-tap {
+      outline: 4px solid #FFD93D;
+      transform: scale(1.05) translateY(-4px);
+      box-shadow: 0 8px 0 var(--ink);
+    }
+
+    /* Clon flotante durante el arrastre */
+    .dragging-ghost {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      transform-origin: center center;
+      filter: drop-shadow(0 16px 18px rgba(45, 27, 78, 0.28));
+      transition: transform 0.06s linear;
+    }
+
+    /* Halo brillante al acercar prenda al personaje */
+    .drop-halo {
+      opacity: 0;
+      transform: scale(0.92);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .drop-active .drop-halo {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* =======================================================
+       ANIMACIONES DE PERSONAJES CARTOON
+       ======================================================= */
+    @keyframes idleBounce {
+      0%, 100% { transform: translateY(0) scaleY(1); }
+      50% { transform: translateY(-5px) scaleY(1.018); }
+    }
+    .char-idle-group {
+      transform-box: fill-box;
+      transform-origin: bottom center;
+      animation: idleBounce 2.6s ease-in-out infinite;
+    }
+
+    /* Parpadeo natural de ojos */
+    @keyframes cartoonBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95%, 97% { transform: scaleY(0.08); }
+    }
+    .eyes-normal {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: cartoonBlink 4.2s infinite;
+    }
+
+    /* Control de expresiones faciales por clase de estado */
+    .face-hover, .face-happy, .face-confused { display: none; }
+
+    .mood-hover .face-normal { display: none; }
+    .mood-hover .face-hover { display: inline; }
+    .mood-hover .char-idle-group {
+      animation: none;
+      transform: translateY(-8px) scale(1.04);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .mood-happy .face-normal { display: none; }
+    .mood-happy .face-happy { display: inline; }
+    .mood-happy .char-idle-group {
+      animation: happyJump 0.55s ease-in-out 2;
+    }
+
+    .mood-confused .face-normal { display: none; }
+    .mood-confused .face-confused { display: inline; }
+    .mood-confused .char-idle-group {
+      animation: cartoonShake 0.48s ease-in-out;
+    }
+
+    @keyframes happyJump {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      35% { transform: translateY(-20px) scale(0.96, 1.06); }
+      65% { transform: translateY(0) scale(1.05, 0.94); }
+    }
+
+    @keyframes cartoonShake {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      20% { transform: translateX(-11px) rotate(-4deg); }
+      40% { transform: translateX(11px) rotate(4deg); }
+      60% { transform: translateX(-8px) rotate(-3deg); }
+      80% { transform: translateX(8px) rotate(3deg); }
+    }
+
+    /* Aparición elástica ("pop") de cada prenda puesta */
+    .worn-item {
+      opacity: 0;
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: scale(0.3);
+      transition: opacity 0.22s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .worn-item.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Error rebote en la tarjeta */
+    @keyframes cardBoing {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      20% { transform: translateX(-9px) rotate(-5deg); }
+      45% { transform: translateX(9px) rotate(5deg); }
+      70% { transform: translateX(-5px) rotate(-2deg); }
+    }
+    .animate-boing {
+      animation: cardBoing 0.45s ease;
+    }
+
+    /* Partículas y confeti */
+    @keyframes starPop {
+      0% { opacity: 1; transform: translate(0, 0) scale(0.4) rotate(0deg); }
+      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.3) rotate(var(--rot)); }
+    }
+    .star-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      animation: starPop 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    }
+
+    @keyframes confettiFall {
+      0% { opacity: 1; transform: translateY(-10px) rotate(0deg); }
+      100% { opacity: 0; transform: translateY(340px) rotate(520deg); }
+    }
+    .confetti-piece {
+      position: absolute;
+      width: 11px;
+      height: 15px;
+      border-radius: 3px;
+      border: 2px solid var(--ink);
+      pointer-events: none;
+      z-index: 40;
+      animation: confettiFall 1.45s ease-out forwards;
+    }
+
+    /* Bocadillo de cómic con colita */
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -13px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 13px 12px 0 12px;
+      border-style: solid;
+      border-color: var(--ink) transparent transparent transparent;
+    }
+    .speech-bubble::before {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 10px 9px 0 9px;
+      border-style: solid;
+      border-color: var(--bubble-bg, #FFFFFF) transparent transparent transparent;
+      z-index: 2;
+    }
+  </style>
+</head>
+<body class="font-body text-ink cartoon-bg">
+
+  <!-- =========================================================
+       PANTALLA DE INICIO
+       ========================================================= -->
+  <section id="start-screen" class="fixed inset-0 z-30 flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl bg-white comic-panel rounded-[2rem] p-6 sm:p-9 text-center flex flex-col items-center gap-4 relative overflow-hidden">
+      <!-- Banderines decorativos arriba -->
+      <svg viewBox="0 0 600 48" class="absolute top-0 left-0 w-full h-10 pointer-events-none">
+        <path d="M0 6 Q300 32 600 6" fill="none" stroke="#2D1B4E" stroke-width="4"/>
+        <polygon points="40,10 80,14 58,40" fill="#FF6B6B" stroke="#2D1B4E" stroke-width="3"/>
+        <polygon points="120,16 160,19 138,44" fill="#FFD93D" stroke="#2D1B4E" stroke-width="3"/>
+        <polygon points="200,20 240,21 220,46" fill="#4ECDC4" stroke="#2D1B4E" stroke-width="3"/>
+        <polygon points="280,21 320,21 300,46" fill="#FF85A1" stroke="#2D1B4E" stroke-width="3"/>
+        <polygon points="360,21 400,20 380,46" fill="#54C6EB" stroke="#2D1B4E" stroke-width="3"/>
+        <polygon points="440,19 480,16 462,44" fill="#FFD93D" stroke="#2D1B4E" stroke-width="3"/>
+        <polygon points="520,14 560,10 542,40" fill="#FF6B6B" stroke="#2D1B4E" stroke-width="3"/>
+      </svg>
+
+      <div class="mt-6 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sunny border-[3px] border-ink font-title font-bold text-sm tracking-wide">
+        🎨 Lengua de Primaria • El Adjetivo
+      </div>
+
+      <h1 class="font-title text-4xl sm:text-5xl font-bold text-coral leading-tight" style="-webkit-text-stroke: 1.5px #2D1B4E; text-shadow: 0 4px 0 #2D1B4E;">
+        El Vestidor de los Adjetivos
+      </h1>
+
+      <p class="text-ink/85 text-base sm:text-lg font-extrabold max-w-lg leading-snug">
+        ¡Bienvenido al camerino! Arrastra con tu dedo las <span class="text-emerald-600 underline decoration-wavy">3 prendas</span> cuyos adjetivos concuerden en <span class="text-sky-600">género y número</span> con cada personaje.
+      </p>
+
+      <div class="flex flex-wrap items-center justify-center gap-3 my-1">
+        <div class="px-4 py-2 rounded-2xl bg-sky-100 border-[3px] border-ink font-title font-bold text-sm sm:text-base shadow-[0_3px_0_#2D1B4E]">
+          🧒 Sustantivo = Personaje
+        </div>
+        <div class="px-4 py-2 rounded-2xl bg-pink-100 border-[3px] border-ink font-title font-bold text-sm sm:text-base shadow-[0_3px_0_#2D1B4E]">
+          👕 Adjetivo = Prenda
+        </div>
+      </div>
+
+      <button id="btn-start" class="mt-2 font-title text-2xl font-bold text-white bg-coral hover:bg-[#FF5252] px-10 py-3.5 rounded-full comic-btn cursor-pointer">
+        ¡A vestir! ▶️
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       PANTALLA DE JUEGO (100dvh SIN SCROLL)
+       ========================================================= -->
+  <section id="game-screen" class="fixed inset-0 z-10 hidden flex-col p-2 sm:p-3 gap-2 sm:gap-3 max-w-7xl mx-auto">
+
+    <!-- Barra superior estilo cartoon -->
+    <header class="w-full bg-white comic-panel rounded-2xl px-3 sm:px-4 py-1.5 sm:py-2 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <span class="hidden md:inline-flex items-center gap-1.5 font-title text-xl font-bold text-coral whitespace-nowrap">
+          👗 El Vestidor
+        </span>
+
+        <!-- Progreso con estrellitas -->
+        <div class="flex items-center gap-2">
+          <div id="level-stars-bar" class="flex items-center gap-1"></div>
+          <span id="level-counter" class="font-title font-bold text-xs sm:text-sm bg-sky-100 border-2 border-ink px-2.5 py-0.5 rounded-full whitespace-nowrap">
+            1 / 6
+          </span>
+        </div>
+      </div>
+
+      <!-- Controles derecha -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="flex items-center gap-1 bg-sunny border-[3px] border-ink font-title font-bold text-sm sm:text-base px-3 py-0.5 rounded-full shadow-[0_3px_0_#2D1B4E]">
+          ⭐ <span id="score-display">0</span>
+        </div>
+        <button id="btn-rule" class="font-title font-bold text-xs sm:text-sm bg-skycartoon hover:bg-sky-400 text-ink px-3 py-1 rounded-xl comic-btn cursor-pointer">
+          💡 Regla
+        </button>
+        <button id="btn-sound" aria-label="Sonido" class="font-title font-bold text-sm sm:text-base bg-pink-200 hover:bg-pink-300 text-ink px-2.5 py-1 rounded-xl comic-btn cursor-pointer">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Área Principal: Camerino (izq) + Armario de madera (der) -->
+    <main class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-3">
+
+      <!-- =====================================================
+           COLUMNA IZQUIERDA: EL CAMERINO ILUSTRADO
+           ===================================================== -->
+      <section id="drop-zone" class="lg:col-span-6 relative comic-panel rounded-[1.75rem] stage-wallpaper flex flex-col items-center justify-between overflow-hidden p-2.5 sm:p-3">
+
+        <!-- Cortinas laterales cartoon -->
+        <svg viewBox="0 0 60 320" preserveAspectRatio="none" class="absolute top-0 left-0 h-full w-7 sm:w-10 pointer-events-none z-0">
+          <path d="M0 0 L52 0 Q38 90 16 145 Q40 215 24 320 L0 320 Z" fill="#FF6B6B" stroke="#2D1B4E" stroke-width="4"/>
+          <path d="M8 140 Q26 146 28 156 L8 156 Z" fill="#FFD93D" stroke="#2D1B4E" stroke-width="3"/>
+        </svg>
+        <svg viewBox="0 0 60 320" preserveAspectRatio="none" class="absolute top-0 right-0 h-full w-7 sm:w-10 pointer-events-none z-0">
+          <path d="M60 0 L8 0 Q22 90 44 145 Q20 215 36 320 L60 320 Z" fill="#FF6B6B" stroke="#2D1B4E" stroke-width="4"/>
+          <path d="M52 140 Q34 146 32 156 L52 156 Z" fill="#FFD93D" stroke="#2D1B4E" stroke-width="3"/>
+        </svg>
+
+        <!-- Guirnalda de banderines arriba -->
+        <svg viewBox="0 0 420 42" class="absolute top-0 left-0 w-full h-9 pointer-events-none z-0">
+          <path d="M0 4 Q210 26 420 4" fill="none" stroke="#2D1B4E" stroke-width="3.5"/>
+          <polygon points="34,7 64,11 47,34" fill="#FFD93D" stroke="#2D1B4E" stroke-width="2.5"/>
+          <polygon points="94,13 124,15 108,37" fill="#4ECDC4" stroke="#2D1B4E" stroke-width="2.5"/>
+          <polygon points="154,16 184,17 169,39" fill="#FF85A1" stroke="#2D1B4E" stroke-width="2.5"/>
+          <polygon points="236,17 266,16 251,39" fill="#54C6EB" stroke="#2D1B4E" stroke-width="2.5"/>
+          <polygon points="296,15 326,13 312,37" fill="#FFD93D" stroke="#2D1B4E" stroke-width="2.5"/>
+          <polygon points="356,11 386,7 373,34" fill="#4ECDC4" stroke="#2D1B4E" stroke-width="2.5"/>
+        </svg>
+
+        <!-- Suelo de madera cálida -->
+        <div class="absolute bottom-0 left-0 right-0 h-[28%] bg-[#E8A86C] border-t-4 border-ink z-0">
+          <div class="w-full h-full opacity-25" style="background: repeating-linear-gradient(90deg, #9C5A25 0px, #9C5A25 3px, transparent 3px, transparent 68px);"></div>
+        </div>
+
+        <!-- Cabecera del sustantivo + botón de pista -->
+        <div class="w-full flex items-center justify-between gap-2 z-20 px-4 sm:px-6 pt-1">
+          <div class="w-16 hidden sm:block"></div>
+          <div id="noun-label" class="font-title text-xl sm:text-3xl font-bold uppercase tracking-wide text-ink bg-sunny px-6 py-1 rounded-full border-[3.5px] border-ink shadow-[0_4px_0_#2D1B4E]">
+            UN NIÑO
+          </div>
+          <button id="btn-hint" title="Ver pista de género y número" class="font-title font-bold text-xs sm:text-sm bg-white hover:bg-sky-100 text-ink px-2.5 py-1 rounded-xl comic-btn cursor-pointer whitespace-nowrap">
+            🔍 Pista
+          </button>
+        </div>
+
+        <!-- Etiqueta de pista (oculta por defecto) -->
+        <div id="hint-badge" class="hidden z-20 mt-1 px-3.5 py-0.5 rounded-full bg-skycartoon border-[2.5px] border-ink text-ink text-xs sm:text-sm font-title font-bold shadow-[0_2px_0_#2D1B4E]">
+          Masculino · Singular
+        </div>
+
+        <!-- Bocadillo de cómic (Speech Bubble) -->
+        <div id="feedback-bubble" class="speech-bubble pointer-events-none opacity-0 scale-75 transition-all duration-200 absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 w-[88%] max-w-md px-4 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm text-center z-30 border-[3.5px] border-ink shadow-[0_5px_0_#2D1B4E]">
+        </div>
+
+        <!-- Zona central del personaje + alfombra + halo -->
+        <div id="fitting-room" class="relative flex-1 w-full min-h-0 flex items-center justify-center">
+          <!-- Halo brillante cuando se acerca una prenda -->
+          <div class="drop-halo absolute w-56 h-56 sm:w-72 sm:h-72 rounded-full bg-sunny/45 border-4 border-dashed border-coral pointer-events-none z-0"></div>
+
+          <!-- Alfombra ovalada simpática -->
+          <div class="absolute bottom-1 sm:bottom-2 w-[74%] max-w-[330px] h-11 sm:h-14 rounded-full bg-[#FF85A1] border-[3.5px] border-ink shadow-[0_4px_0_rgba(45,27,78,0.28)] z-0 flex items-center justify-center">
+            <div class="w-[82%] h-[62%] rounded-full border-[2.5px] border-dashed border-white/85"></div>
+          </div>
+
+          <!-- Personaje SVG -->
+          <div id="character-svg-container" class="relative z-10 w-full h-full max-h-[265px] sm:max-h-[320px] flex items-end justify-center pb-3 sm:pb-4 mood-idle cursor-pointer"></div>
+        </div>
+
+        <!-- Botón Siguiente Personaje (al completar 3 prendas) -->
+        <div id="next-level-wrap" class="pointer-events-none opacity-0 scale-75 transition-all duration-300 absolute bottom-16 left-1/2 -translate-x-1/2 z-30">
+          <button id="btn-next-level" class="font-title text-lg sm:text-xl font-bold text-ink bg-mint hover:bg-[#38C2B8] px-7 py-2.5 rounded-full comic-btn cursor-pointer whitespace-nowrap animate-bounce">
+            ¡Siguiente personaje! →
+          </button>
+        </div>
+
+        <!-- Frase formada con los 3 adjetivos -->
+        <div id="sentence-box" class="w-full z-20 bg-white border-[3.5px] border-ink shadow-[0_4px_0_#2D1B4E] rounded-2xl px-3 py-1.5 flex flex-wrap items-center justify-center gap-1.5 text-sm sm:text-base font-extrabold text-ink">
+        </div>
+      </section>
+
+      <!-- =====================================================
+           COLUMNA DERECHA: ARMARIO DE MADERA CON PERCHAS
+           ===================================================== -->
+      <section class="lg:col-span-6 comic-panel rounded-[1.75rem] wardrobe-wood p-2.5 sm:p-3 flex flex-col gap-2 min-h-0">
+        <!-- Cabecera del armario -->
+        <div class="flex items-center justify-between px-2 shrink-0">
+          <h2 class="font-title text-lg sm:text-xl font-bold text-white flex items-center gap-2" style="text-shadow: 0 2px 0 #2D1B4E;">
+            🪵 Armario de Adjetivos
+          </h2>
+          <span class="text-xs sm:text-sm font-title font-bold text-ink bg-sunny border-[2.5px] border-ink px-3 py-0.5 rounded-full shadow-[0_2px_0_#2D1B4E]">
+            Arrastra o toca 3 prendas
+          </span>
+        </div>
+
+        <!-- Interior del armario con barra de perchas -->
+        <div class="flex-1 min-h-0 wardrobe-inner rounded-2xl border-[3.5px] border-ink p-2 sm:p-2.5 flex flex-col relative">
+          <!-- Barra metálica decorativa superior -->
+          <div class="w-full h-2.5 rounded-full bg-gradient-to-b from-slate-200 to-slate-400 border-2 border-ink mb-2 shrink-0"></div>
+
+          <!-- Cuadrícula de 6 prendas (3x2 en vertical, 2x3 en horizontal) -->
+          <div id="wardrobe-grid" class="flex-1 min-h-0 grid grid-cols-3 lg:grid-cols-2 grid-rows-2 lg:grid-rows-3 gap-2 sm:gap-2.5">
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </section>
+
+  <!-- =========================================================
+       PANTALLA FINAL DE CELEBRACIÓN
+       ========================================================= -->
+  <section id="victory-screen" class="fixed inset-0 z-30 hidden items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-white comic-panel rounded-[2rem] p-7 sm:p-9 text-center flex flex-col items-center gap-4">
+      <div class="text-7xl animate-bounce">🏆</div>
+      <h2 class="font-title text-3xl sm:text-4xl font-bold text-coral leading-tight" style="-webkit-text-stroke: 1px #2D1B4E; text-shadow: 0 3px 0 #2D1B4E;">
+        ¡Súper Estilista de los Adjetivos!
+      </h2>
+      <p class="text-ink/85 font-extrabold text-base sm:text-lg">
+        ¡Has vestido a los 6 personajes a la perfección dominando el género y el número!
+      </p>
+
+      <div class="grid grid-cols-2 gap-4 w-full my-1">
+        <div class="bg-sunny/40 border-[3px] border-ink rounded-2xl p-3.5 shadow-[0_4px_0_#2D1B4E]">
+          <div id="final-stars" class="font-title text-3xl font-bold text-ink">18 ⭐</div>
+          <div class="text-xs sm:text-sm font-extrabold text-ink/75 mt-0.5">Prendas acertadas</div>
+        </div>
+        <div class="bg-mint/35 border-[3px] border-ink rounded-2xl p-3.5 shadow-[0_4px_0_#2D1B4E]">
+          <div id="final-accuracy" class="font-title text-3xl font-bold text-ink">100%</div>
+          <div class="text-xs sm:text-sm font-extrabold text-ink/75 mt-0.5">Precisión</div>
+        </div>
+      </div>
+
+      <button id="btn-restart" class="mt-2 font-title text-xl font-bold text-white bg-coral hover:bg-[#FF5252] px-9 py-3.5 rounded-full comic-btn cursor-pointer">
+        ¡Jugar otra vez! 🔄
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       MODAL: CUADERNO DE LA REGLA DEL ADJETIVO
+       ========================================================= -->
+  <div id="rule-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/55 backdrop-blur-xs p-4" role="dialog" aria-modal="true">
+    <div class="w-full max-w-lg bg-[#FFFDF5] comic-panel rounded-[2rem] p-5 sm:p-7 flex flex-col gap-3.5 relative">
+      <div class="flex items-center justify-between">
+        <h3 class="font-title text-2xl font-bold text-ink flex items-center gap-2">
+          📓 La Regla del Adjetivo
+        </h3>
+        <button id="btn-close-rule-x" class="w-9 h-9 rounded-full bg-coral text-white font-title font-bold comic-btn flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-2.5 text-sm sm:text-base font-extrabold text-ink/90">
+        <div class="p-3 rounded-2xl bg-sky-100 border-[3px] border-ink">
+          <span class="font-title text-sky-700 text-base">1. ¿Qué es un adjetivo?</span><br>
+          Son palabras que dicen cómo son o cómo están las personas, animales o cosas.
+        </div>
+        <div class="p-3 rounded-2xl bg-emerald-100 border-[3px] border-ink">
+          <span class="font-title text-emerald-700 text-base">2. Género y número:</span><br>
+          El adjetivo siempre concuerda con el sustantivo en <strong>género</strong> (masculino/femenino) y <strong>número</strong> (singular/plural).<br>
+          <span class="text-xs sm:text-sm text-ink/70 italic">Ej.: Un niño simpático • Unas chicas deportivas.</span>
+        </div>
+        <div class="p-3 rounded-2xl bg-amber-100 border-[3px] border-ink">
+          <span class="font-title text-amber-800 text-base">3. De 1 o 2 formas:</span><br>
+          Algunos cambian (<em>alto / alta, sabio / sabia</em>) y otros tienen una sola forma para masculino y femenino (<em>inteligente, elegante, amable, valiente, alegre</em>).
+        </div>
+      </div>
+
+      <button id="btn-close-rule" class="self-center mt-1 font-title text-lg font-bold text-ink bg-sunny hover:bg-amber-300 px-8 py-2 rounded-full comic-btn cursor-pointer">
+        ¡Entendido! 👍
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. EFECTOS DE SONIDO CARTOON (WEB AUDIO API)
+       ========================================================================= */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+      }
+
+      function playTone(freq, type, dur, delay = 0, vol = 0.14) {
+        if (!enabled) return;
+        ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      return {
+        toggle() {
+          enabled = !enabled;
+          return enabled;
+        },
+        // Pop simpático al agarrar
+        pickup() {
+          if (!enabled) return;
+          ensureCtx();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(680, now + 0.09);
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.11);
+        },
+        // Chime alegre al acertar
+        success() {
+          playTone(523.25, 'triangle', 0.14, 0, 0.16);
+          playTone(659.25, 'triangle', 0.14, 0.07, 0.16);
+          playTone(783.99, 'triangle', 0.22, 0.14, 0.18);
+          playTone(1046.5, 'sine', 0.22, 0.21, 0.12);
+        },
+        // Boing gracioso al fallar
+        boing() {
+          if (!enabled) return;
+          ensureCtx();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.exponentialRampToValueAtTime(125, now + 0.12);
+          osc.frequency.exponentialRampToValueAtTime(185, now + 0.24);
+          osc.frequency.exponentialRampToValueAtTime(115, now + 0.36);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        },
+        // Fanfarria al completar personaje
+        levelComplete() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 'triangle', 0.24, i * 0.085, 0.17));
+        },
+        // Celebración final
+        victory() {
+          const notes = [523.25, 659.25, 783.99, 659.25, 783.99, 1046.5];
+          const times = [0, 0.1, 0.2, 0.32, 0.42, 0.54];
+          notes.forEach((n, i) => playTone(n, 'triangle', 0.28, times[i], 0.18));
+        }
+      };
+    })();
+
+    /* =========================================================================
+       2. ICONOS SVG DE PRENDAS CARTOON (PARA LAS PERCHAS DEL ARMARIO)
+       ========================================================================= */
+    const INK = '#2D1B4E';
+
+    const CLOTHING_ICONS = {
+      gorra: (c = '#FF6B6B') => `<svg viewBox="0 0 100 90" class="w-full h-full"><path d="M18 54 C18 26 36 16 54 16 C72 16 84 28 84 54 Z" fill="${c}" stroke="${INK}" stroke-width="4.5"/><path d="M14 54 Q52 46 92 58 Q93 67 82 68 Q46 60 14 61 Z" fill="#FFD93D" stroke="${INK}" stroke-width="4"/><circle cx="54" cy="15" r="5.5" fill="#FFD93D" stroke="${INK}" stroke-width="3.5"/><path d="M32 28 Q42 22 52 24" fill="none" stroke="#FFF" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/></svg>`,
+      sudadera: (c = '#54C6EB') => `<svg viewBox="0 0 100 90" class="w-full h-full"><path d="M30 16 L10 34 L18 64 L30 58 L30 78 L70 78 L70 58 L82 64 L90 34 L70 16 Q50 26 30 16 Z" fill="${c}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/><polygon points="50,32 54,42 65,42 56,49 59,59 50,53 41,59 44,49 35,42 46,42" fill="#FFD93D" stroke="${INK}" stroke-width="2.5"/><rect x="36" y="64" width="28" height="10" rx="5" fill="#FFF" opacity="0.45"/></svg>`,
+      zapatillas: (c = '#4ECDC4') => `<svg viewBox="0 0 100 90" class="w-full h-full"><path d="M14 54 Q18 32 36 32 L54 44 L82 48 Q90 50 90 60 L90 68 L14 68 Z" fill="${c}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/><rect x="12" y="62" width="80" height="10" rx="5" fill="#FFF" stroke="${INK}" stroke-width="4"/><line x1="42" y1="40" x2="50" y2="35" stroke="#FFF" stroke-width="4" stroke-linecap="round"/><line x1="50" y1="45" x2="58" y2="40" stroke="#FFF" stroke-width="4" stroke-linecap="round"/></svg>`,
+      sombrero: (c = '#FF85A1') => `<svg viewBox="0 0 100 90" class="w-full h-full"><ellipse cx="50" cy="60" rx="43" ry="13" fill="${c}" stroke="${INK}" stroke-width="4.5"/><path d="M26 56 C26 26 36 18 50 18 C64 18 74 26 74 56 Z" fill="${c}" stroke="${INK}" stroke-width="4.5"/><path d="M26 48 Q50 54 74 48 L74 56 Q50 62 26 56 Z" fill="#FFD93D" stroke="${INK}" stroke-width="3"/><circle cx="70" cy="52" r="7" fill="#FF6B6B" stroke="${INK}" stroke-width="3"/></svg>`,
+      chaqueta: (c = '#A855F7') => `<svg viewBox="0 0 100 90" class="w-full h-full"><path d="M30 14 L10 34 L18 68 L30 62 L30 80 L70 80 L70 62 L82 68 L90 34 L70 14 Z" fill="${c}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/><line x1="50" y1="22" x2="50" y2="80" stroke="${INK}" stroke-width="4"/><circle cx="42" cy="40" r="3.5" fill="#FFD93D" stroke="${INK}" stroke-width="2"/><circle cx="42" cy="56" r="3.5" fill="#FFD93D" stroke="${INK}" stroke-width="2"/></svg>`,
+      botines: (c = '#FF6B6B') => `<svg viewBox="0 0 100 90" class="w-full h-full"><path d="M24 18 L52 18 L54 46 L78 52 Q86 55 86 64 L86 72 L24 72 Z" fill="${c}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/><rect x="22" y="65" width="66" height="9" rx="4" fill="#2D1B4E"/><circle cx="40" cy="32" r="4" fill="#FFD93D"/><circle cx="40" cy="44" r="4" fill="#FFD93D"/></svg>`,
+      boina: (c = '#7C3AED') => `<svg viewBox="0 0 100 90" class="w-full h-full"><ellipse cx="50" cy="50" rx="39" ry="20" fill="${c}" stroke="${INK}" stroke-width="4.5"/><path d="M48 30 L53 18" stroke="${INK}" stroke-width="5.5" stroke-linecap="round"/><path d="M28 42 Q44 34 62 38" fill="none" stroke="#FFF" stroke-width="3.5" stroke-linecap="round" opacity="0.5"/></svg>`,
+      chaleco: (c = '#14B8A6') => `<svg viewBox="0 0 100 90" class="w-full h-full"><path d="M28 14 L42 14 L50 34 L58 14 L72 14 L76 80 L24 80 Z" fill="${c}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/><polygon points="50,40 60,52 50,64 40,52" fill="#FFD93D" stroke="${INK}" stroke-width="3"/><polygon points="35,56 42,65 35,74 28,65" fill="#FF85A1" stroke="${INK}" stroke-width="2.5"/><polygon points="65,56 72,65 65,74 58,65" fill="#FF85A1" stroke="${INK}" stroke-width="2.5"/></svg>`,
+      bufanda: (c = '#FF6B6B') => `<svg viewBox="0 0 100 90" class="w-full h-full"><rect x="16" y="20" width="68" height="24" rx="11" fill="${c}" stroke="${INK}" stroke-width="4.5"/><path d="M56 42 L76 42 L80 80 L60 80 Z" fill="${c}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/><line x1="59" y1="58" x2="77" y2="58" stroke="#FFD93D" stroke-width="6"/><line x1="60" y1="70" x2="78" y2="70" stroke="#FFD93D" stroke-width="5"/></svg>`,
+      camiseta: (c = '#FFD93D') => `<svg viewBox="0 0 100 90" class="w-full h-full"><path d="M30 16 L10 32 L20 48 L30 42 L30 78 L70 78 L70 42 L80 48 L90 32 L70 16 Q50 26 30 16 Z" fill="${c}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/><text x="50" y="59" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="28" fill="#FF6B6B" stroke="${INK}" stroke-width="1.5">10</text></svg>`,
+      diadema: (c = '#FF85A1') => `<svg viewBox="0 0 100 90" class="w-full h-full"><path d="M20 70 C20 20 80 20 80 70" fill="none" stroke="${c}" stroke-width="11" stroke-linecap="round"/><path d="M20 70 C20 20 80 20 80 70" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><polygon points="50,14 55,25 67,25 57,32 61,43 50,36 39,43 43,32 33,25 45,25" fill="#FFD93D" stroke="${INK}" stroke-width="3"/></svg>`,
+      vaquera: (c = '#3B82F6') => `<svg viewBox="0 0 100 90" class="w-full h-full"><path d="M30 14 L10 34 L18 68 L30 62 L30 80 L70 80 L70 62 L82 68 L90 34 L70 14 Z" fill="${c}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/><rect x="35" y="42" width="11" height="12" rx="2" fill="#60A5FA" stroke="${INK}" stroke-width="2.5"/><rect x="54" y="42" width="11" height="12" rx="2" fill="#60A5FA" stroke="${INK}" stroke-width="2.5"/><line x1="50" y1="22" x2="50" y2="80" stroke="${INK}" stroke-width="3.5"/></svg>`,
+      boina_artista: (c = '#EC4899') => `<svg viewBox="0 0 100 90" class="w-full h-full"><ellipse cx="50" cy="52" rx="40" ry="20" fill="${c}" stroke="${INK}" stroke-width="4.5"/><circle cx="50" cy="24" r="9" fill="#FFD93D" stroke="${INK}" stroke-width="3.5"/><circle cx="34" cy="48" r="4" fill="#FFF" opacity="0.65"/></svg>`,
+      peto: (c = '#4ECDC4') => `<svg viewBox="0 0 100 90" class="w-full h-full"><path d="M30 16 L40 16 L40 34 L60 34 L60 16 L70 16 L76 80 L24 80 Z" fill="${c}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/><rect x="37" y="44" width="26" height="18" rx="5" fill="#FFD93D" stroke="${INK}" stroke-width="3"/><circle cx="35" cy="36" r="3.5" fill="#FF6B6B" stroke="${INK}" stroke-width="2"/><circle cx="65" cy="36" r="3.5" fill="#FF6B6B" stroke="${INK}" stroke-width="2"/></svg>`,
+      capa: (c = '#FF6B6B') => `<svg viewBox="0 0 100 90" class="w-full h-full"><path d="M32 18 L68 18 L86 78 Q50 68 14 78 Z" fill="${c}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/><circle cx="50" cy="22" r="8" fill="#FFD93D" stroke="${INK}" stroke-width="3.5"/><polygon points="50,36 54,46 65,46 56,52 59,62 50,56 41,62 44,52 35,46 46,46" fill="#FFD93D" stroke="${INK}" stroke-width="2.5"/></svg>`,
+      pantalon: (c = '#38BDF8') => `<svg viewBox="0 0 100 90" class="w-full h-full"><path d="M26 14 L74 14 L80 80 L55 80 L50 44 L45 80 L20 80 Z" fill="${c}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/><line x1="26" y1="24" x2="74" y2="24" stroke="${INK}" stroke-width="3.5"/></svg>`
+    };
+
+    /* =========================================================================
+       3. BLOQUE DE CARA EXPRESIVA REUTILIZABLE (NORMAL / HOVER / HAPPY / CONFUSED)
+       ========================================================================= */
+    function cartoonFace(cx, cy, glasses = false) {
+      return `
+        <!-- Mofletes sonrosados -->
+        <ellipse cx="${cx - 24}" cy="${cy + 12}" rx="8" ry="5" fill="#FF9EB5" opacity="0.75"/>
+        <ellipse cx="${cx + 24}" cy="${cy + 12}" rx="8" ry="5" fill="#FF9EB5" opacity="0.75"/>
+
+        <!-- ESTADO NORMAL (parpadea solo) -->
+        <g class="face-normal">
+          <g class="eyes-normal">
+            <ellipse cx="${cx - 15}" cy="${cy}" rx="6.5" ry="8" fill="${INK}"/>
+            <circle cx="${cx - 17}" cy="${cy - 3}" r="2.6" fill="#FFF"/>
+            <ellipse cx="${cx + 15}" cy="${cy}" rx="6.5" ry="8" fill="${INK}"/>
+            <circle cx="${cx + 13}" cy="${cy - 3}" r="2.6" fill="#FFF"/>
+          </g>
+          <path d="M${cx - 21} ${cy - 13} Q${cx - 15} ${cy - 17} ${cx - 9} ${cy - 13}" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+          <path d="M${cx + 9} ${cy - 13} Q${cx + 15} ${cy - 17} ${cx + 21} ${cy - 13}" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+          <path d="M${cx - 12} ${cy + 15} Q${cx} ${cy + 27} ${cx + 12} ${cy + 15}" fill="none" stroke="${INK}" stroke-width="3.8" stroke-linecap="round"/>
+        </g>
+
+        <!-- ESTADO HOVER (¡Ooh! emocionado) -->
+        <g class="face-hover">
+          <ellipse cx="${cx - 15}" cy="${cy - 1}" rx="7.5" ry="9.5" fill="${INK}"/>
+          <circle cx="${cx - 17.5}" cy="${cy - 4}" r="3.2" fill="#FFF"/>
+          <circle cx="${cx - 12}" cy="${cy + 3}" r="1.5" fill="#FFF"/>
+          <ellipse cx="${cx + 15}" cy="${cy - 1}" rx="7.5" ry="9.5" fill="${INK}"/>
+          <circle cx="${cx + 12.5}" cy="${cy - 4}" r="3.2" fill="#FFF"/>
+          <circle cx="${cx + 18}" cy="${cy + 3}" r="1.5" fill="#FFF"/>
+          <path d="M${cx - 22} ${cy - 16} Q${cx - 15} ${cy - 22} ${cx - 8} ${cy - 16}" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M${cx + 8} ${cy - 16} Q${cx + 15} ${cy - 22} ${cx + 22} ${cy - 16}" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>
+          <ellipse cx="${cx}" cy="${cy + 19}" rx="7" ry="8.5" fill="#FF6B6B" stroke="${INK}" stroke-width="3.5"/>
+        </g>
+
+        <!-- ESTADO HAPPY (ojos ^ ^ + gran sonrisa) -->
+        <g class="face-happy">
+          <path d="M${cx - 22} ${cy + 2} Q${cx - 15} ${cy - 10} ${cx - 8} ${cy + 2}" fill="none" stroke="${INK}" stroke-width="4.2" stroke-linecap="round"/>
+          <path d="M${cx + 8} ${cy + 2} Q${cx + 15} ${cy - 10} ${cx + 22} ${cy + 2}" fill="none" stroke="${INK}" stroke-width="4.2" stroke-linecap="round"/>
+          <path d="M${cx - 15} ${cy + 12} Q${cx} ${cy + 32} ${cx + 15} ${cy + 12} Z" fill="#FF6B6B" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M${cx - 8} ${cy + 22} Q${cx} ${cy + 27} ${cx + 8} ${cy + 22}" fill="#FF9EB5"/>
+        </g>
+
+        <!-- ESTADO CONFUSED (cejas asimétricas + boca ondulada + gotita de sudor) -->
+        <g class="face-confused">
+          <ellipse cx="${cx - 15}" cy="${cy + 1}" rx="6.5" ry="7.5" fill="${INK}"/>
+          <circle cx="${cx - 17}" cy="${cy - 2}" r="2.2" fill="#FFF"/>
+          <ellipse cx="${cx + 15}" cy="${cy + 1}" rx="6.5" ry="7.5" fill="${INK}"/>
+          <circle cx="${cx + 13}" cy="${cy - 2}" r="2.2" fill="#FFF"/>
+          <path d="M${cx - 22} ${cy - 12} L${cx - 8} ${cy - 16}" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M${cx + 8} ${cy - 17} L${cx + 22} ${cy - 10}" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M${cx - 12} ${cy + 19} Q${cx - 6} ${cy + 13} ${cx} ${cy + 19} Q${cx + 6} ${cy + 25} ${cx + 12} ${cy + 19}" fill="none" stroke="${INK}" stroke-width="3.8" stroke-linecap="round"/>
+          <!-- Gotita de sudor cartoon -->
+          <path d="M${cx + 34} ${cy - 18} Q${cx + 42} ${cy - 4} ${cx + 34} ${cy - 2} Q${cx + 26} ${cy - 4} ${cx + 34} ${cy - 18} Z" fill="#54C6EB" stroke="${INK}" stroke-width="2.5"/>
+        </g>
+
+        ${glasses ? `
+          <g opacity="0.92">
+            <circle cx="${cx - 15}" cy="${cy + 1}" r="12" fill="#E0F2FE" fill-opacity="0.45" stroke="${INK}" stroke-width="3"/>
+            <circle cx="${cx + 15}" cy="${cy + 1}" r="12" fill="#E0F2FE" fill-opacity="0.45" stroke="${INK}" stroke-width="3"/>
+            <line x1="${cx - 3}" y1="${cy + 1}" x2="${cx + 3}" y2="${cy + 1}" stroke="${INK}" stroke-width="3"/>
+          </g>
+        ` : ''}
+      `;
+    }
+
+    /* =========================================================================
+       4. PERSONAJES SVG CARTOON 2D + CAPAS DE PRENDAS (3 ZONAS POR PERSONAJE)
+       ========================================================================= */
+    function getCharacterSVG(levelId) {
+      switch (levelId) {
+        case 1: // UN NIÑO
+          return `<svg viewBox="0 0 260 320" class="h-full w-auto max-w-full overflow-visible">
+            <g class="char-idle-group">
+              <!-- Piernas y pies base -->
+              <rect x="98" y="216" width="22" height="62" rx="11" fill="#475569" stroke="${INK}" stroke-width="4.5"/>
+              <rect x="140" y="216" width="22" height="62" rx="11" fill="#475569" stroke="${INK}" stroke-width="4.5"/>
+              <ellipse cx="106" cy="280" rx="18" ry="10" fill="#CBD5E1" stroke="${INK}" stroke-width="4"/>
+              <ellipse cx="154" cy="280" rx="18" ry="10" fill="#CBD5E1" stroke="${INK}" stroke-width="4"/>
+              <!-- Brazos -->
+              <path d="M84 152 Q58 178 66 204" fill="none" stroke="#FFD0B0" stroke-width="20" stroke-linecap="round"/>
+              <path d="M84 152 Q58 178 66 204" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round" opacity="0.15"/>
+              <path d="M176 152 Q202 178 194 204" fill="none" stroke="#FFD0B0" stroke-width="20" stroke-linecap="round"/>
+              <!-- Torso base -->
+              <rect x="86" y="138" width="88" height="86" rx="28" fill="#F8FAFC" stroke="${INK}" stroke-width="4.5"/>
+              <!-- Orejas -->
+              <circle cx="76" cy="96" r="12" fill="#FFD0B0" stroke="${INK}" stroke-width="4"/>
+              <circle cx="184" cy="96" r="12" fill="#FFD0B0" stroke="${INK}" stroke-width="4"/>
+              <!-- Cabeza grande cartoon -->
+              <circle cx="130" cy="92" r="54" fill="#FFD0B0" stroke="${INK}" stroke-width="4.5"/>
+              <!-- Pelo con mechón -->
+              <path d="M76 84 C78 34 182 34 184 84 C166 56 146 66 130 56 C112 66 92 56 76 84 Z" fill="#7C4A21" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
+              <path d="M126 38 Q138 20 150 38" fill="#7C4A21" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+              ${cartoonFace(130, 94)}
+
+              <!-- PRENDA 3 (Pies): Zapatillas deportivas (inteligente) -->
+              <g id="worn-zapatillas" class="worn-item">
+                <path d="M82 272 Q86 254 106 256 L124 266 L126 284 L82 284 Z" fill="#4ECDC4" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+                <rect x="80" y="278" width="48" height="8" rx="4" fill="#FFF" stroke="${INK}" stroke-width="3.5"/>
+                <path d="M134 266 L154 256 Q174 254 178 272 L178 284 L134 284 Z" fill="#4ECDC4" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+                <rect x="132" y="278" width="48" height="8" rx="4" fill="#FFF" stroke="${INK}" stroke-width="3.5"/>
+              </g>
+              <!-- PRENDA 2 (Torso): Sudadera con estrella (simpático) -->
+              <g id="worn-sudadera" class="worn-item">
+                <path d="M84 138 L52 168 L68 188 L86 174 L86 226 L174 226 L174 174 L192 188 L208 168 L176 138 Q130 152 84 138 Z" fill="#54C6EB" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
+                <polygon points="130,162 135,175 149,175 138,183 142,196 130,188 118,196 122,183 111,175 125,175" fill="#FFD93D" stroke="${INK}" stroke-width="3"/>
+              </g>
+              <!-- PRENDA 1 (Cabeza): Gorra con visera (alto) -->
+              <g id="worn-gorra" class="worn-item">
+                <path d="M74 64 C74 20 186 20 186 64 Z" fill="#FF6B6B" stroke="${INK}" stroke-width="4.5"/>
+                <path d="M70 64 Q130 50 206 68 Q208 79 190 80 Q130 68 70 70 Z" fill="#FFD93D" stroke="${INK}" stroke-width="4"/>
+                <circle cx="130" cy="24" r="7" fill="#FFD93D" stroke="${INK}" stroke-width="3.5"/>
+              </g>
+            </g>
+          </svg>`;
+
+        case 2: // UNA MUJER
+          return `<svg viewBox="0 0 260 320" class="h-full w-auto max-w-full overflow-visible">
+            <g class="char-idle-group">
+              <!-- Melena trasera -->
+              <path d="M72 86 C62 154 70 184 94 188 L166 188 C190 184 198 154 188 86 Z" fill="#5C2D2B" stroke="${INK}" stroke-width="4.5"/>
+              <!-- Piernas -->
+              <rect x="102" y="218" width="18" height="60" rx="9" fill="#F8C6A8" stroke="${INK}" stroke-width="4.5"/>
+              <rect x="140" y="218" width="18" height="60" rx="9" fill="#F8C6A8" stroke="${INK}" stroke-width="4.5"/>
+              <ellipse cx="109" cy="280" rx="16" ry="9" fill="#CBD5E1" stroke="${INK}" stroke-width="4"/>
+              <ellipse cx="151" cy="280" rx="16" ry="9" fill="#CBD5E1" stroke="${INK}" stroke-width="4"/>
+              <!-- Brazos -->
+              <path d="M88 152 Q64 182 72 206" fill="none" stroke="#F8C6A8" stroke-width="17" stroke-linecap="round"/>
+              <path d="M172 152 Q196 182 188 206" fill="none" stroke="#F8C6A8" stroke-width="17" stroke-linecap="round"/>
+              <!-- Vestido base -->
+              <path d="M92 140 L168 140 L178 228 L82 228 Z" fill="#FCE7F3" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
+              <!-- Cabeza -->
+              <circle cx="130" cy="92" r="50" fill="#F8C6A8" stroke="${INK}" stroke-width="4.5"/>
+              <path d="M80 86 C86 38 174 38 180 86 C158 62 104 62 80 86 Z" fill="#5C2D2B" stroke="${INK}" stroke-width="4.5"/>
+              ${cartoonFace(130, 94)}
+
+              <!-- PRENDA 3 (Pies): Botines de colores (rápida) -->
+              <g id="worn-botines" class="worn-item">
+                <path d="M96 250 L122 250 L124 284 L84 284 Q84 270 96 266 Z" fill="#FF6B6B" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M138 250 L164 250 L164 266 Q176 270 176 284 L136 284 Z" fill="#FF6B6B" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+                <circle cx="109" cy="264" r="3.5" fill="#FFD93D"/><circle cx="151" cy="264" r="3.5" fill="#FFD93D"/>
+              </g>
+              <!-- PRENDA 2 (Torso): Chaqueta moderna (trabajadora) -->
+              <g id="worn-chaqueta" class="worn-item">
+                <path d="M90 138 L62 168 L74 202 L90 194 L90 218 L170 218 L170 194 L186 202 L198 168 L170 138 Z" fill="#A855F7" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
+                <line x1="130" y1="146" x2="130" y2="218" stroke="${INK}" stroke-width="4"/>
+                <circle cx="120" cy="172" r="4" fill="#FFD93D" stroke="${INK}" stroke-width="2"/>
+                <circle cx="120" cy="192" r="4" fill="#FFD93D" stroke="${INK}" stroke-width="2"/>
+              </g>
+              <!-- PRENDA 1 (Cabeza): Sombrero con lazo (elegante) -->
+              <g id="worn-sombrero" class="worn-item">
+                <ellipse cx="130" cy="54" rx="68" ry="15" fill="#FF85A1" stroke="${INK}" stroke-width="4.5"/>
+                <path d="M92 52 C92 16 168 16 168 52 Z" fill="#FF85A1" stroke="${INK}" stroke-width="4.5"/>
+                <rect x="92" y="42" width="76" height="10" fill="#FFD93D" stroke="${INK}" stroke-width="3"/>
+                <circle cx="164" cy="47" r="8" fill="#FF6B6B" stroke="${INK}" stroke-width="3"/>
+              </g>
+            </g>
+          </svg>`;
+
+        case 3: // UN ANCIANO
+          return `<svg viewBox="0 0 260 320" class="h-full w-auto max-w-full overflow-visible">
+            <g class="char-idle-group">
+              <!-- Piernas -->
+              <rect x="98" y="216" width="24" height="62" rx="10" fill="#64748B" stroke="${INK}" stroke-width="4.5"/>
+              <rect x="138" y="216" width="24" height="62" rx="10" fill="#64748B" stroke="${INK}" stroke-width="4.5"/>
+              <ellipse cx="107" cy="280" rx="18" ry="10" fill="#7C4A21" stroke="${INK}" stroke-width="4"/>
+              <ellipse cx="153" cy="280" rx="18" ry="10" fill="#7C4A21" stroke="${INK}" stroke-width="4"/>
+              <!-- Brazos -->
+              <path d="M84 152 Q58 180 66 206" fill="none" stroke="#F1F5F9" stroke-width="21" stroke-linecap="round"/>
+              <path d="M176 152 Q202 180 194 206" fill="none" stroke="#F1F5F9" stroke-width="21" stroke-linecap="round"/>
+              <!-- Camisa base -->
+              <rect x="86" y="138" width="88" height="86" rx="26" fill="#FFFFFF" stroke="${INK}" stroke-width="4.5"/>
+              <!-- Orejas + pelo canoso lateral -->
+              <circle cx="76" cy="96" r="12" fill="#FFD0B0" stroke="${INK}" stroke-width="4"/>
+              <circle cx="184" cy="96" r="12" fill="#FFD0B0" stroke="${INK}" stroke-width="4"/>
+              <circle cx="130" cy="92" r="52" fill="#FFD0B0" stroke="${INK}" stroke-width="4.5"/>
+              <circle cx="80" cy="76" r="16" fill="#E2E8F0" stroke="${INK}" stroke-width="4"/>
+              <circle cx="180" cy="76" r="16" fill="#E2E8F0" stroke="${INK}" stroke-width="4"/>
+              ${cartoonFace(130, 90, false)}
+              <!-- Bigote blanco simpático -->
+              <path d="M104 112 Q117 102 130 110 Q143 102 156 112 Q142 124 130 117 Q118 124 104 112 Z" fill="#FFFFFF" stroke="${INK}" stroke-width="3.5"/>
+
+              <!-- PRENDA 2 (Torso): Chaleco de rombos (cariñoso) -->
+              <g id="worn-chaleco" class="worn-item">
+                <path d="M86 138 L114 138 L130 170 L146 138 L174 138 L176 224 L84 224 Z" fill="#14B8A6" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
+                <polygon points="130,174 144,192 130,210 116,192" fill="#FFD93D" stroke="${INK}" stroke-width="3"/>
+                <polygon points="104,186 114,200 104,214 94,200" fill="#FF85A1" stroke="${INK}" stroke-width="2.5"/>
+                <polygon points="156,186 166,200 156,214 146,200" fill="#FF85A1" stroke="${INK}" stroke-width="2.5"/>
+              </g>
+              <!-- PRENDA 3 (Cuello): Bufanda cálida (amable) -->
+              <g id="worn-bufanda" class="worn-item">
+                <rect x="86" y="128" width="88" height="24" rx="11" fill="#FF6B6B" stroke="${INK}" stroke-width="4.5"/>
+                <path d="M142 150 L164 150 L168 202 L146 202 Z" fill="#FF6B6B" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
+                <line x1="145" y1="176" x2="165" y2="176" stroke="#FFD93D" stroke-width="6"/>
+              </g>
+              <!-- PRENDA 1 (Cabeza): Boina clásica + gafitas (sabio) -->
+              <g id="worn-boina" class="worn-item">
+                <ellipse cx="130" cy="48" rx="58" ry="20" fill="#7C3AED" stroke="${INK}" stroke-width="4.5"/>
+                <path d="M128 28 L134 14" stroke="${INK}" stroke-width="5.5" stroke-linecap="round"/>
+                <circle cx="115" cy="91" r="13" fill="#E0F2FE" fill-opacity="0.45" stroke="${INK}" stroke-width="3.5"/>
+                <circle cx="145" cy="91" r="13" fill="#E0F2FE" fill-opacity="0.45" stroke="${INK}" stroke-width="3.5"/>
+                <line x1="128" y1="91" x2="132" y2="91" stroke="${INK}" stroke-width="3.5"/>
+              </g>
+            </g>
+          </svg>`;
+
+        case 4: // UNOS NIÑOS (2 personajes juntos)
+          return `<svg viewBox="0 0 340 300" class="h-full w-auto max-w-full overflow-visible">
+            <g class="char-idle-group">
+              <!-- NIÑO 1 (Izquierda) -->
+              <g transform="translate(8, 12)">
+                <rect x="52" y="196" width="18" height="54" rx="9" fill="#3B82F6" stroke="${INK}" stroke-width="4"/>
+                <rect x="82" y="196" width="18" height="54" rx="9" fill="#3B82F6" stroke="${INK}" stroke-width="4"/>
+                <ellipse cx="59" cy="252" rx="14" ry="8" fill="#CBD5E1" stroke="${INK}" stroke-width="3.5"/>
+                <ellipse cx="93" cy="252" rx="14" ry="8" fill="#CBD5E1" stroke="${INK}" stroke-width="3.5"/>
+                <rect x="42" y="128" width="68" height="74" rx="22" fill="#F8FAFC" stroke="${INK}" stroke-width="4"/>
+                <circle cx="76" cy="84" r="42" fill="#FFD0B0" stroke="${INK}" stroke-width="4"/>
+                <path d="M34 78 C38 38 114 38 118 78 C100 56 52 56 34 78 Z" fill="#7C4A21" stroke="${INK}" stroke-width="4"/>
+                ${cartoonFace(76, 86)}
+              </g>
+              <!-- NIÑO 2 (Derecha) -->
+              <g transform="translate(172, 12)">
+                <rect x="52" y="196" width="18" height="54" rx="9" fill="#14B8A6" stroke="${INK}" stroke-width="4"/>
+                <rect x="82" y="196" width="18" height="54" rx="9" fill="#14B8A6" stroke="${INK}" stroke-width="4"/>
+                <ellipse cx="59" cy="252" rx="14" ry="8" fill="#CBD5E1" stroke="${INK}" stroke-width="3.5"/>
+                <ellipse cx="93" cy="252" rx="14" ry="8" fill="#CBD5E1" stroke="${INK}" stroke-width="3.5"/>
+                <rect x="42" y="128" width="68" height="74" rx="22" fill="#F8FAFC" stroke="${INK}" stroke-width="4"/>
+                <circle cx="76" cy="84" r="42" fill="#E3A87C" stroke="${INK}" stroke-width="4"/>
+                <path d="M34 78 C38 38 114 38 118 78 C100 56 52 56 34 78 Z" fill="#2D1B4E" stroke="${INK}" stroke-width="4"/>
+                ${cartoonFace(76, 86)}
+              </g>
+
+              <!-- PRENDA 3 (Pies): Zapatillas molonas (alegres) -->
+              <g id="worn-zapatillas" class="worn-item">
+                <rect x="48" y="252" width="32" height="16" rx="8" fill="#4ECDC4" stroke="${INK}" stroke-width="3.5"/>
+                <rect x="86" y="252" width="32" height="16" rx="8" fill="#4ECDC4" stroke="${INK}" stroke-width="3.5"/>
+                <rect x="212" y="252" width="32" height="16" rx="8" fill="#4ECDC4" stroke="${INK}" stroke-width="3.5"/>
+                <rect x="250" y="252" width="32" height="16" rx="8" fill="#4ECDC4" stroke="${INK}" stroke-width="3.5"/>
+              </g>
+              <!-- PRENDA 2 (Torso): Camisetas deportivas con número (rápidos) -->
+              <g id="worn-camisetas" class="worn-item">
+                <rect x="46" y="138" width="76" height="76" rx="20" fill="#FFD93D" stroke="${INK}" stroke-width="4"/>
+                <text x="84" y="188" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="28" fill="#FF6B6B" stroke="${INK}" stroke-width="1.5">10</text>
+                <rect x="210" y="138" width="76" height="76" rx="20" fill="#FFD93D" stroke="${INK}" stroke-width="4"/>
+                <text x="248" y="188" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="28" fill="#FF6B6B" stroke="${INK}" stroke-width="1.5">10</text>
+              </g>
+              <!-- PRENDA 1 (Cabeza): Gorras de colores (traviesos) -->
+              <g id="worn-gorras" class="worn-item">
+                <path d="M40 72 C40 36 128 36 128 72 Z" fill="#FF6B6B" stroke="${INK}" stroke-width="4"/>
+                <path d="M38 72 Q84 62 142 76 L132 84 Q84 74 38 78 Z" fill="#FFD93D" stroke="${INK}" stroke-width="3.5"/>
+                <path d="M204 72 C204 36 292 36 292 72 Z" fill="#54C6EB" stroke="${INK}" stroke-width="4"/>
+                <path d="M202 72 Q248 62 306 76 L296 84 Q248 74 202 78 Z" fill="#FFD93D" stroke="${INK}" stroke-width="3.5"/>
+              </g>
+            </g>
+          </svg>`;
+
+        case 5: // UNAS CHICAS (2 personajes juntas)
+          return `<svg viewBox="0 0 340 300" class="h-full w-auto max-w-full overflow-visible">
+            <g class="char-idle-group">
+              <!-- CHICA 1 -->
+              <g transform="translate(8, 12)">
+                <circle cx="34" cy="76" r="16" fill="#92400E" stroke="${INK}" stroke-width="4"/>
+                <rect x="52" y="196" width="18" height="54" rx="9" fill="#334155" stroke="${INK}" stroke-width="4"/>
+                <rect x="82" y="196" width="18" height="54" rx="9" fill="#334155" stroke="${INK}" stroke-width="4"/>
+                <ellipse cx="59" cy="252" rx="14" ry="8" fill="#CBD5E1" stroke="${INK}" stroke-width="3.5"/>
+                <ellipse cx="93" cy="252" rx="14" ry="8" fill="#CBD5E1" stroke="${INK}" stroke-width="3.5"/>
+                <rect x="42" y="128" width="68" height="74" rx="22" fill="#FCE7F3" stroke="${INK}" stroke-width="4"/>
+                <circle cx="76" cy="84" r="42" fill="#FFD0B0" stroke="${INK}" stroke-width="4"/>
+                <path d="M34 78 C38 38 114 38 118 78 C100 56 52 56 34 78 Z" fill="#92400E" stroke="${INK}" stroke-width="4"/>
+                ${cartoonFace(76, 86)}
+              </g>
+              <!-- CHICA 2 -->
+              <g transform="translate(172, 12)">
+                <circle cx="118" cy="76" r="16" fill="#2D1B4E" stroke="${INK}" stroke-width="4"/>
+                <rect x="52" y="196" width="18" height="54" rx="9" fill="#334155" stroke="${INK}" stroke-width="4"/>
+                <rect x="82" y="196" width="18" height="54" rx="9" fill="#334155" stroke="${INK}" stroke-width="4"/>
+                <ellipse cx="59" cy="252" rx="14" ry="8" fill="#CBD5E1" stroke="${INK}" stroke-width="3.5"/>
+                <ellipse cx="93" cy="252" rx="14" ry="8" fill="#CBD5E1" stroke="${INK}" stroke-width="3.5"/>
+                <rect x="42" y="128" width="68" height="74" rx="22" fill="#FCE7F3" stroke="${INK}" stroke-width="4"/>
+                <circle cx="76" cy="84" r="42" fill="#F2B896" stroke="${INK}" stroke-width="4"/>
+                <path d="M34 78 C38 38 114 38 118 78 C100 56 52 56 34 78 Z" fill="#2D1B4E" stroke="${INK}" stroke-width="4"/>
+                ${cartoonFace(76, 86)}
+              </g>
+
+              <!-- PRENDA 3 (Pies): Zapatillas chulas (deportivas) -->
+              <g id="worn-zapatillas" class="worn-item">
+                <rect x="48" y="252" width="32" height="16" rx="8" fill="#FF85A1" stroke="${INK}" stroke-width="3.5"/>
+                <rect x="86" y="252" width="32" height="16" rx="8" fill="#FF85A1" stroke="${INK}" stroke-width="3.5"/>
+                <rect x="212" y="252" width="32" height="16" rx="8" fill="#FF85A1" stroke="${INK}" stroke-width="3.5"/>
+                <rect x="250" y="252" width="32" height="16" rx="8" fill="#FF85A1" stroke="${INK}" stroke-width="3.5"/>
+              </g>
+              <!-- PRENDA 2 (Torso): Chaquetas vaqueras (listas) -->
+              <g id="worn-vaqueras" class="worn-item">
+                <rect x="46" y="138" width="76" height="76" rx="20" fill="#3B82F6" stroke="${INK}" stroke-width="4"/>
+                <line x1="84" y1="142" x2="84" y2="214" stroke="${INK}" stroke-width="3.5"/>
+                <rect x="210" y="138" width="76" height="76" rx="20" fill="#3B82F6" stroke="${INK}" stroke-width="4"/>
+                <line x1="248" y1="142" x2="248" y2="214" stroke="${INK}" stroke-width="3.5"/>
+              </g>
+              <!-- PRENDA 1 (Cabeza): Diademas con estrellas (valientes) -->
+              <g id="worn-diademas" class="worn-item">
+                <path d="M44 74 C52 38 116 38 124 74" fill="none" stroke="#FF85A1" stroke-width="9" stroke-linecap="round"/>
+                <polygon points="84,32 88,42 98,42 90,48 93,58 84,52 75,58 78,48 70,42 80,42" fill="#FFD93D" stroke="${INK}" stroke-width="2.5"/>
+                <path d="M208 74 C216 38 280 38 288 74" fill="none" stroke="#FF85A1" stroke-width="9" stroke-linecap="round"/>
+                <polygon points="248,32 252,42 262,42 254,48 257,58 248,52 239,58 242,48 234,42 244,42" fill="#FFD93D" stroke="${INK}" stroke-width="2.5"/>
+              </g>
+            </g>
+          </svg>`;
+
+        case 6: // UNA NIÑA
+          return `<svg viewBox="0 0 260 320" class="h-full w-auto max-w-full overflow-visible">
+            <g class="char-idle-group">
+              <!-- PRENDA 3 (Espalda): Capa de superheroína (valiente) -->
+              <g id="worn-capa" class="worn-item">
+                <path d="M84 142 L176 142 L212 262 Q130 244 48 262 Z" fill="#FF6B6B" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
+              </g>
+              <!-- Coletas -->
+              <circle cx="72" cy="84" r="18" fill="#D97706" stroke="${INK}" stroke-width="4"/>
+              <circle cx="188" cy="84" r="18" fill="#D97706" stroke="${INK}" stroke-width="4"/>
+              <!-- Piernas -->
+              <rect x="100" y="216" width="20" height="62" rx="10" fill="#FFD0B0" stroke="${INK}" stroke-width="4.5"/>
+              <rect x="140" y="216" width="20" height="62" rx="10" fill="#FFD0B0" stroke="${INK}" stroke-width="4.5"/>
+              <ellipse cx="108" cy="280" rx="17" ry="9" fill="#FF85A1" stroke="${INK}" stroke-width="4"/>
+              <ellipse cx="152" cy="280" rx="17" ry="9" fill="#FF85A1" stroke="${INK}" stroke-width="4"/>
+              <!-- Brazos -->
+              <path d="M86 152 Q60 180 68 204" fill="none" stroke="#FFD0B0" stroke-width="18" stroke-linecap="round"/>
+              <path d="M174 152 Q200 180 192 204" fill="none" stroke="#FFD0B0" stroke-width="18" stroke-linecap="round"/>
+              <!-- Camiseta base -->
+              <rect x="88" y="138" width="84" height="84" rx="26" fill="#FFF1F2" stroke="${INK}" stroke-width="4.5"/>
+              <!-- Cabeza -->
+              <circle cx="130" cy="92" r="52" fill="#FFD0B0" stroke="${INK}" stroke-width="4.5"/>
+              <path d="M78 86 C84 38 176 38 182 86 C160 60 100 60 78 86 Z" fill="#D97706" stroke="${INK}" stroke-width="4.5"/>
+              ${cartoonFace(130, 94)}
+
+              <!-- PRENDA 2 (Torso): Peto colorido con bolsillo (curiosa) -->
+              <g id="worn-peto" class="worn-item">
+                <path d="M92 140 L106 140 L106 164 L154 164 L154 140 L168 140 L176 226 L84 226 Z" fill="#4ECDC4" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
+                <rect x="110" y="176" width="40" height="26" rx="7" fill="#FFD93D" stroke="${INK}" stroke-width="3.5"/>
+                <circle cx="100" cy="166" r="4.5" fill="#FF6B6B" stroke="${INK}" stroke-width="2.5"/>
+                <circle cx="160" cy="166" r="4.5" fill="#FF6B6B" stroke="${INK}" stroke-width="2.5"/>
+              </g>
+              <!-- PRENDA 1 (Cabeza): Boina de artista con pompón (creativa) -->
+              <g id="worn-boina-artista" class="worn-item">
+                <ellipse cx="130" cy="48" rx="58" ry="20" fill="#EC4899" stroke="${INK}" stroke-width="4.5"/>
+                <circle cx="130" cy="22" r="10" fill="#FFD93D" stroke="${INK}" stroke-width="3.5"/>
+              </g>
+            </g>
+          </svg>`;
+      }
+    }
+
+    /* =========================================================================
+       5. DATOS DE LOS 6 NIVELES PROGRESIVOS
+       ========================================================================= */
+    const LEVELS = [
+      {
+        id: 1,
+        noun: 'Un niño',
+        hint: 'Masculino · Singular',
+        items: [
+          { word: 'alto', icon: 'gorra', color: '#FF6B6B', wornId: 'worn-gorra', correct: true, praise: '¡Genial! "Un niño alto" concuerda en masculino singular.' },
+          { word: 'simpático', icon: 'sudadera', color: '#54C6EB', wornId: 'worn-sudadera', correct: true, praise: '¡Súper! "Un niño simpático" le queda perfecto.' },
+          { word: 'inteligente', icon: 'zapatillas', color: '#4ECDC4', wornId: 'worn-zapatillas', correct: true, praise: '¡Bravo! "inteligente" sirve igual para masculino y femenino.' },
+          { word: 'alta', icon: 'sombrero', color: '#FF85A1', correct: false, reason: '¡Uy! "ALTA" es femenino y yo soy masculino.' },
+          { word: 'divertidas', icon: 'chaqueta', color: '#A855F7', correct: false, reason: '¡Vaya! "DIVERTIDAS" es femenino plural, y yo soy un solo niño.' },
+          { word: 'pequeños', icon: 'pantalon', color: '#38BDF8', correct: false, reason: '¡Ups! "PEQUEÑOS" es para varios (plural) y yo soy uno solo.' }
+        ]
+      },
+      {
+        id: 2,
+        noun: 'Una mujer',
+        hint: 'Femenino · Singular',
+        items: [
+          { word: 'elegante', icon: 'sombrero', color: '#FF85A1', wornId: 'worn-sombrero', correct: true, praise: '¡Precioso! "elegante" tiene una sola forma para ambos géneros.' },
+          { word: 'trabajadora', icon: 'chaqueta', color: '#A855F7', wornId: 'worn-chaqueta', correct: true, praise: '¡Exacto! "Una mujer trabajadora" es femenino singular.' },
+          { word: 'rápida', icon: 'botines', color: '#FF6B6B', wornId: 'worn-botines', correct: true, praise: '¡Fantástico! "Una mujer rápida" concuerda a la perfección.' },
+          { word: 'contento', icon: 'gorra', color: '#54C6EB', correct: false, reason: '¡Uy! "CONTENTO" es masculino y "Una mujer" es femenino.' },
+          { word: 'modernos', icon: 'pantalon', color: '#38BDF8', correct: false, reason: '¡Vaya! "MODERNOS" es masculino plural, no me cabe.' },
+          { word: 'guapos', icon: 'bufanda', color: '#FF6B6B', correct: false, reason: '¡Ups! "GUAPOS" es masculino plural, y aquí solo estoy yo.' }
+        ]
+      },
+      {
+        id: 3,
+        noun: 'Un anciano',
+        hint: 'Masculino · Singular',
+        items: [
+          { word: 'sabio', icon: 'boina', color: '#7C3AED', wornId: 'worn-boina', correct: true, praise: '¡Qué bien! "Un anciano sabio" es masculino singular.' },
+          { word: 'cariñoso', icon: 'chaleco', color: '#14B8A6', wornId: 'worn-chaleco', correct: true, praise: '¡Estupendo! "Un anciano cariñoso" concuerda genial.' },
+          { word: 'amable', icon: 'bufanda', color: '#FF6B6B', wornId: 'worn-bufanda', correct: true, praise: '¡Calentito! "amable" sirve igual para masculino y femenino.' },
+          { word: 'sabia', icon: 'sombrero', color: '#FF85A1', correct: false, reason: '¡Uy! "SABIA" está en femenino y yo soy masculino.' },
+          { word: 'alegres', icon: 'chaqueta', color: '#A855F7', correct: false, reason: '¡Vaya! "ALEGRES" es plural, y yo soy una sola persona.' },
+          { word: 'modernas', icon: 'botines', color: '#FF6B6B', correct: false, reason: '¡Ups! "MODERNAS" es femenino plural, no me vale.' }
+        ]
+      },
+      {
+        id: 4,
+        noun: 'Unos niños',
+        hint: 'Masculino · Plural',
+        items: [
+          { word: 'traviesos', icon: 'gorra', color: '#FF6B6B', wornId: 'worn-gorras', correct: true, praise: '¡Sí! "Unos niños traviesos" está en masculino plural.' },
+          { word: 'rápidos', icon: 'camiseta', color: '#FFD93D', wornId: 'worn-camisetas', correct: true, praise: '¡A correr! "Unos niños rápidos" concuerda en plural.' },
+          { word: 'alegres', icon: 'zapatillas', color: '#4ECDC4', wornId: 'worn-zapatillas', correct: true, praise: '¡Genial! "alegres" sirve para masculino y femenino plural.' },
+          { word: 'travieso', icon: 'sudadera', color: '#54C6EB', correct: false, reason: '¡Vaya! "TRAVIESO" es para uno solo y aquí somos varios.' },
+          { word: 'divertidas', icon: 'sombrero', color: '#FF85A1', correct: false, reason: '¡Uy! "DIVERTIDAS" es femenino y "Unos niños" es masculino.' },
+          { word: 'alta', icon: 'bufanda', color: '#FF6B6B', correct: false, reason: '¡Ups! "ALTA" es femenino singular, ¡no nos vale!' }
+        ]
+      },
+      {
+        id: 5,
+        noun: 'Unas chicas',
+        hint: 'Femenino · Plural',
+        items: [
+          { word: 'valientes', icon: 'diadema', color: '#FF85A1', wornId: 'worn-diademas', correct: true, praise: '¡Súper! "valientes" vale para femenino y masculino plural.' },
+          { word: 'listas', icon: 'vaquera', color: '#3B82F6', wornId: 'worn-vaqueras', correct: true, praise: '¡Exacto! "Unas chicas listas" es femenino plural.' },
+          { word: 'deportivas', icon: 'zapatillas', color: '#FF85A1', wornId: 'worn-zapatillas', correct: true, praise: '¡Campeonas! "Unas chicas deportivas" concuerda genial.' },
+          { word: 'listo', icon: 'gorra', color: '#54C6EB', correct: false, reason: '¡Uy! "LISTO" es masculino singular y somos varias chicas.' },
+          { word: 'modernos', icon: 'pantalon', color: '#38BDF8', correct: false, reason: '¡Vaya! "MODERNOS" es masculino y "Unas chicas" es femenino.' },
+          { word: 'simpática', icon: 'bufanda', color: '#FF6B6B', correct: false, reason: '¡Ups! "SIMPÁTICA" es para una sola y aquí somos dos.' }
+        ]
+      },
+      {
+        id: 6,
+        noun: 'Una niña',
+        hint: 'Femenino · Singular',
+        items: [
+          { word: 'creativa', icon: 'boina_artista', color: '#EC4899', wornId: 'worn-boina-artista', correct: true, praise: '¡Artista! "Una niña creativa" es femenino singular.' },
+          { word: 'curiosa', icon: 'peto', color: '#4ECDC4', wornId: 'worn-peto', correct: true, praise: '¡Qué chulo! "Una niña curiosa" concuerda perfectamente.' },
+          { word: 'valiente', icon: 'capa', color: '#FF6B6B', wornId: 'worn-capa', correct: true, praise: '¡Súper heroína! "valiente" tiene una sola forma para ambos géneros.' },
+          { word: 'curioso', icon: 'gorra', color: '#54C6EB', correct: false, reason: '¡Uy! "CURIOSO" es masculino y "Una niña" es femenino.' },
+          { word: 'pequeños', icon: 'pantalon', color: '#38BDF8', correct: false, reason: '¡Vaya! "PEQUEÑOS" es masculino plural, no me cabe.' },
+          { word: 'divertidas', icon: 'chaqueta', color: '#A855F7', correct: false, reason: '¡Ups! "DIVERTIDAS" es plural y yo soy una sola niña.' }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       6. ESTADO GLOBAL Y ELEMENTOS DEL DOM
+       ========================================================================= */
+    let currentLevelIdx = 0;
+    let totalStars = 0;
+    let totalAttempts = 0;
+    let foundInLevel = [];
+    let selectedTapCard = null;
+    let selectedTapItem = null;
+    let feedbackTimer = null;
+    let moodTimer = null;
+
+    const startScreen = document.getElementById('start-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const victoryScreen = document.getElementById('victory-screen');
+    const levelStarsBar = document.getElementById('level-stars-bar');
+    const levelCounter = document.getElementById('level-counter');
+    const scoreDisplay = document.getElementById('score-display');
+    const nounLabel = document.getElementById('noun-label');
+    const hintBadge = document.getElementById('hint-badge');
+    const btnHint = document.getElementById('btn-hint');
+    const charContainer = document.getElementById('character-svg-container');
+    const sentenceBox = document.getElementById('sentence-box');
+    const wardrobeGrid = document.getElementById('wardrobe-grid');
+    const dropZone = document.getElementById('drop-zone');
+    const feedbackBubble = document.getElementById('feedback-bubble');
+    const nextLevelWrap = document.getElementById('next-level-wrap');
+    const btnNextLevel = document.getElementById('btn-next-level');
+    const ruleModal = document.getElementById('rule-modal');
+
+    /* =========================================================================
+       7. UTILIDADES (BARAJAR, EXPRESIONES, BOCADILLO, PARTÍCULAS)
+       ========================================================================= */
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function setMood(mood, autoResetMs = 0) {
+      clearTimeout(moodTimer);
+      charContainer.classList.remove('mood-idle', 'mood-hover', 'mood-happy', 'mood-confused');
+      charContainer.classList.add(`mood-${mood}`);
+      if (autoResetMs > 0) {
+        moodTimer = setTimeout(() => {
+          charContainer.classList.remove('mood-hover', 'mood-happy', 'mood-confused');
+          charContainer.classList.add('mood-idle');
+        }, autoResetMs);
+      }
+    }
+
+    function showFeedback(text, type) {
+      clearTimeout(feedbackTimer);
+      feedbackBubble.textContent = text;
+      const isOk = type === 'success';
+      feedbackBubble.style.setProperty('--bubble-bg', isOk ? '#DCFCE7' : '#FFE4E6');
+      feedbackBubble.className = `speech-bubble pointer-events-none transition-all duration-200 absolute top-14 sm:top-16 left-1/2 -translate-x-1/2 w-[88%] max-w-md px-4 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm text-center z-30 border-[3.5px] border-ink shadow-[0_5px_0_#2D1B4E] opacity-100 scale-100 ${
+        isOk ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'
+      }`;
+
+      feedbackTimer = setTimeout(() => {
+        feedbackBubble.classList.remove('opacity-100', 'scale-100');
+        feedbackBubble.classList.add('opacity-0', 'scale-75');
+      }, isOk ? 2400 : 3800);
+    }
+
+    function spawnStars(x, y) {
+      const icons = ['⭐', '✨', '🌟', '💫'];
+      for (let i = 0; i < 11; i++) {
+        const el = document.createElement('div');
+        el.className = 'star-particle text-2xl';
+        el.textContent = icons[i % icons.length];
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        const angle = (Math.PI * 2 * i) / 11 + Math.random() * 0.35;
+        const dist = 55 + Math.random() * 75;
+        el.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        el.style.setProperty('--ty', `${Math.sin(angle) * dist - 22}px`);
+        el.style.setProperty('--rot', `${(Math.random() - 0.5) * 260}deg`);
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 920);
+      }
+    }
+
+    function spawnConfetti() {
+      const colors = ['#FF6B6B', '#FFD93D', '#4ECDC4', '#54C6EB', '#FF85A1', '#A855F7'];
+      for (let i = 0; i < 30; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.left = `${8 + Math.random() * 84}%`;
+        piece.style.top = `${Math.random() * 18}%`;
+        piece.style.animationDelay = `${Math.random() * 0.35}s`;
+        dropZone.appendChild(piece);
+        setTimeout(() => piece.remove(), 1800);
+      }
+    }
+
+    function renderStarsBar() {
+      levelStarsBar.innerHTML = '';
+      for (let i = 0; i < LEVELS.length; i++) {
+        const span = document.createElement('span');
+        span.className = `text-base sm:text-lg transition-transform ${i < currentLevelIdx ? 'scale-110' : i === currentLevelIdx ? 'scale-125' : 'opacity-35 grayscale'}`;
+        span.textContent = i < currentLevelIdx ? '⭐' : i === currentLevelIdx ? '🌟' : '⭐';
+        levelStarsBar.appendChild(span);
+      }
+    }
+
+    /* =========================================================================
+       8. CARGA DE NIVEL Y RENDERIZADO DEL ARMARIO
+       ========================================================================= */
+    function loadLevel(index) {
+      currentLevelIdx = index;
+      foundInLevel = [];
+      clearTapSelection();
+      const level = LEVELS[index];
+
+      renderStarsBar();
+      levelCounter.textContent = `${index + 1} / ${LEVELS.length}`;
+      nounLabel.textContent = level.noun.toUpperCase();
+      hintBadge.textContent = level.hint;
+      hintBadge.classList.add('hidden');
+
+      nextLevelWrap.classList.add('pointer-events-none', 'opacity-0', 'scale-75');
+      nextLevelWrap.classList.remove('pointer-events-auto', 'opacity-100', 'scale-100');
+      feedbackBubble.classList.add('opacity-0', 'scale-75');
+
+      charContainer.innerHTML = getCharacterSVG(level.id);
+      setMood('idle');
+      renderSentence(level.noun);
+
+      wardrobeGrid.innerHTML = '';
+      shuffle(level.items).forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'touch-drag garment-card relative bg-[#FFFBF2] rounded-2xl flex flex-col items-center justify-between p-1.5 sm:p-2 cursor-grab';
+        card.innerHTML = `
+          <!-- Gancho de percha cartoon -->
+          <svg viewBox="0 0 60 18" class="w-10 h-3.5 shrink-0 pointer-events-none -mt-0.5">
+            <path d="M26 7 C26 2 34 2 34 7 C34 10 30 10 30 12 L8 17 L52 17 L30 12" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <!-- Prenda ilustrada -->
+          <div class="w-12 h-11 sm:w-16 sm:h-14 pointer-events-none flex items-center justify-center">
+            ${CLOTHING_ICONS[item.icon](item.color)}
+          </div>
+          <!-- Etiqueta de cartón cosida con el adjetivo -->
+          <div class="w-full flex justify-center pointer-events-none">
+            <span class="font-title text-sm sm:text-lg font-bold text-ink bg-[#FFF1C1] border-2 border-dashed border-ink px-2.5 py-0.5 rounded-xl leading-tight text-center">
+              ${item.word}
+            </span>
+          </div>
+        `;
+        attachInteractions(card, item);
+        wardrobeGrid.appendChild(card);
+      });
+    }
+
+    function renderSentence(noun) {
+      const slot = (w) =>
+        w
+          ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-xl bg-mint/45 border-[2.5px] border-ink font-title font-bold text-ink">${w}</span>`
+          : `<span class="inline-flex items-center justify-center min-w-[68px] px-2.5 py-0.5 rounded-xl bg-slate-100 border-2 border-dashed border-ink/40 font-title text-ink/40">...</span>`;
+
+      sentenceBox.innerHTML = `
+        <span class="font-title text-coral">${noun}</span>
+        ${slot(foundInLevel[0])},
+        ${slot(foundInLevel[1])}
+        <span>y</span>
+        ${slot(foundInLevel[2])}.
+      `;
+    }
+
+    function clearTapSelection() {
+      if (selectedTapCard) selectedTapCard.classList.remove('selected-tap');
+      selectedTapCard = null;
+      selectedTapItem = null;
+      dropZone.classList.remove('drop-active');
+    }
+
+    /* =========================================================================
+       9. DRAG & DROP CON POINTER EVENTS + ALTERNATIVA DE TOQUE ACCESIBLE
+       ========================================================================= */
+    function attachInteractions(card, item) {
+      let ghost = null;
+      let pointerId = null;
+      let startX = 0;
+      let startY = 0;
+      let lastX = 0;
+      let moved = false;
+
+      card.addEventListener('pointerdown', (e) => {
+        if (card.dataset.used === 'true' || pointerId !== null) return;
+        e.preventDefault();
+        pointerId = e.pointerId;
+        startX = lastX = e.clientX;
+        startY = e.clientY;
+        moved = false;
+        card.setPointerCapture(pointerId);
+        SoundFX.pickup();
+      });
+
+      card.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pointerId) return;
+        e.preventDefault();
+        const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+
+        if (!moved && dist > 8) {
+          moved = true;
+          clearTapSelection();
+          const rect = card.getBoundingClientRect();
+          ghost = card.cloneNode(true);
+          ghost.classList.add('dragging-ghost');
+          ghost.style.width = `${rect.width}px`;
+          ghost.style.height = `${rect.height}px`;
+          document.body.appendChild(ghost);
+          card.classList.add('opacity-25', 'scale-95');
+        }
+
+        if (moved && ghost) {
+          const dx = Math.max(-18, Math.min(18, e.clientX - lastX));
+          lastX = e.clientX;
+          ghost.style.left = `${e.clientX}px`;
+          ghost.style.top = `${e.clientY}px`;
+          ghost.style.transform = `translate(-50%, -50%) scale(1.12) rotate(${dx * 0.9}deg)`;
+
+          const dz = dropZone.getBoundingClientRect();
+          const over = e.clientX >= dz.left && e.clientX <= dz.right && e.clientY >= dz.top && e.clientY <= dz.bottom;
+          dropZone.classList.toggle('drop-active', over);
+          if (over) setMood('hover');
+          else if (charContainer.classList.contains('mood-hover')) setMood('idle');
+        }
+      });
+
+      function endPointer(e) {
+        if (e.pointerId !== pointerId) return;
+        pointerId = null;
+
+        if (moved) {
+          const dz = dropZone.getBoundingClientRect();
+          const dropped = e.clientX >= dz.left && e.clientX <= dz.right && e.clientY >= dz.top && e.clientY <= dz.bottom;
+
+          if (ghost) {
+            ghost.remove();
+            ghost = null;
+          }
+          card.classList.remove('opacity-25', 'scale-95');
+          dropZone.classList.remove('drop-active');
+
+          if (dropped) {
+            evaluateDrop(card, item, e.clientX, e.clientY);
+          } else {
+            setMood('idle');
+          }
+        } else {
+          // Alternativa accesible: tocar para seleccionar prenda
+          if (selectedTapCard === card) {
+            clearTapSelection();
+            setMood('idle');
+          } else {
+            clearTapSelection();
+            selectedTapCard = card;
+            selectedTapItem = item;
+            card.classList.add('selected-tap');
+            dropZone.classList.add('drop-active');
+            setMood('hover');
+          }
+        }
+      }
+
+      card.addEventListener('pointerup', endPointer);
+      card.addEventListener('pointercancel', endPointer);
+    }
+
+    // Al tocar al personaje con una prenda seleccionada
+    dropZone.addEventListener('click', (e) => {
+      if (!selectedTapCard || !selectedTapItem) return;
+      if (e.target.closest('button')) return;
+      const card = selectedTapCard;
+      const item = selectedTapItem;
+      clearTapSelection();
+      evaluateDrop(card, item, e.clientX, e.clientY);
+    });
+
+    /* =========================================================================
+       10. EVALUACIÓN DE CONCORDANCIA
+       ========================================================================= */
+    function evaluateDrop(card, item, x, y) {
+      totalAttempts++;
+
+      if (item.correct) {
+        SoundFX.success();
+        totalStars++;
+        scoreDisplay.textContent = totalStars;
+
+        card.dataset.used = 'true';
+        card.classList.add('opacity-0', 'scale-50', 'pointer-events-none');
+
+        const wornEl = document.getElementById(item.wornId);
+        if (wornEl) wornEl.classList.add('visible');
+
+        foundInLevel.push(item.word);
+        renderSentence(LEVELS[currentLevelIdx].noun);
+
+        setMood('happy', 1300);
+        spawnStars(x, y);
+        showFeedback(item.praise, 'success');
+
+        if (foundInLevel.length === 3) {
+          setTimeout(() => {
+            SoundFX.levelComplete();
+            setMood('happy');
+            spawnConfetti();
+            btnNextLevel.textContent =
+              currentLevelIdx === LEVELS.length - 1 ? '¡Ver mi trofeo! 🏆' : '¡Siguiente personaje! →';
+            nextLevelWrap.classList.remove('pointer-events-none', 'opacity-0', 'scale-75');
+            nextLevelWrap.classList.add('pointer-events-auto', 'opacity-100', 'scale-100');
+          }, 420);
+        }
+      } else {
+        SoundFX.boing();
+        setMood('confused', 1600);
+        card.classList.remove('animate-boing');
+        void card.offsetWidth;
+        card.classList.add('animate-boing', 'bg-rose-100');
+        showFeedback(item.reason, 'error');
+      }
+    }
+
+    /* =========================================================================
+       11. NAVEGACIÓN Y CONTROLES
+       ========================================================================= */
+    function startGame() {
+      totalStars = 0;
+      totalAttempts = 0;
+      scoreDisplay.textContent = '0';
+      startScreen.classList.add('hidden');
+      victoryScreen.classList.add('hidden');
+      victoryScreen.classList.remove('flex');
+      gameScreen.classList.remove('hidden');
+      gameScreen.classList.add('flex');
+      loadLevel(0);
+    }
+
+    function showVictory() {
+      SoundFX.victory();
+      gameScreen.classList.add('hidden');
+      gameScreen.classList.remove('flex');
+      victoryScreen.classList.remove('hidden');
+      victoryScreen.classList.add('flex');
+      document.getElementById('final-stars').textContent = `${totalStars} ⭐`;
+      const acc = totalAttempts > 0 ? Math.round((totalStars / totalAttempts) * 100) : 100;
+      document.getElementById('final-accuracy').textContent = `${acc}%`;
+    }
+
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-restart').addEventListener('click', startGame);
+
+    btnNextLevel.addEventListener('click', () => {
+      if (currentLevelIdx < LEVELS.length - 1) loadLevel(currentLevelIdx + 1);
+      else showVictory();
+    });
+
+    btnHint.addEventListener('click', () => {
+      hintBadge.classList.toggle('hidden');
+    });
+
+    const btnSound = document.getElementById('btn-sound');
+    btnSound.addEventListener('click', () => {
+      btnSound.textContent = SoundFX.toggle() ? '🔊' : '🔇';
+    });
+
+    function closeRule() {
+      ruleModal.classList.add('hidden');
+      ruleModal.classList.remove('flex');
+    }
+    document.getElementById('btn-rule').addEventListener('click', () => {
+      ruleModal.classList.remove('hidden');
+      ruleModal.classList.add('flex');
+    });
+    document.getElementById('btn-close-rule').addEventListener('click', closeRule);
+    document.getElementById('btn-close-rule-x').addEventListener('click', closeRule);
+    ruleModal.addEventListener('click', (e) => {
+      if (e.target === ruleModal) closeRule();
+    });
+  </script>
+</body>
+</html>
