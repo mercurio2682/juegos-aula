@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+  <title>Léxico Blox: Sinónimos y Antónimos 3D</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts for playful blocky UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700;800&family=Lilita+One&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Fredoka', cursive, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      overflow: hidden;
+      touch-action: none;
+      background-color: #0f172a;
+    }
+    .title-font {
+      font-family: 'Lilita One', cursive, sans-serif;
+      letter-spacing: 0.05em;
+    }
+    .roblox-btn {
+      box-shadow: 0 5px 0 rgba(0,0,0,0.35);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .roblox-btn:active {
+      transform: translateY(3px) scale(0.97);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.35);
+    }
+    .banner-shadow {
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.4));
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+    }
+    @keyframes bounce-slow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: bounce-slow 2s infinite ease-in-out;
+    }
+    /* Dynamic Floating Joystick Base */
+    #touch-joystick-container {
+      position: absolute;
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+      border: 3px solid rgba(255, 255, 255, 0.4);
+      backdrop-filter: blur(4px);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      display: none;
+      z-index: 25;
+    }
+    #touch-joystick-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #fbbf24;
+      border: 3px solid #ffffff;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden select-none">
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="game-canvas-container" class="absolute inset-0 z-0"></div>
+
+  <!-- Dynamic Roblox Floating Joystick (Appears where left thumb touches) -->
+  <div id="touch-joystick-container">
+    <div id="touch-joystick-knob"></div>
+  </div>
+
+  <!-- HUD Overlay -->
+  <div id="hud-overlay" class="absolute inset-0 pointer-events-none z-10 flex flex-col justify-between p-2 sm:p-4 md:p-6">
+    
+    <!-- Top Bar: Level, Target & Instructions -->
+    <div class="flex flex-col items-center w-full space-y-1.5 sm:space-y-2">
+      <!-- Top Status Row -->
+      <div class="w-full flex justify-between items-center max-w-4xl">
+        <!-- Level Badge -->
+        <div class="pointer-events-auto bg-amber-500 border-3 sm:border-4 border-amber-300 rounded-xl sm:rounded-2xl px-3 py-1 sm:px-4 sm:py-1.5 roblox-btn text-white flex items-center space-x-2">
+          <span id="theme-icon" class="text-xl sm:text-2xl">🌱</span>
+          <div>
+            <div id="level-title" class="title-font text-base sm:text-lg md:text-xl leading-none">Nivel 1 / 10</div>
+            <div class="flex items-center space-x-1">
+              <span id="grade-title" class="text-[10px] sm:text-xs font-bold text-amber-100">3º Primaria</span>
+              <span class="text-[10px] sm:text-xs text-amber-200">•</span>
+              <span id="theme-name" class="text-[10px] sm:text-xs font-black text-yellow-200">El Campo</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls Hint & Buttons -->
+        <div class="flex space-x-1.5 sm:space-x-2 pointer-events-auto items-center">
+          <!-- Live Errors Counter Badge in HUD -->
+          <div class="bg-rose-950/80 border-2 sm:border-3 border-rose-500 text-rose-200 rounded-xl px-2.5 py-1 sm:px-3 sm:py-1.5 roblox-btn text-[11px] sm:text-xs font-bold flex items-center space-x-1 shadow-md">
+            <span>❌ Fallos:</span>
+            <span id="hud-error-count" class="text-white font-black text-xs sm:text-sm">0</span>
+          </div>
+
+          <button id="btn-sound" class="bg-indigo-600 hover:bg-indigo-500 border-2 sm:border-3 border-indigo-400 text-white rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 roblox-btn text-xs sm:text-sm font-bold flex items-center">
+            <span id="sound-icon">🔊</span>
+          </button>
+          <button id="btn-restart-level" class="bg-slate-700 hover:bg-slate-600 border-2 sm:border-3 border-slate-500 text-white rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 roblox-btn text-[11px] sm:text-xs font-bold">
+            🔄
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Mission Floating Signboard (Mirrors the Door Sign) -->
+      <div id="objective-card" class="pointer-events-auto w-full max-w-md sm:max-w-xl rounded-2xl border-3 sm:border-4 text-center px-3 py-1.5 sm:px-4 sm:py-2.5 banner-shadow transition-all duration-300 bg-emerald-600 border-emerald-300 text-white animate-float">
+        <div class="flex items-center justify-center space-x-1.5 sm:space-x-2 text-[11px] sm:text-xs md:text-sm font-black uppercase tracking-wider">
+          <span id="door-type-badge" class="bg-black/30 px-2 py-0.5 rounded-full border border-white/30 text-[10px] sm:text-xs">PUERTA VERDE</span>
+          <span id="door-type-label">BUSCA EL SINÓNIMO</span>
+        </div>
+        <div class="text-xl sm:text-3xl md:text-4xl title-font mt-0.5 tracking-wide flex items-center justify-center gap-1.5 sm:gap-2">
+          <span>«</span>
+          <span id="target-word" class="text-yellow-200 uppercase underline decoration-wavy decoration-white/40">ALEGRE</span>
+          <span>»</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Feedback Message -->
+    <div id="feedback-toast" class="self-center hidden bg-red-600 border-4 border-red-300 text-white px-4 py-2.5 sm:px-6 sm:py-3 rounded-2xl roblox-btn shadow-2xl text-center max-w-xs sm:max-w-md transform scale-95 transition-all">
+      <div class="text-lg sm:text-xl title-font" id="feedback-title">¡Ups! Esa no es la llave</div>
+      <p class="text-xs sm:text-sm font-bold text-red-100 mt-1" id="feedback-desc">Esa no es la palabra correcta.</p>
+    </div>
+
+    <!-- Bottom HUD: Mobile touch helper, Active Carried Key & Jump Button -->
+    <div class="w-full flex justify-between items-end max-w-5xl mx-auto px-1 sm:px-4">
+      
+      <!-- Mobile Left thumb hint (invisible anchor or subtle hint) -->
+      <div class="pointer-events-none select-none text-white/40 text-[11px] font-bold pb-2 hidden sm:block">
+        🕹️ Toca y arrastra aquí para moverte
+      </div>
+
+      <!-- Current Carried Key Info (Center) -->
+      <div id="held-item-hud" class="pointer-events-auto bg-slate-900/90 backdrop-blur border-3 sm:border-4 border-amber-400 rounded-2xl p-2 sm:p-2.5 text-center shadow-2xl roblox-btn mb-1 flex items-center space-x-2 sm:space-x-3">
+        <div class="w-10 h-10 sm:w-12 sm:h-12 bg-amber-500 rounded-xl flex items-center justify-center text-xl sm:text-2xl border-2 border-amber-200 shadow-inner">
+          🔑
+        </div>
+        <div class="text-left pr-1 sm:pr-2">
+          <div class="text-[9px] sm:text-[11px] font-bold text-amber-300 uppercase tracking-wider">Llave en cabeza:</div>
+          <div id="held-word-display" class="title-font text-sm sm:text-lg text-white">Acércate a una llave</div>
+        </div>
+        <button id="btn-drop" class="hidden bg-rose-600 hover:bg-rose-500 text-white rounded-lg px-2 py-1 text-xs font-bold border border-rose-300 roblox-btn">
+          Soltar
+        </button>
+      </div>
+
+      <!-- Jump Button (Roblox Style Bottom-Right) -->
+      <div class="pointer-events-auto flex flex-col items-center">
+        <button id="btn-jump" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-cyan-600 to-cyan-400 border-4 border-white/80 text-white flex flex-col items-center justify-center roblox-btn shadow-2xl active:scale-90">
+          <span class="text-2xl sm:text-3xl">⬆️</span>
+          <span class="title-font text-[10px] sm:text-xs">SALTAR</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Welcome / Start Dialog Modal -->
+  <div id="modal-start" class="fixed inset-0 z-30 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-gradient-to-b from-sky-400 to-blue-600 border-4 sm:border-6 border-white rounded-3xl p-5 sm:p-7 max-w-lg w-full text-white text-center roblox-btn shadow-2xl space-y-3.5 sm:space-y-4">
+      <div class="text-3xl sm:text-4xl md:text-5xl title-font text-yellow-300 drop-shadow-md">🎮 LÉXICO BLOX 3D</div>
+      <p class="text-xs sm:text-base font-bold text-sky-100 leading-snug">
+        ¡Edición optimizada para <strong>iPad, tablets y móviles</strong> con control 3D tipo Roblox!
+      </p>
+      
+      <div class="bg-black/35 p-3 sm:p-4 rounded-2xl text-left space-y-2 text-xs sm:text-sm border border-white/20">
+        <div class="flex items-center gap-2">
+          <span class="w-3.5 h-3.5 rounded-full bg-emerald-400 inline-block border border-white flex-shrink-0"></span>
+          <span><strong>Puerta Verde:</strong> Lleva la llave con el <strong>Sinónimo</strong>.</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-3.5 h-3.5 rounded-full bg-rose-500 inline-block border border-white flex-shrink-0"></span>
+          <span><strong>Puerta Roja:</strong> Lleva la llave con el <strong>Antónimo</strong>.</span>
+        </div>
+        <div class="bg-white/10 p-2.5 rounded-xl text-yellow-200 mt-2 font-semibold text-[11px] sm:text-xs space-y-1">
+          <div>🕹️ <strong>Mover personaje:</strong> Toca y arrastra en cualquier parte de la <strong>mitad izquierda</strong>.</div>
+          <div>👀 <strong>Rotar cámara 360°:</strong> Arrastra tu dedo en la <strong>mitad derecha</strong> de la pantalla.</div>
+          <div>🔍 <strong>Zoom:</strong> Pellizca con 2 dedos (iPad/Móvil) o usa la rueda del ratón.</div>
+        </div>
+      </div>
+
+      <button id="btn-start-game" class="w-full py-3 sm:py-4 bg-yellow-400 hover:bg-yellow-300 border-4 border-yellow-100 text-slate-900 rounded-2xl title-font text-xl sm:text-2xl roblox-btn shadow-xl uppercase">
+        ¡Empezar Aventura! 🚀
+      </button>
+    </div>
+  </div>
+
+  <!-- Victory Complete Game Modal (Dynamic based on Error Count) -->
+  <div id="modal-victory" class="fixed inset-0 z-30 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div id="victory-card-container" class="bg-gradient-to-b from-amber-400 to-orange-600 border-6 border-yellow-200 rounded-3xl p-6 md:p-8 max-w-lg w-full text-white text-center roblox-btn shadow-2xl space-y-4">
+      <div id="victory-icon-banner" class="text-6xl animate-bounce">🏆</div>
+      <div id="victory-title" class="text-3xl md:text-4xl title-font text-yellow-100 drop-shadow">¡MAESTRÍA LÉXICA TOTAL!</div>
+      <p id="victory-description" class="text-sm md:text-base font-bold text-amber-100">
+        ¡Has completado con éxito los 10 mundos!
+      </p>
+
+      <!-- Stats Summary Card -->
+      <div class="bg-black/40 p-4 rounded-2xl text-sm font-semibold space-y-2 border border-white/20 text-left">
+        <div class="flex justify-between items-center text-white">
+          <span>Mundos superados:</span>
+          <span class="text-yellow-300 font-black text-base">10 / 10 ⭐</span>
+        </div>
+        <div class="flex justify-between items-center text-white">
+          <span>Total de errores cometidos:</span>
+          <span id="final-errors-count" class="font-black text-base px-2.5 py-0.5 rounded-lg">0</span>
+        </div>
+        <div class="flex justify-between items-center text-white pt-1 border-t border-white/20">
+          <span>Rango léxico:</span>
+          <span id="final-rank-badge" class="text-yellow-300 font-bold">Maestro Perfecto 🎓</span>
+        </div>
+      </div>
+
+      <div id="victory-custom-message" class="bg-white/10 p-3 rounded-xl text-xs sm:text-sm font-medium text-amber-100">
+        <!-- Injected dynamically -->
+      </div>
+
+      <button id="btn-play-again" class="w-full py-3.5 bg-emerald-500 hover:bg-emerald-400 border-4 border-emerald-200 text-white rounded-2xl title-font text-xl roblox-btn shadow-xl uppercase">
+        Jugar de Nuevo 🔄
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       AUDIO SYNTHESIZER (Web Audio API)
+       ========================================================================= */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      playJump() {
+        if (!this.enabled || !this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        const now = this.ctx.currentTime;
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.15);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+      playPickup() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+          gain.gain.setValueAtTime(0.2, now + idx * 0.045);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.16);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.045);
+          osc.stop(now + idx * 0.045 + 0.16);
+        });
+      }
+      playCorrect() {
+        if (!this.enabled || !this.ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5]; // C5, E5, G5, C6, E6
+        const now = this.ctx.currentTime;
+        notes.forEach((f, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now + i * 0.08);
+          gain.gain.setValueAtTime(0.3, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.35);
+        });
+      }
+      playWrong() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.linearRampToValueAtTime(75, now + 0.28);
+        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.linearRampToValueAtTime(0.01, now + 0.28);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.28);
+      }
+      playDoorOpen() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(700, now + 0.5);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.linearRampToValueAtTime(0.001, now + 0.6);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.6);
+      }
+    }
+    const sounds = new SoundEngine();
+
+    /* =========================================================================
+       EDUCATIONAL CURRICULUM DATA: 10 DISTINCT THEMES & VOCABULARY LEVELS
+       ========================================================================= */
+    const LEVELS_DATA = [
+      {
+        theme: "field",
+        themeName: "El Campo",
+        themeIcon: "🌱",
+        grade: "3º de Primaria",
+        type: "sinonimo", // verde
+        target: "ALEGRE",
+        skyColor: 0x60a5fa,
+        fogDensity: 0.016,
+        groundColor: 0x34d399,
+        wallColor: 0x10b981,
+        keys: [
+          { word: "CONTENTO", correct: true, reason: "'Contento' y 'Alegre' son sinónimos (significado similar)." },
+          { word: "TRISTE", correct: false, reason: "'Triste' es su antónimo (lo opuesto)." },
+          { word: "DORMIDO", correct: false, reason: "'Dormido' no tiene relación de sinonimia con alegre." },
+          { word: "LEJOS", correct: false, reason: "'Lejos' indica distancia espacial." }
+        ]
+      },
+      {
+        theme: "beach",
+        themeName: "La Playa",
+        themeIcon: "🏖️",
+        grade: "3º de Primaria",
+        type: "antonimo", // rojo
+        target: "RÁPIDO",
+        skyColor: 0x38bdf8,
+        fogDensity: 0.018,
+        groundColor: 0xfde047, // golden sand
+        wallColor: 0x0284c7, // sea wall
+        keys: [
+          { word: "LENTO", correct: true, reason: "'Lento' es el antónimo directo (lo contrario) de rápido." },
+          { word: "VELOZ", correct: false, reason: "'Veloz' significa lo mismo (sería sinónimo)." },
+          { word: "ÁGIL", correct: false, reason: "'Ágil' indica soltura rápida, no es lo contrario." },
+          { word: "FUERTE", correct: false, reason: "'Fuerte' alude a la fuerza, no a la velocidad." }
+        ]
+      },
+      {
+        theme: "farm",
+        themeName: "La Granja",
+        themeIcon: "🌾",
+        grade: "4º de Primaria",
+        type: "sinonimo", // verde
+        target: "COMENZAR",
+        skyColor: 0x93c5fd,
+        fogDensity: 0.017,
+        groundColor: 0xd97706, // rustic earth
+        wallColor: 0xb45309, // wooden fence style
+        keys: [
+          { word: "INICIAR", correct: true, reason: "'Iniciar' y 'Comenzar' significan dar principio a algo." },
+          { word: "TERMINAR", correct: false, reason: "'Terminar' es el antónimo (dar fin)." },
+          { word: "FRENAR", correct: false, reason: "'Frenar' alude a detener movimiento." },
+          { word: "PAUSAR", correct: false, reason: "'Pausar' es suspender momentáneamente." }
+        ]
+      },
+      {
+        theme: "forest",
+        themeName: "Bosque Mágico",
+        themeIcon: "🌲",
+        grade: "5º de Primaria",
+        type: "antonimo", // rojo
+        target: "VALIENTE",
+        skyColor: 0x14532d, // deep mystic canopy
+        fogDensity: 0.024,
+        groundColor: 0x064e3b, // dark moss
+        wallColor: 0x0f766e,
+        keys: [
+          { word: "COBARDE", correct: true, reason: "'Cobarde' es la persona sin valor ni audacia, antónimo de valiente." },
+          { word: "OSADO", correct: false, reason: "'Osado' es un sinónimo (persona atrevida)." },
+          { word: "BRAVO", correct: false, reason: "'Bravo' denota coraje o fiereza (sinónimo)." },
+          { word: "AUDAZ", correct: false, reason: "'Audaz' es alguien intrépido (sinónimo)." }
+        ]
+      },
+      {
+        theme: "desert",
+        themeName: "El Desierto",
+        themeIcon: "🏜️",
+        grade: "6º de Primaria",
+        type: "sinonimo", // verde
+        target: "FRÁGIL",
+        skyColor: 0xf59e0b, // warm amber sun
+        fogDensity: 0.016,
+        groundColor: 0xfbbf24, // warm sand
+        wallColor: 0xca8a04,
+        keys: [
+          { word: "QUEBRADIZO", correct: true, reason: "'Quebradizo' y 'frágil' expresan algo que se rompe con facilidad." },
+          { word: "DURO", correct: false, reason: "'Duro' es opuesto o resistente." },
+          { word: "RESISTENTE", correct: false, reason: "'Resistente' es el antónimo de frágil." },
+          { word: "FIRME", correct: false, reason: "'Firme' indica solidez o estabilidad." }
+        ]
+      },
+      {
+        theme: "snow",
+        themeName: "Montaña Nevada",
+        themeIcon: "❄️",
+        grade: "1º de la ESO",
+        type: "antonimo", // rojo
+        target: "EFÍMERO",
+        skyColor: 0xbae6fd, // ice blue
+        fogDensity: 0.022,
+        groundColor: 0xf8fafc, // snow white
+        wallColor: 0x38bdf8, // ice blue walls
+        keys: [
+          { word: "DURADERO", correct: true, reason: "'Efímero' es pasajero; 'duradero' es su antónimo (perdura en el tiempo)." },
+          { word: "FUGAZ", correct: false, reason: "'Fugaz' es sinónimo de efímero (dura un instante)." },
+          { word: "BREVE", correct: false, reason: "'Breve' indica poca duración (sinónimo)." },
+          { word: "PASAJERO", correct: false, reason: "'Pasajero' significa no permanente (sinónimo)." }
+        ]
+      },
+      {
+        theme: "ocean",
+        themeName: "Fondo Marino",
+        themeIcon: "🫧",
+        grade: "2º de la ESO",
+        type: "sinonimo", // verde
+        target: "HOSCO",
+        skyColor: 0x0284c7, // underwater deep cyan
+        fogDensity: 0.026,
+        groundColor: 0x0f766e, // deep seabed
+        wallColor: 0x0369a1,
+        keys: [
+          { word: "HURAÑO", correct: true, reason: "'Hosco' y 'huraño' aluden a quien rehúye el trato humano y es arisco." },
+          { word: "AFABLE", correct: false, reason: "'Afable' es suave y cordial (antónimo)." },
+          { word: "SIMPÁTICO", correct: false, reason: "'Simpático' es agradable en el trato." },
+          { word: "RISUEÑO", correct: false, reason: "'Risueño' denota alegría abierta." }
+        ]
+      },
+      {
+        theme: "canyon",
+        themeName: "Cañón Volcánico",
+        themeIcon: "🌋",
+        grade: "3º de la ESO",
+        type: "antonimo", // rojo
+        target: "TACITURNO",
+        skyColor: 0x991b1b, // scorched crimson sky
+        fogDensity: 0.02,
+        groundColor: 0x450a0a, // volcanic stone
+        wallColor: 0x7f1d1d,
+        keys: [
+          { word: "LOCUAZ", correct: true, reason: "'Taciturno' es callado y silencioso; 'locuaz' habla mucho (antónimo)." },
+          { word: "SILENCIOSO", correct: false, reason: "'Silencioso' es sinónimo afín." },
+          { word: "CALLADO", correct: false, reason: "'Callado' es sinónimo de taciturno." },
+          { word: "LÓBREGO", correct: false, reason: "'Lóbrego' significa sombrío u oscuro." }
+        ]
+      },
+      {
+        theme: "castle",
+        themeName: "Fortaleza Medieval",
+        themeIcon: "🏰",
+        grade: "4º de la ESO",
+        type: "sinonimo", // verde
+        target: "BENEVOLENTE",
+        skyColor: 0x334155, // dramatic twilight slate
+        fogDensity: 0.019,
+        groundColor: 0x475569, // stone pavers
+        wallColor: 0x1e293b, // castle keep walls
+        keys: [
+          { word: "INDULGENTE", correct: true, reason: "'Benevolente' e 'indulgente' definen a quien actúa con piedad y comprensión." },
+          { word: "CRUEL", correct: false, reason: "'Cruel' es despiadado (antónimo)." },
+          { word: "SEVERO", correct: false, reason: "'Severo' es riguroso e inflexible (antónimo)." },
+          { word: "RENCOROSO", correct: false, reason: "'Rencoroso' guarda resentimiento." }
+        ]
+      },
+      {
+        theme: "cosmos",
+        themeName: "Templo Cósmico",
+        themeIcon: "✨",
+        grade: "4º de la ESO (Reto Máximo)",
+        type: "antonimo", // rojo
+        target: "PUGNAZ",
+        skyColor: 0x1e1b4b, // deep mystic cosmos
+        fogDensity: 0.018,
+        groundColor: 0x312e81, // indigo celestial terrace
+        wallColor: 0x4338ca, // starry boundary
+        keys: [
+          { word: "PACÍFICO", correct: true, reason: "'Pugnaz' busca pelea o discordia; 'pacífico' promueve la paz (antónimo directo)." },
+          { word: "BELICOSO", correct: false, reason: "'Belicoso' es un sinónimo (propenso a la guerra)." },
+          { word: "COMBATIVO", correct: false, reason: "'Combativo' es afín a pugnaz (sinónimo)." },
+          { word: "AGRESIVO", correct: false, reason: "'Agresivo' significa propenso al ataque." }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       CANVAS 2D TEXTURE GENERATORS
+       ========================================================================= */
+    function createTextSprite(text, bgColor = '#0f172a', textColor = '#ffffff', borderColor = '#fbbf24') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 160;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = bgColor;
+      ctx.roundRect(10, 10, 492, 140, 24);
+      ctx.fill();
+
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = borderColor;
+      ctx.roundRect(10, 10, 492, 140, 24);
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 50px "Fredoka", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 256, 85);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.minFilter = THREE.LinearFilter;
+      const spriteMaterial = new THREE.SpriteMaterial({ map: texture, depthTest: false, depthWrite: false });
+      const sprite = new THREE.Sprite(spriteMaterial);
+      sprite.scale.set(3.2, 1.0, 1);
+      return sprite;
+    }
+
+    function createDoorSignTexture(type, targetWord) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 360;
+      const ctx = canvas.getContext('2d');
+
+      const isSynonym = (type === 'sinonimo');
+      const mainColor = isSynonym ? '#059669' : '#dc2626';
+      const borderColor = isSynonym ? '#6ee7b7' : '#fca5a5';
+
+      ctx.fillStyle = mainColor;
+      ctx.roundRect(15, 15, 994, 330, 36);
+      ctx.fill();
+
+      ctx.lineWidth = 18;
+      ctx.strokeStyle = borderColor;
+      ctx.roundRect(15, 15, 994, 330, 36);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 52px "Fredoka", sans-serif';
+      ctx.textAlign = 'center';
+      const headerText = isSynonym ? '🟢 PUERTA DE SINÓNIMOS' : '🔴 PUERTA DE ANTÓNIMOS';
+      ctx.fillText(headerText, 512, 90);
+
+      ctx.fillStyle = isSynonym ? '#a7f3d0' : '#fecaca';
+      ctx.font = 'bold 42px "Fredoka", sans-serif';
+      const subText = isSynonym ? 'BUSCA EL SINÓNIMO DE:' : 'BUSCA EL ANTÓNIMO DE:';
+      ctx.fillText(subText, 512, 160);
+
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '900 76px "Lilita One", sans-serif';
+      ctx.fillText(`« ${targetWord} »`, 512, 260);
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    /* =========================================================================
+       ROBLOX CHARACTER CREATOR
+       ========================================================================= */
+    function createRobloxAvatar() {
+      const avatarGroup = new THREE.Group();
+
+      const yellowMat = new THREE.MeshLambertMaterial({ color: 0xffd215 });
+      const shirtMat = new THREE.MeshLambertMaterial({ color: 0x2563eb });
+      const pantsMat = new THREE.MeshLambertMaterial({ color: 0x16a34a });
+      const skinFaceMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+
+      // Torso
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.8, 0.9), shirtMat);
+      torso.position.y = 1.9;
+      torso.castShadow = true;
+      avatarGroup.add(torso);
+
+      // Head
+      const head = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.0, 1.0), yellowMat);
+      head.position.y = 3.35;
+      head.castShadow = true;
+      avatarGroup.add(head);
+
+      // Top Stud
+      const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.25, 16), yellowMat);
+      stud.position.y = 3.95;
+      stud.castShadow = true;
+      avatarGroup.add(stud);
+
+      // Face features
+      const eyeGeo = new THREE.BoxGeometry(0.12, 0.16, 0.05);
+      const leftEye = new THREE.Mesh(eyeGeo, skinFaceMat);
+      leftEye.position.set(-0.25, 3.45, 0.52);
+      avatarGroup.add(leftEye);
+
+      const rightEye = new THREE.Mesh(eyeGeo, skinFaceMat);
+      rightEye.position.set(0.25, 3.45, 0.52);
+      avatarGroup.add(rightEye);
+
+      const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.05), skinFaceMat);
+      mouth.position.set(0, 3.18, 0.52);
+      avatarGroup.add(mouth);
+
+      // Arms (pivoted at top)
+      const armGeo = new THREE.BoxGeometry(0.7, 1.7, 0.7);
+      armGeo.translate(0, -0.65, 0);
+
+      const leftArm = new THREE.Mesh(armGeo, yellowMat);
+      leftArm.position.set(-1.2, 2.7, 0);
+      leftArm.castShadow = true;
+      avatarGroup.add(leftArm);
+
+      const rightArm = new THREE.Mesh(armGeo, yellowMat);
+      rightArm.position.set(1.2, 2.7, 0);
+      rightArm.castShadow = true;
+      avatarGroup.add(rightArm);
+
+      // Legs (pivoted at hip)
+      const legGeo = new THREE.BoxGeometry(0.75, 1.8, 0.8);
+      legGeo.translate(0, -0.9, 0);
+
+      const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+      leftLeg.position.set(-0.42, 1.8, 0);
+      leftLeg.castShadow = true;
+      avatarGroup.add(leftLeg);
+
+      const rightLeg = new THREE.Mesh(legGeo, pantsMat);
+      rightLeg.position.set(0.42, 1.8, 0);
+      rightLeg.castShadow = true;
+      avatarGroup.add(rightLeg);
+
+      // Overhead carried item anchor point
+      const overheadHolder = new THREE.Group();
+      overheadHolder.position.set(0, 4.4, 0);
+      avatarGroup.add(overheadHolder);
+
+      avatarGroup.userData = {
+        leftArm, rightArm, leftLeg, rightLeg, torso, head, overheadHolder,
+        walkTime: 0
+      };
+
+      return avatarGroup;
+    }
+
+    /* 3D KEY GENERATOR */
+    function create3DKeyModel(colorHex = 0xf59e0b) {
+      const keyGroup = new THREE.Group();
+      const goldMat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        metalness: 0.75,
+        roughness: 0.25,
+        emissive: 0x332200
+      });
+
+      const torusGeo = new THREE.TorusGeometry(0.5, 0.16, 12, 24);
+      const bow = new THREE.Mesh(torusGeo, goldMat);
+      bow.rotation.x = Math.PI / 2;
+      keyGroup.add(bow);
+
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.4, 16), goldMat);
+      shaft.position.z = 0.9;
+      shaft.rotation.x = Math.PI / 2;
+      keyGroup.add(shaft);
+
+      const bit1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.4, 0.18), goldMat);
+      bit1.position.set(0, -0.22, 1.35);
+      keyGroup.add(bit1);
+
+      const bit2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 0.16), goldMat);
+      bit2.position.set(0, -0.18, 1.1);
+      keyGroup.add(bit2);
+
+      const glowLight = new THREE.PointLight(0xffe066, 0.8, 5);
+      glowLight.position.set(0, 0.5, 0.5);
+      keyGroup.add(glowLight);
+
+      return keyGroup;
+    }
+
+    /* THEMATIC PROPS BUILDER (Voxel/Blocky Roblox decorations) */
+    function createThemeDecorations(theme, roomWidth, roomDepth) {
+      const group = new THREE.Group();
+
+      if (theme === 'field') {
+        // Voxel Tree (Brown trunk + layered cubic green foliage)
+        const createTree = (x, z) => {
+          const tree = new THREE.Group();
+          const trunkMat = new THREE.MeshStandardMaterial({ color: 0x854d0e });
+          const leavesMat = new THREE.MeshStandardMaterial({ color: 0x15803d });
+          const trunk = new THREE.Mesh(new THREE.BoxGeometry(1.2, 4.5, 1.2), trunkMat);
+          trunk.position.y = 2.25;
+          trunk.castShadow = true;
+          tree.add(trunk);
+
+          const leaf1 = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.2, 4.2), leavesMat);
+          leaf1.position.y = 5.0;
+          leaf1.castShadow = true;
+          tree.add(leaf1);
+
+          const leaf2 = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.0, 3.0), leavesMat);
+          leaf2.position.y = 6.6;
+          leaf2.castShadow = true;
+          tree.add(leaf2);
+
+          tree.position.set(x, 0, z);
+          return tree;
+        };
+        group.add(createTree(-12, -10));
+        group.add(createTree(12, -10));
+        group.add(createTree(-12, 10));
+        group.add(createTree(12, 10));
+
+      } else if (theme === 'beach') {
+        // Blocky Palm Trees & Umbrellas
+        const createPalm = (x, z) => {
+          const palm = new THREE.Group();
+          const trunkMat = new THREE.MeshStandardMaterial({ color: 0xa16207 });
+          const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e });
+          for (let i = 0; i < 5; i++) {
+            const seg = new THREE.Mesh(new THREE.BoxGeometry(1.0 - i * 0.08, 1.2, 1.0 - i * 0.08), trunkMat);
+            seg.position.set(Math.sin(i * 0.3) * 0.4, 0.6 + i * 1.1, 0);
+            seg.rotation.z = -0.08 * i;
+            seg.castShadow = true;
+            palm.add(seg);
+          }
+          const canopy = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.6, 5.0), leafMat);
+          canopy.position.set(0.8, 5.8, 0);
+          canopy.castShadow = true;
+          palm.add(canopy);
+          palm.position.set(x, 0, z);
+          return palm;
+        };
+        group.add(createPalm(-12, -12));
+        group.add(createPalm(12, 12));
+
+      } else if (theme === 'farm') {
+        // Hay Bales (Yellow cubes with stripes)
+        const hayMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.8 });
+        const createHayBale = (x, z, r = 0) => {
+          const bale = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.8, 2.0), hayMat);
+          bale.position.set(x, 0.9, z);
+          bale.rotation.y = r;
+          bale.castShadow = true;
+          return bale;
+        };
+        group.add(createHayBale(-11, -8, 0.3));
+        group.add(createHayBale(-11.5, -6, -0.2));
+        group.add(createHayBale(11, 8, 0.5));
+        group.add(createHayBale(12, 6, -0.4));
+
+      } else if (theme === 'forest') {
+        // Giant Glowing Mushrooms
+        const createMushroom = (x, z, capColor = 0xec4899) => {
+          const m = new THREE.Group();
+          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 3.0, 8), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+          stem.position.y = 1.5;
+          stem.castShadow = true;
+          m.add(stem);
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.4, 3.2), new THREE.MeshStandardMaterial({
+            color: capColor,
+            emissive: capColor,
+            emissiveIntensity: 0.3
+          }));
+          cap.position.y = 3.5;
+          cap.castShadow = true;
+          m.add(cap);
+          m.position.set(x, 0, z);
+          return m;
+        };
+        group.add(createMushroom(-12, -9, 0xa855f7));
+        group.add(createMushroom(12, -9, 0x06b6d4));
+        group.add(createMushroom(-12, 11, 0x10b981));
+        group.add(createMushroom(12, 11, 0xf43f5e));
+
+      } else if (theme === 'desert') {
+        // Voxel Saguaro Cacti
+        const createCactus = (x, z) => {
+          const cactus = new THREE.Group();
+          const cMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 });
+          const mainStem = new THREE.Mesh(new THREE.BoxGeometry(1.1, 5.0, 1.1), cMat);
+          mainStem.position.y = 2.5;
+          mainStem.castShadow = true;
+          cactus.add(mainStem);
+          const arm1 = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9, 0.9), cMat);
+          arm1.position.set(1.0, 3.0, 0);
+          cactus.add(arm1);
+          const arm1Up = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.8, 0.9), cMat);
+          arm1Up.position.set(1.5, 3.8, 0);
+          cactus.add(arm1Up);
+          cactus.position.set(x, 0, z);
+          return cactus;
+        };
+        group.add(createCactus(-12, -8));
+        group.add(createCactus(12, 8));
+
+      } else if (theme === 'snow') {
+        // Snowy Pine Trees
+        const createSnowPine = (x, z) => {
+          const pine = new THREE.Group();
+          const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.5, 0.9), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+          trunk.position.y = 1.75;
+          pine.add(trunk);
+          const snowMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+          [ { s: 4.2, y: 3.5 }, { s: 3.0, y: 5.0 }, { s: 1.8, y: 6.3 } ].forEach(layer => {
+            const lMesh = new THREE.Mesh(new THREE.BoxGeometry(layer.s, 1.4, layer.s), snowMat);
+            lMesh.position.y = layer.y;
+            lMesh.castShadow = true;
+            pine.add(lMesh);
+          });
+          pine.position.set(x, 0, z);
+          return pine;
+        };
+        group.add(createSnowPine(-12, -10));
+        group.add(createSnowPine(12, 10));
+
+      } else if (theme === 'ocean') {
+        // Glowing Coral Columns
+        const createCoral = (x, z, colHex) => {
+          const c = new THREE.Group();
+          const mat = new THREE.MeshStandardMaterial({ color: colHex, emissive: colHex, emissiveIntensity: 0.25 });
+          for (let i = 0; i < 4; i++) {
+            const b = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.5 + i * 0.8, 1.2), mat);
+            b.position.set((i % 2) * 1.0 - 0.5, (1.5 + i * 0.8) / 2, Math.floor(i / 2) * 1.0 - 0.5);
+            b.castShadow = true;
+            c.add(b);
+          }
+          c.position.set(x, 0, z);
+          return c;
+        };
+        group.add(createCoral(-12, -8, 0xf43f5e));
+        group.add(createCoral(12, 8, 0x06b6d4));
+
+      } else if (theme === 'canyon') {
+        // Volcanic Basalt Columns
+        const createBasalt = (x, z, h) => {
+          const bMat = new THREE.MeshStandardMaterial({ color: 0x262626, roughness: 0.9 });
+          const m = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.4, h, 6), bMat);
+          m.position.set(x, h / 2, z);
+          m.castShadow = true;
+          return m;
+        };
+        group.add(createBasalt(-12, -9, 5.0));
+        group.add(createBasalt(-10.5, -11, 3.5));
+        group.add(createBasalt(12, 9, 6.0));
+        group.add(createBasalt(10.5, 11, 4.0));
+
+      } else if (theme === 'castle') {
+        // Castle Stone Battlement Towers
+        const createTower = (x, z) => {
+          const tGroup = new THREE.Group();
+          const stoneMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
+          const tower = new THREE.Mesh(new THREE.BoxGeometry(3.0, 7.0, 3.0), stoneMat);
+          tower.position.y = 3.5;
+          tower.castShadow = true;
+          tGroup.add(tower);
+          // Crenels on top
+          const crenel = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.8, 3.4), stoneMat);
+          crenel.position.y = 7.4;
+          tGroup.add(crenel);
+          tGroup.position.set(x, 0, z);
+          return tGroup;
+        };
+        group.add(createTower(-12, -12));
+        group.add(createTower(12, -12));
+
+      } else if (theme === 'cosmos') {
+        // Floating Crystal Obelisks with Rotation
+        const createObelisk = (x, z, colorHex) => {
+          const ob = new THREE.Group();
+          const gemMat = new THREE.MeshStandardMaterial({
+            color: colorHex,
+            emissive: colorHex,
+            emissiveIntensity: 0.45,
+            roughness: 0.2,
+            metalness: 0.8
+          });
+          const geo = new THREE.OctahedronGeometry(1.6, 0);
+          const gem = new THREE.Mesh(geo, gemMat);
+          gem.position.y = 3.5;
+          gem.scale.set(1.0, 2.2, 1.0);
+          gem.castShadow = true;
+          ob.add(gem);
+          ob.position.set(x, 0, z);
+          return ob;
+        };
+        group.add(createObelisk(-12, -9, 0xa855f7));
+        group.add(createObelisk(12, -9, 0x38bdf8));
+        group.add(createObelisk(-12, 9, 0xec4899));
+        group.add(createObelisk(12, 9, 0xfacc15));
+      }
+
+      return group;
+    }
+
+    /* CONFETTI SYSTEM */
+    class ParticleCelebration {
+      constructor(scene) {
+        this.scene = scene;
+        this.particles = [];
+        const colors = [0xff0055, 0x00ff88, 0xffee00, 0x00ccff, 0xff8800, 0xaa00ff];
+        this.materials = colors.map(c => new THREE.MeshBasicMaterial({ color: c }));
+        this.group = new THREE.Group();
+        this.scene.add(this.group);
+      }
+
+      spawn(origin) {
+        for (let i = 0; i < 90; i++) {
+          const mat = this.materials[Math.floor(Math.random() * this.materials.length)];
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), mat);
+          mesh.position.copy(origin);
+          const vel = new THREE.Vector3(
+            (Math.random() - 0.5) * 12,
+            Math.random() * 11 + 4,
+            (Math.random() - 0.5) * 12
+          );
+          const rotSpeed = new THREE.Vector3(
+            Math.random() * 8,
+            Math.random() * 8,
+            Math.random() * 8
+          );
+          this.particles.push({ mesh, vel, rotSpeed, life: 1.0 });
+          this.group.add(mesh);
+        }
+      }
+
+      update(delta) {
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.life -= delta * 0.7;
+          p.vel.y -= 14 * delta;
+          p.mesh.position.addScaledVector(p.vel, delta);
+          p.mesh.rotation.x += p.rotSpeed.x * delta;
+          p.mesh.rotation.y += p.rotSpeed.y * delta;
+          p.mesh.scale.setScalar(Math.max(0.01, p.life));
+
+          if (p.life <= 0) {
+            this.group.remove(p.mesh);
+            p.mesh.geometry.dispose();
+            this.particles.splice(i, 1);
+          }
+        }
+      }
+    }
+
+    /* =========================================================================
+       MAIN GAME CONTROLLER (WITH ROBLOX IPAD & MOBILE TOUCH CONTROLS)
+       ========================================================================= */
+    class LexicoBloxGame {
+      constructor() {
+        this.container = document.getElementById('game-canvas-container');
+        this.currentLevelIndex = 0;
+        this.totalErrors = 0; // Global error accumulator
+        this.heldKey = null;
+        this.isDoorOpening = false;
+        this.roomObjects = [];
+        this.keyEntities = [];
+        this.doorEntity = null;
+
+        // Player physics & locomotion
+        this.player = null;
+        this.playerVelocity = new THREE.Vector3();
+        this.playerOnGround = true;
+        this.keysPressed = {};
+
+        // 3D Camera Orbit Angles (Roblox style) - Distancia alejada para mejor vista panorámica
+        this.cameraYaw = 0;
+        this.cameraPitch = 0.28;
+        this.cameraDistance = 16.5;
+        this.minCameraDistance = 7.0;
+        this.maxCameraDistance = 28.0;
+
+        // Pointer Lock & Desktop Mouse state
+        this.isPointerLocked = false;
+        this.isMouseDown = false;
+        this.prevMousePos = { x: 0, y: 0 };
+
+        // ROBLOX-STYLE MOBILE DUAL-TOUCH SYSTEM:
+        // Left side: Dynamic Floating Thumbstick (spawns where thumb lands)
+        this.moveTouchId = null;
+        this.moveStartPos = { x: 0, y: 0 };
+        this.moveVector = { x: 0, y: 0 }; // [-1..1, -1..1]
+        this.joystickContainer = document.getElementById('touch-joystick-container');
+        this.joystickKnob = document.getElementById('touch-joystick-knob');
+
+        // Right side: Camera Orbit Drag
+        this.lookTouchId = null;
+        this.prevLookPos = { x: 0, y: 0 };
+
+        // Pinch-to-zoom multi-touch distance tracking
+        this.pinchStartDist = null;
+        this.pinchInitialCamDist = this.cameraDistance;
+
+        this.initThree();
+        this.initEventListeners();
+        this.loadLevel(0);
+
+        this.animate = this.animate.bind(this);
+        this.clock = new THREE.Clock();
+        requestAnimationFrame(this.animate);
+      }
+
+      initThree() {
+        this.scene = new THREE.Scene();
+
+        this.camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 140);
+        this.camera.position.set(0, 7, 12);
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.container.appendChild(this.renderer.domElement);
+
+        this.ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+        this.scene.add(this.ambientLight);
+
+        this.sunLight = new THREE.DirectionalLight(0xfff7ed, 0.95);
+        this.sunLight.position.set(20, 36, 18);
+        this.sunLight.castShadow = true;
+        this.sunLight.shadow.mapSize.width = 1024;
+        this.sunLight.shadow.mapSize.height = 1024;
+        this.sunLight.shadow.camera.near = 0.5;
+        this.sunLight.shadow.camera.far = 85;
+        const d = 26;
+        this.sunLight.shadow.camera.left = -d;
+        this.sunLight.shadow.camera.right = d;
+        this.sunLight.shadow.camera.top = d;
+        this.sunLight.shadow.camera.bottom = -d;
+        this.scene.add(this.sunLight);
+
+        this.celebration = new ParticleCelebration(this.scene);
+        this.player = createRobloxAvatar();
+        this.scene.add(this.player);
+      }
+
+      loadLevel(levelIndex) {
+        this.currentLevelIndex = levelIndex;
+        const levelData = LEVELS_DATA[levelIndex];
+
+        // Clear carried key upon entry into a new level
+        if (this.heldKey) {
+          if (this.heldKey.keyMesh && this.heldKey.keyMesh.parent) {
+            this.heldKey.keyMesh.parent.remove(this.heldKey.keyMesh);
+          }
+        }
+        while (this.player.userData.overheadHolder.children.length > 0) {
+          this.player.userData.overheadHolder.remove(this.player.userData.overheadHolder.children[0]);
+        }
+        this.heldKey = null;
+        this.updateHeldKeyHUD();
+        this.updateHUDErrorDisplay();
+        this.isDoorOpening = false;
+
+        // Clean up previous room objects
+        this.roomObjects.forEach(obj => {
+          this.scene.remove(obj);
+          if (obj.geometry) obj.geometry.dispose();
+        });
+        this.roomObjects = [];
+        this.keyEntities = [];
+
+        // Apply Thematic Colors & Fog
+        this.scene.background = new THREE.Color(levelData.skyColor);
+        this.scene.fog = new THREE.FogExp2(levelData.skyColor, levelData.fogDensity || 0.02);
+
+        // Update Top HUD
+        document.getElementById('level-title').textContent = `Nivel ${levelIndex + 1} / ${LEVELS_DATA.length}`;
+        document.getElementById('grade-title').textContent = levelData.grade;
+        document.getElementById('theme-name').textContent = levelData.themeName;
+        document.getElementById('theme-icon').textContent = levelData.themeIcon;
+        document.getElementById('target-word').textContent = levelData.target;
+
+        const isSynonym = (levelData.type === 'sinonimo');
+        const objCard = document.getElementById('objective-card');
+        const badge = document.getElementById('door-type-badge');
+        const label = document.getElementById('door-type-label');
+
+        if (isSynonym) {
+          objCard.className = "pointer-events-auto w-full max-w-md sm:max-w-xl rounded-2xl border-3 sm:border-4 text-center px-3 py-1.5 sm:px-4 sm:py-2.5 banner-shadow transition-all duration-300 bg-emerald-600 border-emerald-300 text-white animate-float";
+          badge.textContent = "PUERTA VERDE";
+          label.textContent = "BUSCA EL SINÓNIMO DE:";
+        } else {
+          objCard.className = "pointer-events-auto w-full max-w-md sm:max-w-xl rounded-2xl border-3 sm:border-4 text-center px-3 py-1.5 sm:px-4 sm:py-2.5 banner-shadow transition-all duration-300 bg-rose-600 border-rose-300 text-white animate-float";
+          badge.textContent = "PUERTA ROJA";
+          label.textContent = "BUSCA EL ANTÓNIMO DE:";
+        }
+
+        // Room geometry
+        const roomWidth = 32;
+        const roomDepth = 38;
+        const wallHeight = 8;
+
+        // Floor
+        const floorGeo = new THREE.PlaneGeometry(roomWidth, roomDepth);
+        const floorMat = new THREE.MeshStandardMaterial({
+          color: levelData.groundColor,
+          roughness: 0.65,
+          metalness: 0.05
+        });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        this.scene.add(floor);
+        this.roomObjects.push(floor);
+
+        // Floor Grid Lines
+        const gridHelper = new THREE.GridHelper(roomWidth, 16, 0xffffff, 0x000000);
+        gridHelper.position.y = 0.01;
+        gridHelper.material.opacity = 0.12;
+        gridHelper.material.transparent = true;
+        this.scene.add(gridHelper);
+        this.roomObjects.push(gridHelper);
+
+        // Walls
+        const wallMat = new THREE.MeshStandardMaterial({ color: levelData.wallColor, roughness: 0.45 });
+        const createWall = (w, h, d, x, y, z) => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+          m.position.set(x, y, z);
+          m.receiveShadow = true;
+          m.castShadow = true;
+          this.scene.add(m);
+          this.roomObjects.push(m);
+          return m;
+        };
+
+        const doorZ = -roomDepth / 2;
+        const doorWidth = 6.4;
+        const doorHeight = 6.6;
+        const sideWallWidth = (roomWidth - doorWidth) / 2;
+
+        createWall(sideWallWidth, wallHeight, 1.2, -roomWidth / 2 + sideWallWidth / 2, wallHeight / 2, doorZ);
+        createWall(sideWallWidth, wallHeight, 1.2, roomWidth / 2 - sideWallWidth / 2, wallHeight / 2, doorZ);
+        const topWallHeight = wallHeight - doorHeight;
+        createWall(doorWidth, topWallHeight, 1.2, 0, doorHeight + topWallHeight / 2, doorZ);
+
+        createWall(1.2, wallHeight, roomDepth, -roomWidth / 2, wallHeight / 2, 0);
+        createWall(1.2, wallHeight, roomDepth, roomWidth / 2, wallHeight / 2, 0);
+        createWall(roomWidth, wallHeight, 1.2, 0, wallHeight / 2, roomDepth / 2);
+
+        // Build Theme-specific 3D decorations
+        const themeDecorations = createThemeDecorations(levelData.theme, roomWidth, roomDepth);
+        this.scene.add(themeDecorations);
+        this.roomObjects.push(themeDecorations);
+
+        // LOCKED DOOR & FLOATING SIGNBOARD
+        const doorFrame = new THREE.Group();
+        doorFrame.position.set(0, 0, doorZ);
+
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3 });
+        const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.8, doorHeight, 1.4), frameMat);
+        leftPost.position.set(-doorWidth / 2 + 0.4, doorHeight / 2, 0);
+        doorFrame.add(leftPost);
+
+        const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.8, doorHeight, 1.4), frameMat);
+        rightPost.position.set(doorWidth / 2 - 0.4, doorHeight / 2, 0);
+        doorFrame.add(rightPost);
+
+        const topPost = new THREE.Mesh(new THREE.BoxGeometry(doorWidth, 0.8, 1.4), frameMat);
+        topPost.position.set(0, doorHeight + 0.4, 0);
+        doorFrame.add(topPost);
+
+        // Door Panel
+        const doorPanelMat = new THREE.MeshStandardMaterial({
+          color: isSynonym ? 0x059669 : 0xdc2626,
+          roughness: 0.25,
+          metalness: 0.15
+        });
+        const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(doorWidth - 0.7, doorHeight - 0.2, 0.6), doorPanelMat);
+        doorPanel.position.set(0, (doorHeight - 0.2) / 2, 0);
+        doorPanel.castShadow = true;
+        doorFrame.add(doorPanel);
+
+        // Keyhole
+        const keyHoleMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
+        const keyHole = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.7, 16), keyHoleMat);
+        keyHole.rotation.x = Math.PI / 2;
+        keyHole.position.set(0, (doorHeight - 0.2) / 2, 0.1);
+        doorFrame.add(keyHole);
+
+        // 3D Door Signboard Above Door
+        const signTex = createDoorSignTexture(levelData.type, levelData.target);
+        const signGeo = new THREE.BoxGeometry(9.2, 3.2, 0.5);
+        const signMatSide = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+        const signMatFront = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.3 });
+        const signMaterials = [
+          signMatSide, signMatSide, signMatSide, signMatSide,
+          signMatFront, signMatSide
+        ];
+        const doorSignMesh = new THREE.Mesh(signGeo, signMaterials);
+        doorSignMesh.position.set(0, doorHeight + 2.6, 0.3);
+        doorFrame.add(doorSignMesh);
+
+        this.scene.add(doorFrame);
+        this.roomObjects.push(doorFrame);
+
+        this.doorEntity = {
+          group: doorFrame,
+          panel: doorPanel,
+          position: new THREE.Vector3(0, 0, doorZ),
+          doorHeight: doorHeight,
+          requiredType: levelData.type,
+          targetWord: levelData.target,
+          initialY: (doorHeight - 0.2) / 2
+        };
+
+        // SPAWN 4 PEDESTALS WITH KEYS
+        const keyLocations = [
+          { x: -9.0, z: -5.0 },
+          { x: 9.0, z: -5.0 },
+          { x: -7.5, z: 8.5 },
+          { x: 7.5, z: 8.5 }
+        ];
+
+        const pedBaseMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 });
+        const pedTopMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 });
+
+        levelData.keys.forEach((keyData, idx) => {
+          const loc = keyLocations[idx] || { x: 0, z: 0 };
+          const pGroup = new THREE.Group();
+          pGroup.position.set(loc.x, 0, loc.z);
+
+          const baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.7, 1.2, 8), pedBaseMat);
+          baseMesh.position.y = 0.6;
+          baseMesh.castShadow = true;
+          baseMesh.receiveShadow = true;
+          pGroup.add(baseMesh);
+
+          const topMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.25, 8), pedTopMat);
+          topMesh.position.y = 1.3;
+          topMesh.castShadow = true;
+          pGroup.add(topMesh);
+
+          const key3D = create3DKeyModel(0xf59e0b);
+          key3D.position.set(0, 2.2, 0);
+          key3D.scale.set(1.4, 1.4, 1.4);
+          pGroup.add(key3D);
+
+          // Carteles neutrales idénticos sin pistas de color verde/rojo
+          const labelSprite = createTextSprite(
+            keyData.word,
+            'rgba(15, 23, 42, 0.92)',
+            '#ffffff',
+            '#fbbf24'
+          );
+          labelSprite.position.set(0, 3.8, 0);
+          pGroup.add(labelSprite);
+
+          this.scene.add(pGroup);
+          this.roomObjects.push(pGroup);
+
+          this.keyEntities.push({
+            group: pGroup,
+            keyMesh: key3D,
+            labelSprite: labelSprite,
+            data: keyData,
+            basePos: new THREE.Vector3(loc.x, 0, loc.z),
+            initialKeyLocalY: 2.2,
+            isHeld: false
+          });
+        });
+
+        // Player initial placement
+        this.player.position.set(0, 0, roomDepth / 2 - 5);
+        this.playerVelocity.set(0, 0, 0);
+
+        // Reset camera yaw facing forward toward door
+        this.cameraYaw = 0;
+        this.cameraPitch = 0.28;
+      }
+
+      pickUpKey(keyEntity) {
+        if (this.heldKey) return;
+
+        this.heldKey = keyEntity;
+        keyEntity.isHeld = true;
+
+        keyEntity.group.remove(keyEntity.keyMesh);
+        this.player.userData.overheadHolder.add(keyEntity.keyMesh);
+        keyEntity.keyMesh.position.set(0, 0, 0);
+        keyEntity.keyMesh.scale.set(1.1, 1.1, 1.1);
+
+        keyEntity.labelSprite.visible = false;
+
+        sounds.playPickup();
+        this.updateHeldKeyHUD();
+      }
+
+      dropKey() {
+        if (!this.heldKey) return;
+
+        const k = this.heldKey;
+        this.player.userData.overheadHolder.remove(k.keyMesh);
+        k.group.add(k.keyMesh);
+        k.keyMesh.position.set(0, k.initialKeyLocalY, 0);
+        k.keyMesh.scale.set(1.4, 1.4, 1.4);
+        k.labelSprite.visible = true;
+        k.isHeld = false;
+
+        this.heldKey = null;
+        this.updateHeldKeyHUD();
+      }
+
+      updateHeldKeyHUD() {
+        const hudDisplay = document.getElementById('held-word-display');
+        const btnDrop = document.getElementById('btn-drop');
+        if (this.heldKey) {
+          hudDisplay.textContent = this.heldKey.data.word;
+          hudDisplay.className = "title-font text-base sm:text-xl text-yellow-300 animate-pulse";
+          btnDrop.classList.remove('hidden');
+        } else {
+          hudDisplay.textContent = "Acércate a una llave";
+          hudDisplay.className = "title-font text-xs sm:text-base text-slate-400";
+          btnDrop.classList.add('hidden');
+        }
+      }
+
+      updateHUDErrorDisplay() {
+        const el = document.getElementById('hud-error-count');
+        if (el) {
+          el.textContent = this.totalErrors;
+        }
+      }
+
+      showVictoryScreen() {
+        const modal = document.getElementById('modal-victory');
+        const container = document.getElementById('victory-card-container');
+        const iconBanner = document.getElementById('victory-icon-banner');
+        const title = document.getElementById('victory-title');
+        const desc = document.getElementById('victory-description');
+        const errorsCount = document.getElementById('final-errors-count');
+        const rankBadge = document.getElementById('final-rank-badge');
+        const customMsg = document.getElementById('victory-custom-message');
+
+        errorsCount.textContent = this.totalErrors;
+
+        if (this.totalErrors === 0) {
+          // ZERO ERRORS: Trophy + Special Congratulations
+          container.className = "bg-gradient-to-b from-amber-400 via-yellow-500 to-orange-600 border-6 border-yellow-200 rounded-3xl p-6 md:p-8 max-w-lg w-full text-white text-center roblox-btn shadow-2xl space-y-4 animate-float";
+          iconBanner.innerHTML = "🏆 ✨ 👑";
+          title.textContent = "¡PERFECCIÓN ABSOLUTA!";
+          title.className = "text-3xl md:text-4xl title-font text-yellow-100 drop-shadow";
+          desc.textContent = "¡Enhorabuena! Has resuelto todos los niveles desde 3º de Primaria hasta 4º de la ESO con CERO fallos. ¡Te llevas el Gran Trofeo de Oro Léxico!";
+          errorsCount.className = "font-black text-base px-2.5 py-0.5 rounded-lg bg-emerald-500 text-white";
+          rankBadge.textContent = "Gran Maestro Inmaculado 🏆";
+          customMsg.innerHTML = "🌟 <strong>¡Increíble precisión!</strong> Tu dominio de sinónimos y antónimos es perfecto. ¡Presume de tu trofeo!";
+          // Extra confetti burst for flawless run
+          this.celebration.spawn(new THREE.Vector3(0, 5, this.player.position.z));
+        } else {
+          // WITH ERRORS: Encouraging message to try again
+          container.className = "bg-gradient-to-b from-sky-600 to-indigo-700 border-6 border-indigo-300 rounded-3xl p-6 md:p-8 max-w-lg w-full text-white text-center roblox-btn shadow-2xl space-y-4";
+          iconBanner.innerHTML = "🎖️ 📚 💪";
+          title.textContent = "¡MISION COMPLETADA!";
+          title.className = "text-3xl md:text-4xl title-font text-cyan-100 drop-shadow";
+          desc.textContent = `¡Buen trabajo completando los 10 biomas! Has cometido ${this.totalErrors} ${this.totalErrors === 1 ? 'error' : 'errores'} en el camino.`;
+          errorsCount.className = "font-black text-base px-2.5 py-0.5 rounded-lg bg-rose-500 text-white";
+          rankBadge.textContent = "Aventurero del Vocabulario 🎖️";
+          customMsg.innerHTML = "💪 <strong>¡Estuviste muy cerca de la perfección!</strong> ¿Te atreves a jugar otra partida para conseguir el <strong>Trofeo de 0 Errores</strong>?";
+        }
+
+        modal.classList.remove('hidden');
+      }
+
+      showFeedback(title, desc, isSuccess = false) {
+        const toast = document.getElementById('feedback-toast');
+        const tTitle = document.getElementById('feedback-title');
+        const tDesc = document.getElementById('feedback-desc');
+
+        tTitle.textContent = title;
+        tDesc.textContent = desc;
+
+        if (isSuccess) {
+          toast.className = "self-center bg-emerald-600 border-4 border-emerald-300 text-white px-4 py-2 sm:px-6 sm:py-3 rounded-2xl roblox-btn shadow-2xl text-center max-w-xs sm:max-w-md transform scale-100 transition-all";
+        } else {
+          toast.className = "self-center bg-rose-600 border-4 border-rose-300 text-white px-4 py-2 sm:px-6 sm:py-3 rounded-2xl roblox-btn shadow-2xl text-center max-w-xs sm:max-w-md transform scale-100 transition-all";
+        }
+
+        toast.classList.remove('hidden');
+        clearTimeout(this.feedbackTimer);
+        this.feedbackTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 4200);
+      }
+
+      tryUnlockDoor() {
+        if (!this.heldKey || this.isDoorOpening) {
+          this.showFeedback("¡Puerta Bloqueada!", "Toma una llave con la palabra adecuada y acércate a la puerta.");
+          return;
+        }
+
+        const isCorrect = this.heldKey.data.correct;
+        const currentData = LEVELS_DATA[this.currentLevelIndex];
+
+        if (isCorrect) {
+          this.isDoorOpening = true;
+          sounds.playCorrect();
+          sounds.playDoorOpen();
+          this.celebration.spawn(new THREE.Vector3(0, 4, this.doorEntity.position.z + 1));
+
+          const relationName = currentData.type === 'sinonimo' ? 'Sinónimo' : 'Antónimo';
+          this.showFeedback(
+            `¡CORRECTO! ✨ (${relationName})`,
+            this.heldKey.data.reason,
+            true
+          );
+
+          let progress = 0;
+          const openInterval = setInterval(() => {
+            progress += 0.05;
+            if (this.doorEntity && this.doorEntity.panel) {
+              this.doorEntity.panel.position.y = this.doorEntity.initialY + (this.doorEntity.doorHeight * progress);
+            }
+            if (progress >= 1.0) {
+              clearInterval(openInterval);
+              setTimeout(() => {
+                if (this.currentLevelIndex + 1 < LEVELS_DATA.length) {
+                  this.loadLevel(this.currentLevelIndex + 1);
+                } else {
+                  this.showVictoryScreen();
+                }
+              }, 800);
+            }
+          }, 30);
+
+        } else {
+          // Incrementar contador de fallos
+          this.totalErrors++;
+          this.updateHUDErrorDisplay();
+
+          sounds.playWrong();
+          this.showFeedback(
+            "¡Palabra Incorrecta!",
+            this.heldKey.data.reason,
+            false
+          );
+
+          const initialX = this.doorEntity.group.position.x;
+          let shakes = 0;
+          const shakeInterval = setInterval(() => {
+            shakes++;
+            this.doorEntity.group.position.x = initialX + (Math.random() - 0.5) * 0.4;
+            if (shakes > 12) {
+              clearInterval(shakeInterval);
+              this.doorEntity.group.position.x = initialX;
+            }
+          }, 35);
+
+          this.dropKey();
+        }
+      }
+
+      /* =========================================================================
+         INPUT SYSTEM: ROBLOX IPAD & MOBILE TOUCH + MOUSE / KEYBOARD
+         ========================================================================= */
+      initEventListeners() {
+        // Keyboard controls (Desktop)
+        window.addEventListener('keydown', (e) => {
+          this.keysPressed[e.code] = true;
+          sounds.init();
+          if (e.code === 'Space') {
+            this.triggerJump();
+            e.preventDefault();
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          this.keysPressed[e.code] = false;
+        });
+
+        // Mouse Wheel (Zoom in/out camera)
+        window.addEventListener('wheel', (e) => {
+          this.cameraDistance = Math.max(
+            this.minCameraDistance,
+            Math.min(this.maxCameraDistance, this.cameraDistance + Math.sign(e.deltaY) * 0.9)
+          );
+        }, { passive: true });
+
+        const canvas = this.renderer.domElement;
+
+        // Desktop Pointer Lock & Mouse Look
+        const tryRequestPointerLock = () => {
+          if (document.pointerLockElement === canvas) return;
+          try {
+            const promise = canvas.requestPointerLock?.();
+            if (promise && promise.catch) {
+              promise.catch(() => { this.isPointerLocked = false; });
+            }
+          } catch (err) {
+            this.isPointerLocked = false;
+          }
+        };
+
+        canvas.addEventListener('click', () => {
+          sounds.init();
+          tryRequestPointerLock();
+        });
+
+        document.addEventListener('pointerlockchange', () => {
+          this.isPointerLocked = (document.pointerLockElement === canvas);
+        });
+
+        // Desktop Mouse Drag
+        window.addEventListener('mousedown', (e) => {
+          sounds.init();
+          if (e.button === 0) {
+            this.isMouseDown = true;
+            this.prevMousePos = { x: e.clientX, y: e.clientY };
+          }
+        });
+
+        window.addEventListener('mouseup', () => {
+          this.isMouseDown = false;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (this.isPointerLocked) {
+            const sens = 0.0028;
+            this.cameraYaw -= e.movementX * sens;
+            this.cameraPitch = Math.max(-0.25, Math.min(1.15, this.cameraPitch + e.movementY * sens));
+          } else if (this.isMouseDown) {
+            const dx = e.clientX - this.prevMousePos.x;
+            const dy = e.clientY - this.prevMousePos.y;
+            this.prevMousePos = { x: e.clientX, y: e.clientY };
+
+            const sens = 0.005;
+            this.cameraYaw -= dx * sens;
+            this.cameraPitch = Math.max(-0.25, Math.min(1.15, this.cameraPitch + dy * sens));
+          }
+        });
+
+        /* -----------------------------------------------------------------------
+           AUTHENTIC ROBLOX IPAD / MOBILE DUAL TOUCH CONTROLS
+           ----------------------------------------------------------------------- */
+        const updateFloatingJoystickKnob = (currentX, currentY) => {
+          const maxRadius = 45;
+          const dx = currentX - this.moveStartPos.x;
+          const dy = currentY - this.moveStartPos.y;
+          const dist = Math.hypot(dx, dy);
+          const angle = Math.atan2(dy, dx);
+          const clampedDist = Math.min(dist, maxRadius);
+
+          const px = Math.cos(angle) * clampedDist;
+          const py = Math.sin(angle) * clampedDist;
+
+          this.joystickKnob.style.transform = `translate(calc(-50% + ${px}px), calc(-50% + ${py}px))`;
+          this.moveVector = {
+            x: px / maxRadius,
+            y: py / maxRadius
+          };
+        };
+
+        canvas.addEventListener('touchstart', (e) => {
+          sounds.init();
+          e.preventDefault();
+
+          const touches = e.touches;
+          const screenHalfX = window.innerWidth / 2;
+
+          // Check for two-finger pinch-to-zoom on screen
+          if (touches.length >= 2) {
+            const t1 = touches[0];
+            const t2 = touches[1];
+            this.pinchStartDist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+            this.pinchInitialCamDist = this.cameraDistance;
+          }
+
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const touch = e.changedTouches[i];
+
+            // LEFT HALF TOUCH: Roblox Dynamic Joystick
+            if (touch.clientX < screenHalfX && this.moveTouchId === null) {
+              this.moveTouchId = touch.identifier;
+              this.moveStartPos = { x: touch.clientX, y: touch.clientY };
+              this.moveVector = { x: 0, y: 0 };
+
+              this.joystickContainer.style.left = `${touch.clientX}px`;
+              this.joystickContainer.style.top = `${touch.clientY}px`;
+              this.joystickContainer.style.display = 'block';
+              this.joystickKnob.style.transform = 'translate(-50%, -50%)';
+            }
+            // RIGHT HALF TOUCH: 3D Camera Look
+            else if (touch.clientX >= screenHalfX && this.lookTouchId === null) {
+              this.lookTouchId = touch.identifier;
+              this.prevLookPos = { x: touch.clientX, y: touch.clientY };
+            }
+          }
+        }, { passive: false });
+
+        window.addEventListener('touchmove', (e) => {
+          // Pinch to Zoom handling
+          if (e.touches.length >= 2 && this.pinchStartDist !== null) {
+            const t1 = e.touches[0];
+            const t2 = e.touches[1];
+            const curDist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+            const factor = this.pinchStartDist / Math.max(10, curDist);
+            this.cameraDistance = Math.max(
+              this.minCameraDistance,
+              Math.min(this.maxCameraDistance, this.pinchInitialCamDist * factor)
+            );
+          }
+
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const touch = e.changedTouches[i];
+
+            // Update Left Stick movement
+            if (touch.identifier === this.moveTouchId) {
+              updateFloatingJoystickKnob(touch.clientX, touch.clientY);
+            }
+            // Update Right Side Camera Look
+            else if (touch.identifier === this.lookTouchId) {
+              const dx = touch.clientX - this.prevLookPos.x;
+              const dy = touch.clientY - this.prevLookPos.y;
+              this.prevLookPos = { x: touch.clientX, y: touch.clientY };
+
+              const touchSens = 0.0055;
+              this.cameraYaw -= dx * touchSens;
+              this.cameraPitch = Math.max(-0.25, Math.min(1.15, this.cameraPitch + dy * touchSens));
+            }
+          }
+        }, { passive: false });
+
+        const handleTouchEnd = (e) => {
+          if (e.touches.length < 2) {
+            this.pinchStartDist = null;
+          }
+
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const touch = e.changedTouches[i];
+
+            if (touch.identifier === this.moveTouchId) {
+              this.moveTouchId = null;
+              this.moveVector = { x: 0, y: 0 };
+              this.joystickContainer.style.display = 'none';
+            }
+            if (touch.identifier === this.lookTouchId) {
+              this.lookTouchId = null;
+            }
+          }
+        };
+
+        window.addEventListener('touchend', handleTouchEnd);
+        window.addEventListener('touchcancel', handleTouchEnd);
+
+        // Window resize
+        window.addEventListener('resize', () => {
+          this.camera.aspect = window.innerWidth / window.innerHeight;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Interactive UI Buttons
+        const jumpBtn = document.getElementById('btn-jump');
+        jumpBtn.addEventListener('touchstart', (e) => {
+          e.stopPropagation();
+          sounds.init();
+          this.triggerJump();
+        }, { passive: false });
+        jumpBtn.addEventListener('click', (e) => {
+          sounds.init();
+          this.triggerJump();
+        });
+
+        document.getElementById('btn-drop').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.dropKey();
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', (e) => {
+          e.stopPropagation();
+          sounds.enabled = !sounds.enabled;
+          document.getElementById('sound-icon').textContent = sounds.enabled ? '🔊' : '🔇';
+        });
+
+        document.getElementById('btn-restart-level').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.loadLevel(this.currentLevelIndex);
+        });
+
+        document.getElementById('btn-start-game').addEventListener('click', () => {
+          sounds.init();
+          document.getElementById('modal-start').classList.add('hidden');
+          if (window.innerWidth > 900) {
+            tryRequestPointerLock();
+          }
+        });
+
+        document.getElementById('btn-play-again').addEventListener('click', () => {
+          document.getElementById('modal-victory').classList.add('hidden');
+          this.totalErrors = 0;
+          this.updateHUDErrorDisplay();
+          this.loadLevel(0);
+        });
+      }
+
+      triggerJump() {
+        if (this.playerOnGround) {
+          this.playerVelocity.y = 8.8;
+          this.playerOnGround = false;
+          sounds.playJump();
+        }
+      }
+
+      /* UPDATE MOTION RELATIVE TO 3D CAMERA YAW (Roblox camera-relative locomotion) */
+      updatePlayer(delta) {
+        if (!this.player) return;
+
+        // Combine Keyboard + Mobile Floating Stick
+        let rawFwd = 0;
+        let rawStrafe = 0;
+
+        if (this.keysPressed['KeyW'] || this.keysPressed['ArrowUp']) rawFwd += 1;
+        if (this.keysPressed['KeyS'] || this.keysPressed['ArrowDown']) rawFwd -= 1;
+        if (this.keysPressed['KeyA'] || this.keysPressed['ArrowLeft']) rawStrafe -= 1;
+        if (this.keysPressed['KeyD'] || this.keysPressed['ArrowRight']) rawStrafe += 1;
+
+        if (this.moveTouchId !== null) {
+          rawStrafe += this.moveVector.x;
+          rawFwd -= this.moveVector.y;
+        }
+
+        const inputLen = Math.hypot(rawStrafe, rawFwd);
+        const isMoving = inputLen > 0.08;
+
+        if (isMoving) {
+          const normStrafe = rawStrafe / inputLen;
+          const normFwd = rawFwd / inputLen;
+
+          // Camera yaw relative vectors
+          const forwardVec = new THREE.Vector3(-Math.sin(this.cameraYaw), 0, -Math.cos(this.cameraYaw));
+          const rightVec = new THREE.Vector3(Math.cos(this.cameraYaw), 0, -Math.sin(this.cameraYaw));
+
+          const worldMoveDir = new THREE.Vector3()
+            .addScaledVector(forwardVec, normFwd)
+            .addScaledVector(rightVec, normStrafe)
+            .normalize();
+
+          const moveSpeed = 12.5;
+          this.playerVelocity.x = worldMoveDir.x * moveSpeed;
+          this.playerVelocity.z = worldMoveDir.z * moveSpeed;
+
+          // Orient player smoothly toward direction of motion
+          const desiredAngle = Math.atan2(worldMoveDir.x, worldMoveDir.z);
+          let diff = desiredAngle - this.player.rotation.y;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          this.player.rotation.y += diff * Math.min(1.0, delta * 14);
+
+          // Animated limb swinging
+          const pData = this.player.userData;
+          pData.walkTime += delta * 15;
+          const swing = Math.sin(pData.walkTime) * 0.7;
+          pData.leftLeg.rotation.x = swing;
+          pData.rightLeg.rotation.x = -swing;
+          pData.leftArm.rotation.x = -swing;
+          pData.rightArm.rotation.x = swing;
+        } else {
+          this.playerVelocity.x *= 0.65;
+          this.playerVelocity.z *= 0.65;
+
+          const pData = this.player.userData;
+          pData.leftLeg.rotation.x *= 0.8;
+          pData.rightLeg.rotation.x *= 0.8;
+          pData.leftArm.rotation.x *= 0.8;
+          pData.rightArm.rotation.x *= 0.8;
+        }
+
+        // Gravity
+        this.playerVelocity.y -= 23 * delta;
+
+        // Integration
+        this.player.position.x += this.playerVelocity.x * delta;
+        this.player.position.y += this.playerVelocity.y * delta;
+        this.player.position.z += this.playerVelocity.z * delta;
+
+        // Ground Collision
+        if (this.player.position.y <= 0) {
+          this.player.position.y = 0;
+          this.playerVelocity.y = 0;
+          this.playerOnGround = true;
+        }
+
+        // Arena Boundaries
+        const halfW = 14.5;
+        const halfD = 17.5;
+        this.player.position.x = Math.max(-halfW, Math.min(halfW, this.player.position.x));
+        this.player.position.z = Math.max(-halfD, Math.min(halfD, this.player.position.z));
+
+        // Carried Key gentle spin over head
+        if (this.heldKey) {
+          this.player.userData.overheadHolder.rotation.y += delta * 2;
+        }
+
+        // Key pickup proximity check
+        if (!this.heldKey) {
+          for (let i = 0; i < this.keyEntities.length; i++) {
+            const k = this.keyEntities[i];
+            const dist = this.player.position.distanceTo(k.basePos);
+            if (dist < 2.5) {
+              this.pickUpKey(k);
+              break;
+            }
+          }
+        }
+
+        // Door unlock proximity check
+        if (this.doorEntity) {
+          const distToDoor = this.player.position.distanceTo(this.doorEntity.position);
+          if (distToDoor < 3.8 && !this.isDoorOpening) {
+            this.tryUnlockDoor();
+          }
+        }
+
+        // REAL 3D ORBIT CAMERA POSITIONING WITH DYNAMIC ZOOM
+        const targetFocus = new THREE.Vector3(
+          this.player.position.x,
+          this.player.position.y + 2.5,
+          this.player.position.z
+        );
+
+        const camOffset = new THREE.Vector3(
+          Math.sin(this.cameraYaw) * Math.cos(this.cameraPitch) * this.cameraDistance,
+          Math.sin(this.cameraPitch) * this.cameraDistance + 1.2,
+          Math.cos(this.cameraYaw) * Math.cos(this.cameraPitch) * this.cameraDistance
+        );
+
+        const desiredCamPos = targetFocus.clone().add(camOffset);
+        this.camera.position.lerp(desiredCamPos, 0.16);
+        this.camera.lookAt(targetFocus);
+      }
+
+      /* MAIN LOOP */
+      animate() {
+        requestAnimationFrame(this.animate);
+        const delta = Math.min(this.clock.getDelta(), 0.1);
+
+        this.updatePlayer(delta);
+
+        // Idle floating keys animation on pedestals
+        this.keyEntities.forEach((ke, i) => {
+          if (!ke.isHeld) {
+            const time = this.clock.getElapsedTime() + i;
+            ke.keyMesh.rotation.y += delta * 1.6;
+            ke.keyMesh.position.y = ke.initialKeyLocalY + Math.sin(time * 3) * 0.22;
+          }
+        });
+
+        this.celebration.update(delta);
+        this.renderer.render(this.scene, this.camera);
+      }
+    }
+
+    window.onload = () => {
+      new LexicoBloxGame();
+    };
+  </script>
+</body>
+</html>
