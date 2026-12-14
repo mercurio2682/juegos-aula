@@ -1,0 +1,2224 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Blox Fruits: Imperio Mercante & Mazmorras</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600;800&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+            color: #f8fafc;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .font-game {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* Animations */
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 15px rgba(234, 179, 8, 0.4); }
+            50% { box-shadow: 0 0 25px rgba(234, 179, 8, 0.8); }
+        }
+        .glow-mythical {
+            animation: pulse-glow 2s infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        canvas {
+            display: block;
+            image-rendering: pixelated;
+        }
+
+        .rarity-Común { border-color: #94a3b8; background: linear-gradient(135deg, #1e293b 0%, #334155 100%); }
+        .rarity-PocoComún { border-color: #38bdf8; background: linear-gradient(135deg, #0f172a 0%, #0369a1 100%); }
+        .rarity-Rara { border-color: #818cf8; background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 100%); }
+        .rarity-Legendaria { border-color: #e879f9; background: linear-gradient(135deg, #3b0764 0%, #a21caf 100%); }
+        .rarity-Mítica { border-color: #facc15; background: linear-gradient(135deg, #450a0a 0%, #b91c1c 60%, #ca8a04 100%); }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col bg-slate-950 text-slate-100">
+
+    <!-- BARRA SUPERIOR DE ESTADO -->
+    <header class="bg-slate-900/95 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0 shadow-lg">
+        <!-- Info del Jugador -->
+        <div class="flex items-center space-x-3">
+            <div class="relative">
+                <div id="player-avatar" class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-red-600 flex items-center justify-center text-2xl shadow-md border border-amber-300/40">
+                    🏴‍☠️
+                </div>
+                <span id="ui-level" class="absolute -bottom-1 -right-1 bg-indigo-600 text-xs font-bold px-1.5 py-0.5 rounded-md border border-slate-900">Nv. 1</span>
+            </div>
+            <div>
+                <div class="flex items-center space-x-2">
+                    <h1 class="font-game font-bold text-base md:text-lg tracking-wide text-amber-400">CAZADOR DE FRUTAS</h1>
+                    <span id="ui-equipped-badge" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 font-medium flex items-center gap-1">
+                        ✊ Puño Limpio
+                    </span>
+                </div>
+                <!-- Barra de XP -->
+                <div class="w-36 md:w-48 bg-slate-800 h-2 rounded-full overflow-hidden mt-1 border border-slate-700/50">
+                    <div id="ui-xp-bar" class="bg-gradient-to-r from-blue-500 to-indigo-400 h-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <div class="text-[10px] text-slate-400 flex justify-between mt-0.5">
+                    <span id="ui-xp-text">0 / 100 EXP</span>
+                    <span id="ui-stat-points-badge" class="text-amber-400 font-bold hidden">✨ +0 Ptos</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ticker de Evento del Mercado -->
+        <div class="hidden xl:flex items-center bg-slate-950/90 border border-slate-800 rounded-xl px-3.5 py-1.5 max-w-md flex-1 mx-4 shadow-inner">
+            <span class="flex h-2.5 w-2.5 relative mr-2.5 shrink-0">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+            </span>
+            <div class="overflow-hidden">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                    <span>Bolsa de Comercio (Grand Line)</span>
+                    <span id="ui-market-timer" class="text-amber-400 font-mono">12s</span>
+                </div>
+                <p id="ui-market-news" class="text-xs text-emerald-300 truncate font-medium">El mercado de Blox Fruits opera con estabilidad marítima...</p>
+            </div>
+        </div>
+
+        <!-- Divisas y Métricas -->
+        <div class="flex items-center space-x-2 md:space-x-3">
+            <div class="bg-slate-950/90 border border-emerald-500/30 px-3 py-1.5 rounded-xl flex items-center space-x-2">
+                <span class="text-emerald-400 font-bold text-base">฿</span>
+                <div>
+                    <div class="text-[10px] text-slate-400 uppercase font-semibold leading-none">Beli</div>
+                    <div id="ui-beli" class="font-game font-bold text-sm md:text-base text-emerald-400">2,500</div>
+                </div>
+            </div>
+
+            <div class="bg-slate-950/90 border border-purple-500/30 px-3 py-1.5 rounded-xl flex items-center space-x-2">
+                <span class="text-purple-400 text-base">ƒ</span>
+                <div>
+                    <div class="text-[10px] text-slate-400 uppercase font-semibold leading-none">Fragmentos</div>
+                    <div id="ui-fragments" class="font-game font-bold text-sm md:text-base text-purple-400">0</div>
+                </div>
+            </div>
+
+            <div class="hidden sm:flex bg-slate-950/90 border border-slate-800 px-3 py-1.5 rounded-xl items-center space-x-2" title="Distancia recorrida y peso del inventario en sistema métrico">
+                <i class="fa-solid fa-compass text-sky-400 text-sm"></i>
+                <div>
+                    <div class="text-[10px] text-slate-400 uppercase font-semibold leading-none">Recorrido / Carga</div>
+                    <div class="font-mono text-xs text-slate-200"><span id="ui-distance">0.00 km</span> | <span id="ui-weight">0.0 kg</span></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- NAVEGACIÓN DE PESTAÑAS -->
+    <nav class="bg-slate-900 border-b border-slate-800 px-2 sm:px-6 flex justify-center sm:justify-start space-x-1 sm:space-x-2 shrink-0 z-10">
+        <button onclick="switchTab('dungeon')" id="tab-btn-dungeon" class="tab-btn active-tab px-3 sm:px-5 py-2.5 text-xs sm:text-sm font-game font-semibold rounded-t-xl border-b-2 border-amber-400 text-amber-400 bg-slate-800/70 flex items-center space-x-2 transition-all">
+            <i class="fa-solid fa-skull-crossbones"></i>
+            <span>Mazmorra & Islas</span>
+        </button>
+        <button onclick="switchTab('market')" id="tab-btn-market" class="tab-btn px-3 sm:px-5 py-2.5 text-xs sm:text-sm font-game font-semibold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 flex items-center space-x-2 transition-all relative">
+            <i class="fa-solid fa-chart-line text-emerald-400"></i>
+            <span>Mercado de Frutas</span>
+            <span id="market-alert-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-400 rounded-full animate-ping"></span>
+        </button>
+        <button onclick="switchTab('inventory')" id="tab-btn-inventory" class="tab-btn px-3 sm:px-5 py-2.5 text-xs sm:text-sm font-game font-semibold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 flex items-center space-x-2 transition-all">
+            <i class="fa-solid fa-box-open text-amber-500"></i>
+            <span>Almacén (<span id="ui-inv-count">0</span>)</span>
+        </button>
+        <button onclick="switchTab('stats')" id="tab-btn-stats" class="tab-btn px-3 sm:px-5 py-2.5 text-xs sm:text-sm font-game font-semibold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 flex items-center space-x-2 transition-all relative">
+            <i class="fa-solid fa-bolt text-indigo-400"></i>
+            <span>Estadísticas</span>
+            <span id="stats-alert-badge" class="hidden ml-1 px-1.5 py-0.2 bg-amber-500 text-slate-950 font-bold rounded-full text-[10px]">!</span>
+        </button>
+    </nav>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 relative overflow-hidden flex flex-col">
+
+        <!-- ==========================================
+             PESTAÑA 1: MAZMORRA GRÁFICA (CANVAS 2D)
+             ========================================== -->
+        <section id="view-dungeon" class="flex-1 relative flex flex-col md:flex-row overflow-hidden">
+            
+            <!-- Panel Lateral de Islas y Radar -->
+            <aside class="w-full md:w-72 bg-slate-900/95 border-b md:border-b-0 md:border-r border-slate-800 p-3 flex flex-col justify-between gap-3 z-10 shrink-0 max-h-48 md:max-h-full overflow-y-auto">
+                <div>
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center justify-between">
+                        <span><i class="fa-solid fa-map-location-dot mr-1.5 text-amber-400"></i>Selector de Islas</span>
+                        <span class="text-[11px] text-slate-500">Sistema Métrico</span>
+                    </h2>
+                    <!-- Lista de las 4 Islas -->
+                    <div id="island-list" class="grid grid-cols-2 md:grid-cols-1 gap-2">
+                        <!-- Renderizado dinámicamente -->
+                    </div>
+                </div>
+
+                <!-- Notificador / Radar de Frutas en el Mapa -->
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-satellite-dish animate-pulse"></i> Radar de Frutas
+                        </span>
+                        <button onclick="forceSpawnFruitWithFragments()" class="text-[10px] bg-purple-900/60 hover:bg-purple-800 text-purple-200 px-2 py-0.5 rounded border border-purple-500/40 transition" title="Invocar anomalía de fruta en la isla actual por 50 Fragmentos">
+                            Invocar (50 ƒ)
+                        </button>
+                    </div>
+                    <p id="ui-radar-status" class="text-xs text-slate-300 font-mono">Escaneando perímetro de 2.5 km...</p>
+                </div>
+
+                <!-- Registro de Combate y Eventos -->
+                <div class="hidden md:flex flex-col flex-1 bg-slate-950 border border-slate-800 rounded-xl p-2.5 overflow-hidden min-h-[140px]">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bitácora de Exploración</div>
+                    <div id="combat-log" class="flex-1 overflow-y-auto space-y-1 text-xs font-mono pr-1">
+                        <div class="text-slate-400">> ¡Bienvenido a Blox Fruits RPG!</div>
+                        <div class="text-emerald-400">> Explora la isla con WASD o haz clic para atacar.</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Contenedor del Canvas 2D -->
+            <div class="flex-1 relative bg-slate-950 overflow-hidden flex items-center justify-center" id="canvas-wrapper">
+                <canvas id="gameCanvas" class="w-full h-full cursor-crosshair"></canvas>
+
+                <!-- HUD Superpuesto (Salud, Energía, Isla Actual) -->
+                <div class="absolute top-3 left-3 right-3 flex flex-wrap justify-between items-start pointer-events-none gap-2">
+                    <!-- Barras de Vida y Energía -->
+                    <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/80 p-2.5 rounded-xl w-64 shadow-xl pointer-events-auto">
+                        <!-- Salud -->
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-rose-400"><i class="fa-solid fa-heart mr-1"></i>SALUD</span>
+                            <span id="hud-hp-text" class="font-mono text-slate-200">500 / 500</span>
+                        </div>
+                        <div class="w-full bg-slate-800 h-3 rounded-full overflow-hidden p-0.5 border border-slate-700 mb-2">
+                            <div id="hud-hp-bar" class="bg-gradient-to-r from-rose-600 to-red-400 h-full rounded-full transition-all duration-150" style="width: 100%"></div>
+                        </div>
+                        <!-- Energía -->
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-sky-400"><i class="fa-solid fa-bolt mr-1"></i>ENERGÍA</span>
+                            <span id="hud-energy-text" class="font-mono text-slate-200">250 / 250</span>
+                        </div>
+                        <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden p-0.5 border border-slate-700">
+                            <div id="hud-energy-bar" class="bg-gradient-to-r from-sky-600 to-cyan-400 h-full rounded-full transition-all duration-150" style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Cartel de Isla y Jefe -->
+                    <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/80 px-4 py-2 rounded-xl text-right shadow-xl">
+                        <div id="hud-island-name" class="font-game font-bold text-amber-400 text-sm md:text-base">Isla 1: Isla Pirata & Selva</div>
+                        <div id="hud-coords" class="text-[11px] font-mono text-slate-400">Posición: X: 600 m | Y: 600 m</div>
+                        <div id="hud-boss-timer" class="text-xs font-semibold text-rose-400 mt-0.5">🔥 Jefe de Isla Activo</div>
+                    </div>
+                </div>
+
+                <!-- Controles Móviles / Táctiles (Joystick Virtual) -->
+                <div class="md:hidden absolute bottom-20 left-4 flex flex-col items-center gap-1 z-20 opacity-80">
+                    <button onpointerdown="setTouchMove('up', true)" onpointerup="setTouchMove('up', false)" onpointerleave="setTouchMove('up', false)" class="w-11 h-11 bg-slate-800/90 border border-slate-600 rounded-xl flex items-center justify-center active:bg-amber-500 active:text-slate-950"><i class="fa-solid fa-chevron-up"></i></button>
+                    <div class="flex gap-3">
+                        <button onpointerdown="setTouchMove('left', true)" onpointerup="setTouchMove('left', false)" onpointerleave="setTouchMove('left', false)" class="w-11 h-11 bg-slate-800/90 border border-slate-600 rounded-xl flex items-center justify-center active:bg-amber-500 active:text-slate-950"><i class="fa-solid fa-chevron-left"></i></button>
+                        <button onpointerdown="setTouchMove('down', true)" onpointerup="setTouchMove('down', false)" onpointerleave="setTouchMove('down', false)" class="w-11 h-11 bg-slate-800/90 border border-slate-600 rounded-xl flex items-center justify-center active:bg-amber-500 active:text-slate-950"><i class="fa-solid fa-chevron-down"></i></button>
+                        <button onpointerdown="setTouchMove('right', true)" onpointerup="setTouchMove('right', false)" onpointerleave="setTouchMove('right', false)" class="w-11 h-11 bg-slate-800/90 border border-slate-600 rounded-xl flex items-center justify-center active:bg-amber-500 active:text-slate-950"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                </div>
+
+                <!-- Barra de Habilidades (Abajo al centro) -->
+                <div class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-slate-900/90 backdrop-blur-md border border-slate-700 p-2 rounded-2xl shadow-2xl flex items-center space-x-2 sm:space-x-3 z-20">
+                    <!-- Ataque Básico -->
+                    <button onclick="triggerSkill('M1')" class="group relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 flex flex-col items-center justify-center transition active:scale-95">
+                        <span class="absolute top-1 left-1.5 text-[10px] font-bold text-slate-400">CLIC</span>
+                        <span class="text-xl sm:text-2xl">✊</span>
+                        <span class="text-[10px] font-semibold text-slate-200 truncate max-w-full px-1">Melee</span>
+                    </button>
+
+                    <!-- Habilidad Z -->
+                    <button onclick="triggerSkill('Z')" id="btn-skill-Z" class="group relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-slate-800 hover:bg-slate-700 border-2 border-amber-500/60 flex flex-col items-center justify-center transition active:scale-95 overflow-hidden">
+                        <span class="absolute top-1 left-1.5 text-[10px] font-bold text-amber-400 z-10">Z</span>
+                        <span id="skill-icon-Z" class="text-xl sm:text-2xl z-10">💥</span>
+                        <span id="skill-name-Z" class="text-[10px] font-semibold text-slate-200 truncate max-w-full px-1 z-10">Golpe</span>
+                        <div id="cd-overlay-Z" class="absolute inset-0 bg-slate-950/85 flex items-center justify-center font-mono text-sm font-bold text-amber-400 hidden z-20">0.0s</div>
+                    </button>
+
+                    <!-- Habilidad X -->
+                    <button onclick="triggerSkill('X')" id="btn-skill-X" class="group relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-slate-800 hover:bg-slate-700 border-2 border-sky-500/60 flex flex-col items-center justify-center transition active:scale-95 overflow-hidden">
+                        <span class="absolute top-1 left-1.5 text-[10px] font-bold text-sky-400 z-10">X</span>
+                        <span id="skill-icon-X" class="text-xl sm:text-2xl z-10">🌪️</span>
+                        <span id="skill-name-X" class="text-[10px] font-semibold text-slate-200 truncate max-w-full px-1 z-10">Ráfaga</span>
+                        <div id="cd-overlay-X" class="absolute inset-0 bg-slate-950/85 flex items-center justify-center font-mono text-sm font-bold text-sky-400 hidden z-20">0.0s</div>
+                    </button>
+
+                    <!-- Habilidad C -->
+                    <button onclick="triggerSkill('C')" id="btn-skill-C" class="group relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-slate-800 hover:bg-slate-700 border-2 border-purple-500/60 flex flex-col items-center justify-center transition active:scale-95 overflow-hidden">
+                        <span class="absolute top-1 left-1.5 text-[10px] font-bold text-purple-400 z-10">C</span>
+                        <span id="skill-icon-C" class="text-xl sm:text-2xl z-10">☄️</span>
+                        <span id="skill-name-C" class="text-[10px] font-semibold text-slate-200 truncate max-w-full px-1 z-10">Definitiva</span>
+                        <div id="cd-overlay-C" class="absolute inset-0 bg-slate-950/85 flex items-center justify-center font-mono text-sm font-bold text-purple-400 hidden z-20">0.0s</div>
+                    </button>
+
+                    <!-- Botón Dash / Esquivar -->
+                    <button onclick="triggerDash()" class="group relative w-12 h-14 sm:w-14 sm:h-16 rounded-xl bg-slate-800 hover:bg-slate-700 border-2 border-emerald-500/60 flex flex-col items-center justify-center transition active:scale-95">
+                        <span class="absolute top-1 left-1 text-[9px] font-bold text-emerald-400">ESP</span>
+                        <span class="text-lg sm:text-xl">💨</span>
+                        <span class="text-[10px] font-semibold text-slate-200">Dash</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             PESTAÑA 2: MERCADO Y ESPECULACIÓN DE FRUTAS
+             ========================================== -->
+        <section id="view-market" class="hidden flex-1 overflow-y-auto p-4 md:p-6 bg-slate-950">
+            <div class="max-w-7xl mx-auto space-y-6">
+                
+                <!-- Cabecera del Mercado y Gráfico de Análisis -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Panel Izquierdo: Resumen y Gacha -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-xl">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2.5 py-1 rounded-full">
+                                    <i class="fa-solid fa-sack-dollar mr-1"></i>Bolsa Blox Fruits
+                                </span>
+                                <button onclick="forceMarketTick()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 transition">
+                                    <i class="fa-solid fa-rotate mr-1"></i>Simular Ciclo
+                                </button>
+                            </div>
+                            <h2 class="font-game text-2xl font-bold text-white mt-2">Especulación de Frutas</h2>
+                            <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                                Compra frutas cuando su precio caiga por debajo del valor base (en <span class="text-emerald-400 font-semibold">Descuento</span>) y véndelas durante los picos de demanda o eventos de despertar.
+                            </p>
+
+                            <div class="mt-4 p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-slate-400">Valor de Cartera (Inventario):</span>
+                                    <span id="ui-portfolio-value" class="font-mono font-bold text-amber-400">฿ 0</span>
+                                </div>
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-slate-400">Ganancia Neta de Comercio:</span>
+                                    <span id="ui-net-profit" class="font-mono font-bold text-emerald-400">฿ 0</span>
+                                </div>
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-slate-400">Masa Total Almacenada:</span>
+                                    <span id="ui-market-weight" class="font-mono text-slate-300">0.0 kg</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Vendedor Primo (Gacha Aleatorio) -->
+                        <div class="mt-5 pt-4 border-t border-slate-800">
+                            <div class="flex items-center justify-between mb-2">
+                                <div>
+                                    <h3 class="font-game font-bold text-sm text-amber-400">🎲 Blox Fruit Gacha (Primo)</h3>
+                                    <p class="text-[11px] text-slate-400">Obtén una fruta física al azar según tu nivel.</p>
+                                </div>
+                                <span id="ui-gacha-cost" class="font-mono text-xs font-bold text-emerald-400 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">฿ 1,500</span>
+                            </div>
+                            <button onclick="rollGachaFruit()" class="w-full py-2.5 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-game font-bold rounded-xl shadow-lg transition transform active:scale-98 flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-dice"></i> Tirar Gacha Aleatorio
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Panel Derecho: Gráfico Histórico de la Fruta Seleccionada -->
+                    <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-xl">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center space-x-3">
+                                <div id="chart-fruit-icon" class="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center text-3xl border border-slate-700">🚀</div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <h3 id="chart-fruit-name" class="font-game font-bold text-xl text-white">Fruta Cohete (Rocket)</h3>
+                                        <span id="chart-fruit-rarity" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-300">Común</span>
+                                    </div>
+                                    <p id="chart-fruit-desc" class="text-xs text-slate-400">Peso físico: 1.2 kg | Alcance efectivo: 8.5 m</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-xs text-slate-400">Precio Actual de Mercado</div>
+                                <div id="chart-fruit-price" class="font-game font-bold text-2xl text-emerald-400">฿ 5,000</div>
+                                <div id="chart-fruit-change" class="text-xs font-mono text-emerald-400">+0.0% vs Base</div>
+                            </div>
+                        </div>
+
+                        <!-- Canvas del Gráfico de Tendencia -->
+                        <div class="relative h-44 w-full bg-slate-950 rounded-xl border border-slate-800/80 p-2 overflow-hidden">
+                            <canvas id="marketChartCanvas" class="w-full h-full"></canvas>
+                        </div>
+
+                        <!-- Botones Rápidos de Operación para la Fruta del Gráfico -->
+                        <div class="flex flex-wrap items-center justify-between gap-3 mt-3 pt-3 border-t border-slate-800">
+                            <div class="text-xs text-slate-400">
+                                En tu almacén: <strong id="chart-fruit-owned" class="text-white font-mono">0 unidades</strong>
+                                <span id="chart-fruit-avg" class="ml-2 text-slate-500">(Compra prom: ฿ 0)</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button id="chart-btn-buy" onclick="buyFruit(selectedMarketFruitId, 1)" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5 shadow">
+                                    <i class="fa-solid fa-cart-plus"></i> Comprar (1)
+                                </button>
+                                <button id="chart-btn-sell" onclick="sellFruit(selectedMarketFruitId, 1)" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5 shadow">
+                                    <i class="fa-solid fa-hand-holding-dollar"></i> Vender (1)
+                                </button>
+                                <button id="chart-btn-eat" onclick="equipFruitFromMarket(selectedMarketFruitId)" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl transition flex items-center gap-1.5 shadow">
+                                    <i class="fa-solid fa-utensils"></i> Consumir / Equipar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Catálogo Completo de Cotizaciones de Frutas -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-game text-lg font-bold text-slate-200 flex items-center gap-2">
+                            <i class="fa-solid fa-layer-group text-amber-400"></i> Cotizaciones en Tiempo Real (11 Frutas)
+                        </h3>
+                        <span class="text-xs text-slate-400">Haz clic en cualquier tarjeta para inspeccionar su curva de precios</span>
+                    </div>
+                    <div id="market-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        <!-- Renderizado por JS -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ==========================================
+             PESTAÑA 3: INVENTARIO Y ALMACÉN DE FRUTAS
+             ========================================== -->
+        <section id="view-inventory" class="hidden flex-1 overflow-y-auto p-4 md:p-6 bg-slate-950">
+            <div class="max-w-6xl mx-auto space-y-6">
+                
+                <!-- Fruta Actualmente Equipada -->
+                <div class="bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950/60 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div class="flex items-center space-x-4">
+                        <div id="inv-equipped-icon" class="w-16 h-16 rounded-2xl bg-slate-800 border-2 border-amber-400 flex items-center justify-center text-4xl shadow-lg">
+                            ✊
+                        </div>
+                        <div>
+                            <div class="text-xs uppercase font-bold tracking-wider text-amber-400">Poder Actualmente Activo</div>
+                            <h2 id="inv-equipped-name" class="font-game text-2xl font-bold text-white">Estilo de Combate: Puño Limpio</h2>
+                            <p id="inv-equipped-desc" class="text-xs text-slate-300 mt-0.5">Consume cualquier fruta de tu almacén o recolectada en las islas para adquirir sus habilidades Z, X y C.</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2 shrink-0">
+                        <div class="bg-slate-950/80 border border-slate-800 px-3 py-2 rounded-xl text-xs">
+                            <div class="text-slate-400 font-semibold">Multiplicador Daño</div>
+                            <div id="inv-equipped-mult" class="font-mono font-bold text-amber-400 text-sm">1.0x Base</div>
+                        </div>
+                        <button onclick="unequipFruit()" class="px-4 py-2 bg-slate-800 hover:bg-rose-950 hover:text-rose-300 hover:border-rose-700 text-slate-300 text-xs font-bold rounded-xl border border-slate-700 transition">
+                            Remover Poder (Agua de Mar)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Encabezado de Almacén -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="font-game text-xl font-bold text-white">Cofre de Frutas Físicas</h3>
+                        <p class="text-xs text-slate-400">Aquí se guardan las frutas compradas para especular y las que encuentras bajo los árboles en las mazmorras.</p>
+                    </div>
+                    <button onclick="sellAllDuplicates()" class="px-4 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 rounded-xl text-xs font-bold transition flex items-center gap-2">
+                        <i class="fa-solid fa-coins"></i> Liquidar Todo el Almacén al Precio Actual
+                    </button>
+                </div>
+
+                <!-- Grid de Frutas Almacenadas -->
+                <div id="inventory-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Renderizado por JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             PESTAÑA 4: ESTADÍSTICAS Y ENTRENAMIENTO
+             ========================================== -->
+        <section id="view-stats" class="hidden flex-1 overflow-y-auto p-4 md:p-6 bg-slate-950">
+            <div class="max-w-4xl mx-auto space-y-6">
+                
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="font-game text-2xl font-bold text-white">Dominio y Estadísticas del Pirata</h2>
+                        <p class="text-xs text-slate-400 mt-1">Gana experiencia derrotando enemigos en las 4 islas. Cada nivel otorga <strong class="text-amber-400">3 Puntos de Estadística</strong>.</p>
+                    </div>
+                    <div class="bg-slate-950 border border-amber-500/40 px-5 py-3 rounded-2xl text-center shrink-0">
+                        <div class="text-[11px] uppercase font-bold text-slate-400">Puntos Disponibles</div>
+                        <div id="stats-available-points" class="font-game text-3xl font-bold text-amber-400">0</div>
+                    </div>
+                </div>
+
+                <!-- Tarjetas de las 3 Estadísticas Principales -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    
+                    <!-- MELEE -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-lg">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="w-12 h-12 rounded-xl bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-2xl text-orange-400">
+                                    🥊
+                                </span>
+                                <span id="stat-lvl-melee" class="font-game text-2xl font-bold text-orange-400">Nv. 1</span>
+                            </div>
+                            <h3 class="font-game text-lg font-bold text-white">Combate Cuerpo a Cuerpo (Melee)</h3>
+                            <p class="text-xs text-slate-400 mt-1">Incrementa el daño de tus golpes básicos y tu reserva máxima de Energía para usar habilidades.</p>
+                            <div class="mt-4 pt-3 border-t border-slate-800 text-xs space-y-1 font-mono">
+                                <div class="flex justify-between"><span class="text-slate-400">Daño Físico:</span> <span id="stat-val-melee-dmg" class="text-orange-300 font-bold">25</span></div>
+                                <div class="flex justify-between"><span class="text-slate-400">Energía Máx:</span> <span id="stat-val-energy" class="text-sky-300 font-bold">250</span></div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mt-5">
+                            <button onclick="upgradeStat('melee', 1)" class="py-2 bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs rounded-xl transition">+1 Punto</button>
+                            <button onclick="upgradeStat('melee', 5)" class="py-2 bg-slate-800 hover:bg-slate-700 text-orange-300 border border-orange-500/30 font-bold text-xs rounded-xl transition">+5 Puntos</button>
+                        </div>
+                    </div>
+
+                    <!-- DEFENSA -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-lg">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="w-12 h-12 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-2xl text-rose-400">
+                                    🛡️
+                                </span>
+                                <span id="stat-lvl-defense" class="font-game text-2xl font-bold text-rose-400">Nv. 1</span>
+                            </div>
+                            <h3 class="font-game text-lg font-bold text-white">Defensa & Vitalidad</h3>
+                            <p class="text-xs text-slate-400 mt-1">Aumenta drásticamente tus puntos de Salud máxima y la regeneración pasiva por segundo.</p>
+                            <div class="mt-4 pt-3 border-t border-slate-800 text-xs space-y-1 font-mono">
+                                <div class="flex justify-between"><span class="text-slate-400">Salud Máxima:</span> <span id="stat-val-hp" class="text-rose-300 font-bold">500</span></div>
+                                <div class="flex justify-between"><span class="text-slate-400">Reducción Daño:</span> <span id="stat-val-armor" class="text-emerald-300 font-bold">2%</span></div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mt-5">
+                            <button onclick="upgradeStat('defense', 1)" class="py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl transition">+1 Punto</button>
+                            <button onclick="upgradeStat('defense', 5)" class="py-2 bg-slate-800 hover:bg-slate-700 text-rose-300 border border-rose-500/30 font-bold text-xs rounded-xl transition">+5 Puntos</button>
+                        </div>
+                    </div>
+
+                    <!-- BLOX FRUIT -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-lg">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="w-12 h-12 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-2xl text-purple-400">
+                                    🍇
+                                </span>
+                                <span id="stat-lvl-fruit" class="font-game text-2xl font-bold text-purple-400">Nv. 1</span>
+                            </div>
+                            <h3 class="font-game text-lg font-bold text-white">Maestría Blox Fruit</h3>
+                            <p class="text-xs text-slate-400 mt-1">Potencia el daño elemental y mítico de las habilidades Z, X y C de tu fruta equipada.</p>
+                            <div class="mt-4 pt-3 border-t border-slate-800 text-xs space-y-1 font-mono">
+                                <div class="flex justify-between"><span class="text-slate-400">Poder de Fruta:</span> <span id="stat-val-fruit-dmg" class="text-purple-300 font-bold">100%</span></div>
+                                <div class="flex justify-between"><span class="text-slate-400">Reducción Enfriamiento:</span> <span id="stat-val-cdr" class="text-amber-300 font-bold">1%</span></div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mt-5">
+                            <button onclick="upgradeStat('fruit', 1)" class="py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-xl transition">+1 Punto</button>
+                            <button onclick="upgradeStat('fruit', 5)" class="py-2 bg-slate-800 hover:bg-slate-700 text-purple-300 border border-purple-500/30 font-bold text-xs rounded-xl transition">+5 Puntos</button>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Reembolso de Estadísticas con Fragmentos -->
+                <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+                    <div class="text-xs text-slate-400">
+                        <strong class="text-purple-400">¿Quieres cambiar de build?</strong> Puedes reiniciar todos tus puntos de estadísticas usando Fragmentos obtenidos de Jefes.
+                    </div>
+                    <button onclick="resetStatsWithFragments()" class="px-4 py-2 bg-purple-900/60 hover:bg-purple-800 text-purple-200 border border-purple-500/40 rounded-xl text-xs font-bold transition shrink-0">
+                        Reiniciar Stats (100 ƒ)
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- CONTENEDOR DE NOTIFICACIONES FLOTANTES (TOASTS) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <!-- ==========================================
+         LÓGICA COMPLETA DEL JUEGO EN JAVASCRIPT
+         ========================================== -->
+    <script>
+        /**************************************************************
+         * 1. CATÁLOGO DE FRUTAS (BLOX FRUITS LORE + SISTEMA MÉTRICO)
+         **************************************************************/
+        const FRUITS_DB = [
+            {
+                id: 'rocket',
+                name: 'Fruta Cohete (Rocket)',
+                rarity: 'Común',
+                type: 'Natural',
+                icon: '🚀',
+                color: '#94a3b8',
+                basePrice: 5000,
+                volatility: 0.14,
+                weightKg: 1.2,
+                powerMult: 1.25,
+                skills: {
+                    Z: { name: 'Misil de Puño', icon: '🚀', dmg: 45, cd: 2.5, rangeM: 9.0, style: 'projectile', speed: 9 },
+                    X: { name: 'Salto Propulsor', icon: '💥', dmg: 70, cd: 5.0, rangeM: 5.5, style: 'aoe' },
+                    C: { name: 'Bombardeo Aéreo', icon: '☄️', dmg: 110, cd: 8.5, rangeM: 7.5, style: 'nova' }
+                }
+            },
+            {
+                id: 'spin',
+                name: 'Fruta Giro (Spin)',
+                rarity: 'Común',
+                type: 'Natural',
+                icon: '🚁',
+                color: '#cbd5e1',
+                basePrice: 7500,
+                volatility: 0.15,
+                weightKg: 0.9,
+                powerMult: 1.35,
+                skills: {
+                    Z: { name: 'Cuchilla Giratoria', icon: '🪃', dmg: 52, cd: 2.2, rangeM: 8.5, style: 'projectile', speed: 10 },
+                    X: { name: 'Tornado Cortante', icon: '🌪️', dmg: 85, cd: 5.0, rangeM: 6.0, style: 'aoe' },
+                    C: { name: 'Helicóptero Supresor', icon: '🚁', dmg: 125, cd: 8.0, rangeM: 7.0, style: 'nova' }
+                }
+            },
+            {
+                id: 'flame',
+                name: 'Fruta Llama (Flame)',
+                rarity: 'PocoComún',
+                type: 'Elemental',
+                icon: '🔥',
+                color: '#f97316',
+                basePrice: 25000,
+                volatility: 0.18,
+                weightKg: 0.6,
+                powerMult: 1.75,
+                skills: {
+                    Z: { name: 'Balas de Fuego', icon: '🔥', dmg: 85, cd: 2.4, rangeM: 11.0, style: 'projectile', speed: 11 },
+                    X: { name: 'Columna Ígnea', icon: '🌋', dmg: 135, cd: 5.2, rangeM: 6.5, style: 'aoe' },
+                    C: { name: 'Emperador de Llamas', icon: '☀️', dmg: 220, cd: 9.5, rangeM: 8.5, style: 'nova' }
+                }
+            },
+            {
+                id: 'ice',
+                name: 'Fruta Hielo (Ice)',
+                rarity: 'PocoComún',
+                type: 'Elemental',
+                icon: '❄️',
+                color: '#38bdf8',
+                basePrice: 35000,
+                volatility: 0.17,
+                weightKg: 1.8,
+                powerMult: 1.9,
+                skills: {
+                    Z: { name: 'Lanzas de Escarcha', icon: '🧊', dmg: 95, cd: 2.3, rangeM: 10.5, style: 'projectile', speed: 11 },
+                    X: { name: 'Oleada Glacial', icon: '❄️', dmg: 150, cd: 5.5, rangeM: 7.0, style: 'aoe', slow: true },
+                    C: { name: 'Era Glacial Absoluta', icon: '🌨️', dmg: 240, cd: 10.0, rangeM: 9.5, style: 'nova', slow: true }
+                }
+            },
+            {
+                id: 'light',
+                name: 'Fruta Luz (Light)',
+                rarity: 'Rara',
+                type: 'Elemental',
+                icon: '✨',
+                color: '#facc15',
+                basePrice: 65000,
+                volatility: 0.21,
+                weightKg: 0.2,
+                powerMult: 2.35,
+                skills: {
+                    Z: { name: 'Rayo Fotónico', icon: '⚡', dmg: 130, cd: 2.0, rangeM: 14.0, style: 'projectile', speed: 15 },
+                    X: { name: 'Espada de Espejo', icon: '🗡️', dmg: 195, cd: 4.8, rangeM: 7.5, style: 'aoe' },
+                    C: { name: 'Juicio del Cielo', icon: '🌟', dmg: 320, cd: 9.0, rangeM: 10.0, style: 'nova' }
+                }
+            },
+            {
+                id: 'magma',
+                name: 'Fruta Magma',
+                rarity: 'Rara',
+                type: 'Elemental',
+                icon: '🌋',
+                color: '#dc2626',
+                basePrice: 95000,
+                volatility: 0.22,
+                weightKg: 4.5,
+                powerMult: 2.75,
+                skills: {
+                    Z: { name: 'Puño Magmático', icon: '☄️', dmg: 165, cd: 2.6, rangeM: 10.0, style: 'projectile', speed: 9 },
+                    X: { name: 'Erupción Volcánica', icon: '🌋', dmg: 250, cd: 5.5, rangeM: 7.5, style: 'aoe' },
+                    C: { name: 'Sabueso del Infierno', icon: '🐕‍🦺', dmg: 410, cd: 10.5, rangeM: 9.0, style: 'nova' }
+                }
+            },
+            {
+                id: 'buddha',
+                name: 'Fruta Buddha',
+                rarity: 'Legendaria',
+                type: 'Bestia',
+                icon: '🧘',
+                color: '#fbbf24',
+                basePrice: 165000,
+                volatility: 0.24,
+                weightKg: 12.0,
+                powerMult: 3.3,
+                skills: {
+                    Z: { name: 'Impacto Colosal', icon: '💛', dmg: 210, cd: 2.8, rangeM: 8.0, style: 'aoe' },
+                    X: { name: 'Salto Celestial', icon: '💥', dmg: 310, cd: 5.5, rangeM: 9.0, style: 'aoe' },
+                    C: { name: 'Destrucción del Crepúsculo', icon: '☀️', dmg: 520, cd: 11.0, rangeM: 11.5, style: 'nova' }
+                }
+            },
+            {
+                id: 'portal',
+                name: 'Fruta Portal',
+                rarity: 'Legendaria',
+                type: 'Natural',
+                icon: '🌀',
+                color: '#3b82f6',
+                basePrice: 195000,
+                volatility: 0.26,
+                weightKg: 1.5,
+                powerMult: 3.6,
+                skills: {
+                    Z: { name: 'Corte Dimensional', icon: '🌀', dmg: 230, cd: 2.2, rangeM: 12.0, style: 'projectile', speed: 14 },
+                    X: { name: 'Salto Cuántico', icon: '🌌', dmg: 340, cd: 4.5, rangeM: 8.5, style: 'aoe', teleport: true },
+                    C: { name: 'Colapso de Grieta', icon: '🕳️', dmg: 560, cd: 10.0, rangeM: 10.0, style: 'nova' }
+                }
+            },
+            {
+                id: 'dough',
+                name: 'Fruta Masa (Dough)',
+                rarity: 'Mítica',
+                type: 'Elemental',
+                icon: '🍩',
+                color: '#fef08a',
+                basePrice: 280000,
+                volatility: 0.28,
+                weightKg: 3.2,
+                powerMult: 4.4,
+                skills: {
+                    Z: { name: 'Misil Frito', icon: '🍩', dmg: 310, cd: 2.3, rangeM: 12.5, style: 'projectile', speed: 12 },
+                    X: { name: 'Tridente de Pastelería', icon: '🔱', dmg: 460, cd: 5.0, rangeM: 8.5, style: 'aoe', slow: true },
+                    C: { name: 'Cañón de Dona Despertado', icon: '🍥', dmg: 760, cd: 10.5, rangeM: 11.0, style: 'nova' }
+                }
+            },
+            {
+                id: 'kitsune',
+                name: 'Fruta Kitsune',
+                rarity: 'Mítica',
+                type: 'Bestia',
+                icon: '🦊',
+                color: '#60a5fa',
+                basePrice: 420000,
+                volatility: 0.30,
+                weightKg: 4.8,
+                powerMult: 5.5,
+                skills: {
+                    Z: { name: 'Fuego fatuo Maldito', icon: '🦊', dmg: 420, cd: 2.0, rangeM: 13.5, style: 'projectile', speed: 15 },
+                    X: { name: 'Colas de Tormenta Azul', icon: '💠', dmg: 640, cd: 4.8, rangeM: 9.5, style: 'aoe' },
+                    C: { name: 'Bombardeo Zorro de 9 Colas', icon: '🔥', dmg: 1050, cd: 11.0, rangeM: 12.0, style: 'nova' }
+                }
+            },
+            {
+                id: 'dragon',
+                name: 'Fruta Dragón (Rework)',
+                rarity: 'Mítica',
+                type: 'Bestia',
+                icon: '🐉',
+                color: '#ef4444',
+                basePrice: 550000,
+                volatility: 0.33,
+                weightKg: 8.5,
+                powerMult: 6.5,
+                skills: {
+                    Z: { name: 'Rugido de Calor', icon: '🐉', dmg: 540, cd: 2.2, rangeM: 15.0, style: 'projectile', speed: 15 },
+                    X: { name: 'Garras del Emperador', icon: '☄️', dmg: 820, cd: 5.0, rangeM: 10.0, style: 'aoe' },
+                    C: { name: 'Ducha Dracónica Imperial', icon: '🌋', dmg: 1400, cd: 12.0, rangeM: 13.5, style: 'nova' }
+                }
+            }
+        ];
+
+        /**************************************************************
+         * 2. CONFIGURACIÓN DE LAS 4 ISLAS Y MONSTRUOS
+         **************************************************************/
+        const ISLANDS_DB = [
+            {
+                id: 0,
+                name: 'Isla 1: Isla Pirata & Selva',
+                recLevel: 1,
+                bgPrimary: '#14532d',
+                bgSecondary: '#166534',
+                waterColor: '#0284c7',
+                decorEmoji: '🌴',
+                mobs: [
+                    { name: 'Bandido Pirata', emoji: '🗡️', hp: 140, dmg: 14, xp: 35, beli: 160, speed: 1.5, size: 18 },
+                    { name: 'Gorila Salvaje', emoji: '🦍', hp: 280, dmg: 24, xp: 65, beli: 310, speed: 1.7, size: 22 }
+                ],
+                boss: { name: 'Rey Gorila', emoji: '👑🦍', hp: 1200, dmg: 55, xp: 350, beli: 2200, frags: 25, speed: 1.9, size: 34 }
+            },
+            {
+                id: 1,
+                name: 'Isla 2: Villa Congelada & Marineford',
+                recLevel: 10,
+                bgPrimary: '#0f172a',
+                bgSecondary: '#1e293b',
+                waterColor: '#0369a1',
+                decorEmoji: '🌲',
+                mobs: [
+                    { name: 'Pirata de Nieve', emoji: '⛄', hp: 650, dmg: 48, xp: 140, beli: 720, speed: 1.7, size: 19 },
+                    { name: 'Yeti de las Cumbres', emoji: '👹', hp: 1150, dmg: 78, xp: 240, beli: 1300, speed: 1.85, size: 24 }
+                ],
+                boss: { name: 'Almirante de Hielo', emoji: '❄️⚓', hp: 4800, dmg: 165, xp: 1100, beli: 8500, frags: 60, speed: 2.1, size: 34 }
+            },
+            {
+                id: 2,
+                name: 'Isla 3: Reino de Rosa (Dressrosa)',
+                recLevel: 25,
+                bgPrimary: '#4c1d95',
+                bgSecondary: '#5b21b6',
+                waterColor: '#1d4ed8',
+                decorEmoji: '🏛️',
+                mobs: [
+                    { name: 'Mercenario de Rosa', emoji: '🥷', hp: 2400, dmg: 135, xp: 450, beli: 3200, speed: 2.0, size: 19 },
+                    { name: 'Gladiador del Coliseo', emoji: '🛡️', hp: 3900, dmg: 190, xp: 750, beli: 5100, speed: 2.1, size: 23 }
+                ],
+                boss: { name: 'Don Swan', emoji: '🦩🕶️', hp: 16500, dmg: 420, xp: 3800, beli: 32000, frags: 140, speed: 2.35, size: 35 }
+            },
+            {
+                id: 3,
+                name: 'Isla 4: Isla Calavera & Mansión Tortuga',
+                recLevel: 45,
+                bgPrimary: '#31102f',
+                bgSecondary: '#4a044e',
+                waterColor: '#1e1b4b',
+                decorEmoji: '🪨',
+                mobs: [
+                    { name: 'Pirata de Élite', emoji: '🏴‍☠️', hp: 8500, dmg: 350, xp: 1600, beli: 12000, speed: 2.2, size: 20 },
+                    { name: 'Comandante de Raid', emoji: '⚡', hp: 14000, dmg: 520, xp: 2800, beli: 21000, speed: 2.3, size: 25 }
+                ],
+                boss: { name: 'Rip Indra (Dios)', emoji: '⚔️👑', hp: 65000, dmg: 1150, xp: 14000, beli: 125000, frags: 350, speed: 2.6, size: 38 }
+            }
+        ];
+
+        /**************************************************************
+         * 3. ESTADO DEL JUGADOR Y DEL MERCADO
+         **************************************************************/
+        const state = {
+            beli: 2500,
+            fragments: 0,
+            level: 1,
+            xp: 0,
+            xpNext: 100,
+            statPoints: 0,
+            stats: {
+                melee: 1,
+                defense: 1,
+                fruit: 1
+            },
+            equippedFruitId: null, // null = Puño Limpio
+            inventory: {}, // { fruitId: { count: 0, totalSpent: 0 } }
+            netTradeProfit: 0,
+            totalDistanceMeters: 0,
+            currentIslandId: 0,
+            marketPrices: {}, // { fruitId: { current: 0, history: [], trend: 0 } }
+            marketTickCountdown: 12
+        };
+
+        // Inicializar inventario y precios del mercado
+        FRUITS_DB.forEach(f => {
+            state.inventory[f.id] = { count: 0, totalSpent: 0 };
+            const history = [];
+            let p = f.basePrice;
+            for (let i = 0; i < 20; i++) {
+                const delta = (Math.random() - 0.49) * f.volatility;
+                p = Math.max(Math.round(f.basePrice * 0.45), Math.min(Math.round(f.basePrice * 2.3), Math.round(p * (1 + delta))));
+                history.push(p);
+            }
+            state.marketPrices[f.id] = {
+                current: history[history.length - 1],
+                prev: history[history.length - 2],
+                history: history
+            };
+        });
+
+        // Dar 1 Fruta Cohete inicial para que el jugador pruebe el mercado o la consuma
+        state.inventory['rocket'].count = 1;
+        state.inventory['rocket'].totalSpent = 5000;
+
+        let selectedMarketFruitId = 'rocket';
+
+        /**************************************************************
+         * 4. MOTOR DE MAZMORRAS 2D (CANVAS)
+         **************************************************************/
+        const WORLD_SIZE_M = 1200; // 1200 metros x 1200 metros por isla
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const playerEntity = {
+            x: 600,
+            y: 600,
+            radius: 18,
+            hp: 500,
+            maxHp: 500,
+            energy: 250,
+            maxEnergy: 250,
+            speed: 3.4,
+            facingAngle: 0,
+            cooldowns: { M1: 0, Z: 0, X: 0, C: 0, dash: 0 }
+        };
+
+        let enemies = [];
+        let projectiles = [];
+        let particles = [];
+        let floatingTexts = [];
+        let mapFruitDrops = []; // Frutas físicas spawneadas bajo árboles
+        let mapDecorations = [];
+        let bossRespawnTimer = 0;
+
+        // Controles de Teclado y Ratón
+        const keys = {};
+        const touchMove = { up: false, down: false, left: false, right: false };
+        let mouseScreenPos = { x: 0, y: 0 };
+
+        window.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+            if (document.getElementById('view-dungeon').classList.contains('hidden')) return;
+            if (e.key.toLowerCase() === 'z') triggerSkill('Z');
+            if (e.key.toLowerCase() === 'x') triggerSkill('X');
+            if (e.key.toLowerCase() === 'c') triggerSkill('C');
+            if (e.code === 'Space') {
+                e.preventDefault();
+                triggerDash();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        function setTouchMove(dir, val) {
+            touchMove[dir] = val;
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseScreenPos.x = e.clientX - rect.left;
+            mouseScreenPos.y = e.clientY - rect.top;
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            playerEntity.facingAngle = Math.atan2(mouseScreenPos.y - cy, mouseScreenPos.x - cx);
+        });
+
+        canvas.addEventListener('mousedown', () => {
+            triggerSkill('M1');
+        });
+
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            if (!wrapper) return;
+            canvas.width = wrapper.clientWidth;
+            canvas.height = wrapper.clientHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // Generar decoración y enemigos de la isla actual
+        function initIslandWorld(islandId) {
+            state.currentIslandId = islandId;
+            const island = ISLANDS_DB[islandId];
+
+            playerEntity.x = WORLD_SIZE_M / 2;
+            playerEntity.y = WORLD_SIZE_M / 2;
+            enemies = [];
+            projectiles = [];
+            particles = [];
+            mapDecorations = [];
+            bossRespawnTimer = 0;
+
+            // Árboles y rocas en coordenadas métricas
+            for (let i = 0; i < 40; i++) {
+                mapDecorations.push({
+                    x: 100 + Math.random() * (WORLD_SIZE_M - 200),
+                    y: 100 + Math.random() * (WORLD_SIZE_M - 200),
+                    emoji: island.decorEmoji,
+                    size: 24 + Math.random() * 14
+                });
+            }
+
+            // Spawnear enemigos normales
+            for (let i = 0; i < 10; i++) {
+                spawnMobOnIsland(island, false);
+            }
+            // Spawnear al Jefe de la Isla
+            spawnMobOnIsland(island, true);
+
+            // Probabilidad inicial de que haya una fruta tirada en el mapa
+            if (mapFruitDrops.length === 0 && Math.random() < 0.65) {
+                spawnWildFruitOnMap();
+            }
+
+            document.getElementById('hud-island-name').textContent = island.name;
+            renderIslandSelector();
+            addCombatLog(`⛵ Has navegado hacia ${island.name}.`, 'text-sky-400');
+        }
+
+        function spawnMobOnIsland(island, isBoss = false) {
+            const template = isBoss ? island.boss : island.mobs[Math.floor(Math.random() * island.mobs.length)];
+            // Posición aleatoria lejos del borde de agua
+            const angle = Math.random() * Math.PI * 2;
+            const dist = isBoss ? 280 : (120 + Math.random() * 380);
+            const x = Math.max(120, Math.min(WORLD_SIZE_M - 120, (WORLD_SIZE_M / 2) + Math.cos(angle) * dist));
+            const y = Math.max(120, Math.min(WORLD_SIZE_M - 120, (WORLD_SIZE_M / 2) + Math.sin(angle) * dist));
+
+            enemies.push({
+                name: template.name,
+                emoji: template.emoji,
+                hp: template.hp,
+                maxHp: template.hp,
+                dmg: template.dmg,
+                xp: template.xp,
+                beli: template.beli,
+                frags: template.frags || 0,
+                speed: template.speed,
+                radius: template.size,
+                x: x,
+                y: y,
+                isBoss: isBoss,
+                attackCd: 0,
+                slowTimer: 0
+            });
+        }
+
+        function spawnWildFruitOnMap() {
+            // Elegir fruta ponderada por rareza
+            const weights = [30, 28, 18, 16, 12, 10, 6, 5, 3, 1.5, 1];
+            const totalW = weights.reduce((a, b) => a + b, 0);
+            let r = Math.random() * totalW;
+            let chosen = FRUITS_DB[0];
+            for (let i = 0; i < FRUITS_DB.length; i++) {
+                r -= weights[i];
+                if (r <= 0) {
+                    chosen = FRUITS_DB[i];
+                    break;
+                }
+            }
+
+            const fx = 140 + Math.random() * (WORLD_SIZE_M - 280);
+            const fy = 140 + Math.random() * (WORLD_SIZE_M - 280);
+            mapFruitDrops.push({
+                fruit: chosen,
+                x: fx,
+                y: fy,
+                despawnTimer: 120 // 120 segundos antes de desaparecer
+            });
+
+            addCombatLog(`🍇 ¡El Radar detectó una fruta física en la isla!`, 'text-amber-400 font-bold');
+            showToast(`📡 ¡Anomalía detectada! Una Blox Fruit apareció en la isla.`, 'amber');
+        }
+
+        function forceSpawnFruitWithFragments() {
+            if (state.fragments < 50) {
+                showToast('Necesitas 50 Fragmentos (ƒ) para invocar una anomalía de fruta.', 'rose');
+                return;
+            }
+            state.fragments -= 50;
+            spawnWildFruitOnMap();
+            updateTopBarUI();
+        }
+
+        /**************************************************************
+         * 5. SISTEMA DE COMBATE Y HABILIDADES (Z, X, C)
+         **************************************************************/
+        function getActiveSkills() {
+            if (!state.equippedFruitId) {
+                return {
+                    color: '#cbd5e1',
+                    powerMult: 1.0,
+                    skills: {
+                        Z: { name: 'Onda de Puño', icon: '💥', dmg: 35, cd: 2.2, rangeM: 7.5, style: 'projectile', speed: 10 },
+                        X: { name: 'Pisotón Sísmico', icon: '🦶', dmg: 55, cd: 4.5, rangeM: 5.5, style: 'aoe' },
+                        C: { name: 'Ráfaga de Cien Golpes', icon: '🥊', dmg: 95, cd: 8.0, rangeM: 6.5, style: 'nova' }
+                    }
+                };
+            }
+            return FRUITS_DB.find(f => f.id === state.equippedFruitId);
+        }
+
+        function triggerDash() {
+            if (playerEntity.cooldowns.dash > 0 || playerEntity.energy < 15) return;
+            playerEntity.energy -= 15;
+            playerEntity.cooldowns.dash = 1.4;
+
+            const dashDistM = 95; // 95 metros en el mapa
+            playerEntity.x = Math.max(90, Math.min(WORLD_SIZE_M - 90, playerEntity.x + Math.cos(playerEntity.facingAngle) * dashDistM));
+            playerEntity.y = Math.max(90, Math.min(WORLD_SIZE_M - 90, playerEntity.y + Math.sin(playerEntity.facingAngle) * dashDistM));
+            state.totalDistanceMeters += dashDistM;
+
+            for (let i = 0; i < 12; i++) {
+                particles.push({
+                    x: playerEntity.x,
+                    y: playerEntity.y,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: (Math.random() - 0.5) * 4,
+                    radius: 4 + Math.random() * 4,
+                    color: '#38bdf8',
+                    life: 0.4
+                });
+            }
+        }
+
+        function triggerSkill(slot) {
+            if (playerEntity.cooldowns[slot] > 0) return;
+
+            const activeData = getActiveSkills();
+            const meleeMultiplier = 1 + (state.stats.melee - 1) * 0.18;
+            const fruitMultiplier = (1 + (state.stats.fruit - 1) * 0.22) * activeData.powerMult;
+            const cdr = Math.min(0.45, (state.stats.fruit - 1) * 0.01);
+
+            // Ataque básico M1
+            if (slot === 'M1') {
+                playerEntity.cooldowns.M1 = 0.32;
+                const dmg = Math.round(25 * meleeMultiplier);
+                const reachM = 65; // Alcance cuerpo a cuerpo
+
+                // Efecto visual de golpe frente al jugador
+                const hitX = playerEntity.x + Math.cos(playerEntity.facingAngle) * 36;
+                const hitY = playerEntity.y + Math.sin(playerEntity.facingAngle) * 36;
+                for (let i = 0; i < 6; i++) {
+                    particles.push({
+                        x: hitX,
+                        y: hitY,
+                        vx: (Math.random() - 0.5) * 5,
+                        vy: (Math.random() - 0.5) * 5,
+                        radius: 4,
+                        color: activeData.color || '#f8fafc',
+                        life: 0.25
+                    });
+                }
+
+                damageEnemiesInRadius(hitX, hitY, reachM, dmg, false);
+                return;
+            }
+
+            // Habilidades especiales Z, X, C
+            const skill = activeData.skills[slot];
+            const energyCost = slot === 'Z' ? 20 : (slot === 'X' ? 35 : 55);
+            if (playerEntity.energy < energyCost) {
+                addFloatingText(playerEntity.x, playerEntity.y - 25, '¡Sin Energía!', '#38bdf8');
+                return;
+            }
+
+            playerEntity.energy -= energyCost;
+            playerEntity.cooldowns[slot] = skill.cd * (1 - cdr);
+            const totalDmg = Math.round(skill.dmg * fruitMultiplier);
+            const radiusPx = skill.rangeM * 14; // Conversión escala visual métrica
+
+            if (skill.style === 'projectile') {
+                projectiles.push({
+                    x: playerEntity.x,
+                    y: playerEntity.y,
+                    vx: Math.cos(playerEntity.facingAngle) * skill.speed,
+                    vy: Math.sin(playerEntity.facingAngle) * skill.speed,
+                    radius: 14,
+                    color: activeData.color,
+                    icon: skill.icon,
+                    dmg: totalDmg,
+                    maxDist: radiusPx * 2.2,
+                    traveled: 0,
+                    slow: skill.slow
+                });
+            } else if (skill.style === 'aoe') {
+                if (skill.teleport) {
+                    playerEntity.x = Math.max(100, Math.min(WORLD_SIZE_M - 100, playerEntity.x + Math.cos(playerEntity.facingAngle) * 130));
+                    playerEntity.y = Math.max(100, Math.min(WORLD_SIZE_M - 100, playerEntity.y + Math.sin(playerEntity.facingAngle) * 130));
+                }
+                const targetX = playerEntity.x + Math.cos(playerEntity.facingAngle) * 70;
+                const targetY = playerEntity.y + Math.sin(playerEntity.facingAngle) * 70;
+                spawnExplosionParticles(targetX, targetY, radiusPx, activeData.color, 28);
+                damageEnemiesInRadius(targetX, targetY, radiusPx, totalDmg, skill.slow);
+            } else if (skill.style === 'nova') {
+                spawnExplosionParticles(playerEntity.x, playerEntity.y, radiusPx * 1.35, activeData.color, 48);
+                damageEnemiesInRadius(playerEntity.x, playerEntity.y, radiusPx * 1.35, totalDmg, skill.slow);
+            }
+        }
+
+        function spawnExplosionParticles(x, y, radius, color, count) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 1 + Math.random() * (radius / 18);
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    radius: 5 + Math.random() * 7,
+                    color: color,
+                    life: 0.55
+                });
+            }
+        }
+
+        function damageEnemiesInRadius(x, y, radius, dmg, applySlow) {
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const en = enemies[i];
+                const dist = Math.hypot(en.x - x, en.y - y);
+                if (dist <= radius + en.radius) {
+                    en.hp -= dmg;
+                    if (applySlow) en.slowTimer = 3.0;
+                    addFloatingText(en.x, en.y - en.radius, `-${dmg}`, '#facc15');
+
+                    if (en.hp <= 0) {
+                        handleEnemyDefeated(en, i);
+                    }
+                }
+            }
+        }
+
+        function handleEnemyDefeated(en, index) {
+            enemies.splice(index, 1);
+            state.beli += en.beli;
+            addXp(en.xp);
+
+            if (en.frags > 0) {
+                state.fragments += en.frags;
+                addFloatingText(en.x, en.y - 20, `+${en.frags} ƒ`, '#c084fc');
+            }
+            addFloatingText(en.x, en.y, `+฿${en.beli}`, '#34d399');
+
+            if (en.isBoss) {
+                bossRespawnTimer = 18; // 18s para reaparecer el jefe
+                addCombatLog(`👑 ¡Has derrotado al Jefe ${en.name}! (+฿${en.beli.toLocaleString()}, +${en.frags} ƒ)`, 'text-amber-400 font-bold');
+                // Probabilidad del 35% de que el Jefe suelte una Fruta física al morir
+                if (Math.random() < 0.35) {
+                    spawnWildFruitOnMap();
+                }
+            } else {
+                // Reaparición inmediata de un enemigo normal en otro punto de la isla
+                setTimeout(() => {
+                    if (enemies.length < 11) {
+                        spawnMobOnIsland(ISLANDS_DB[state.currentIslandId], false);
+                    }
+                }, 2500);
+            }
+
+            updateTopBarUI();
+        }
+
+        function addXp(amount) {
+            state.xp += amount;
+            while (state.xp >= state.xpNext) {
+                state.xp -= state.xpNext;
+                state.level++;
+                state.statPoints += 3;
+                state.xpNext = Math.round(state.xpNext * 1.28);
+                playerEntity.hp = playerEntity.maxHp;
+                playerEntity.energy = playerEntity.maxEnergy;
+                showToast(`🎉 ¡Subiste al Nivel ${state.level}! Obtienes +3 Puntos de Estadística.`, 'indigo');
+                addCombatLog(`⬆️ ¡Nivel ${state.level} alcanzado! (+3 Ptos de Stat)`, 'text-indigo-400 font-bold');
+            }
+        }
+
+        function addFloatingText(x, y, text, color) {
+            floatingTexts.push({ x, y, text, color, life: 0.9 });
+        }
+
+        function addCombatLog(msg, colorClass = 'text-slate-300') {
+            const log = document.getElementById('combat-log');
+            if (!log) return;
+            const div = document.createElement('div');
+            div.className = colorClass;
+            div.textContent = msg;
+            log.appendChild(div);
+            while (log.children.length > 25) {
+                log.removeChild(log.firstChild);
+            }
+            log.scrollTop = log.scrollHeight;
+        }
+
+        /**************************************************************
+         * 6. BUCLE PRINCIPAL DEL JUEGO (ACTUALIZACIÓN Y RENDERIZADO)
+         **************************************************************/
+        let lastFrameTime = performance.now();
+
+        function gameLoop(now) {
+            const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            updateDungeonState(dt);
+            renderDungeonCanvas();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updateDungeonState(dt) {
+            // Recalcular máximos según estadísticas
+            playerEntity.maxHp = 500 + (state.stats.defense - 1) * 140;
+            playerEntity.maxEnergy = 250 + (state.stats.melee - 1) * 45;
+
+            // Regeneración pasiva
+            playerEntity.hp = Math.min(playerEntity.maxHp, playerEntity.hp + (playerEntity.maxHp * 0.025) * dt);
+            playerEntity.energy = Math.min(playerEntity.maxEnergy, playerEntity.energy + (playerEntity.maxEnergy * 0.06) * dt);
+
+            // Reducir enfriamientos
+            for (let k in playerEntity.cooldowns) {
+                if (playerEntity.cooldowns[k] > 0) {
+                    playerEntity.cooldowns[k] = Math.max(0, playerEntity.cooldowns[k] - dt);
+                }
+            }
+            updateSkillCooldownOverlays();
+
+            // Movimiento del jugador (WASD / Flechas / Táctil)
+            let dx = 0, dy = 0;
+            if (keys['w'] || keys['arrowup'] || touchMove.up) dy -= 1;
+            if (keys['s'] || keys['arrowdown'] || touchMove.down) dy += 1;
+            if (keys['a'] || keys['arrowleft'] || touchMove.left) dx -= 1;
+            if (keys['d'] || keys['arrowright'] || touchMove.right) dx += 1;
+
+            if (dx !== 0 || dy !== 0) {
+                const len = Math.hypot(dx, dy);
+                dx /= len;
+                dy /= len;
+                const moveStep = playerEntity.speed * 60 * dt;
+                playerEntity.x = Math.max(85, Math.min(WORLD_SIZE_M - 85, playerEntity.x + dx * moveStep));
+                playerEntity.y = Math.max(85, Math.min(WORLD_SIZE_M - 85, playerEntity.y + dy * moveStep));
+                state.totalDistanceMeters += moveStep * 0.15; // Conversión a metros reales recorridos
+            }
+
+            // Actualizar proyectiles
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const p = projectiles[i];
+                const stepX = p.vx * 60 * dt;
+                const stepY = p.vy * 60 * dt;
+                p.x += stepX;
+                p.y += stepY;
+                p.traveled += Math.hypot(stepX, stepY);
+
+                // Verificar colisión con enemigos
+                let hit = false;
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    const en = enemies[j];
+                    if (Math.hypot(en.x - p.x, en.y - p.y) <= en.radius + p.radius) {
+                        spawnExplosionParticles(p.x, p.y, 45, p.color, 14);
+                        damageEnemiesInRadius(p.x, p.y, 45, p.dmg, p.slow);
+                        hit = true;
+                        break;
+                    }
+                }
+                if (hit || p.traveled >= p.maxDist) {
+                    projectiles.splice(i, 1);
+                }
+            }
+
+            // Actualizar enemigos e IA de persecución
+            const armorReduction = Math.min(0.55, (state.stats.defense - 1) * 0.02);
+            enemies.forEach(en => {
+                if (en.slowTimer > 0) en.slowTimer -= dt;
+                if (en.attackCd > 0) en.attackCd -= dt;
+
+                const distToPlayer = Math.hypot(playerEntity.x - en.x, playerEntity.y - en.y);
+                const aggroRangeM = en.isBoss ? 290 : 210;
+
+                if (distToPlayer < aggroRangeM && distToPlayer > en.radius + playerEntity.radius - 4) {
+                    const ang = Math.atan2(playerEntity.y - en.y, playerEntity.x - en.x);
+                    const spd = (en.slowTimer > 0 ? en.speed * 0.45 : en.speed) * 60 * dt;
+                    en.x += Math.cos(ang) * spd;
+                    en.y += Math.sin(ang) * spd;
+                }
+
+                // Ataque enemigo al contacto
+                if (distToPlayer <= en.radius + playerEntity.radius + 6 && en.attackCd <= 0) {
+                    en.attackCd = 1.25;
+                    const incomingDmg = Math.max(1, Math.round(en.dmg * (1 - armorReduction)));
+                    playerEntity.hp -= incomingDmg;
+                    addFloatingText(playerEntity.x, playerEntity.y - 20, `-${incomingDmg}`, '#f43f5e');
+
+                    if (playerEntity.hp <= 0) {
+                        // Respawn en el muelle central de la isla sin perder frutas
+                        playerEntity.hp = playerEntity.maxHp;
+                        playerEntity.x = WORLD_SIZE_M / 2;
+                        playerEntity.y = WORLD_SIZE_M / 2;
+                        addCombatLog(`💀 Fuiste derrotado por ${en.name}. Reapareces en el campamento base.`, 'text-rose-400');
+                    }
+                }
+            });
+
+            // Temporizador de reaparición del Jefe
+            const hasBoss = enemies.some(e => e.isBoss);
+            const bossTimerEl = document.getElementById('hud-boss-timer');
+            if (!hasBoss) {
+                bossRespawnTimer -= dt;
+                if (bossTimerEl) bossTimerEl.textContent = `⏳ Jefe reaparece en ${Math.ceil(bossRespawnTimer)}s`;
+                if (bossRespawnTimer <= 0) {
+                    spawnMobOnIsland(ISLANDS_DB[state.currentIslandId], true);
+                }
+            } else {
+                if (bossTimerEl) bossTimerEl.textContent = `🔥 Jefe de Isla Activo`;
+            }
+
+            // Recolección de Frutas físicas spawneadas en el mapa
+            const radarEl = document.getElementById('ui-radar-status');
+            if (mapFruitDrops.length > 0) {
+                const drop = mapFruitDrops[0];
+                drop.despawnTimer -= dt;
+                const distM = Math.hypot(drop.x - playerEntity.x, drop.y - playerEntity.y) * 0.15;
+                if (radarEl) {
+                    radarEl.innerHTML = `<span class="text-emerald-400 font-bold">¡SEÑAL ACTIVA!</span> Fruta a <strong>${distM.toFixed(1)} m</strong> (${Math.ceil(drop.despawnTimer)}s)`;
+                }
+
+                // Si el jugador pasa por encima de la fruta física, la recoge
+                if (Math.hypot(drop.x - playerEntity.x, drop.y - playerEntity.y) <= playerEntity.radius + 22) {
+                    const f = drop.fruit;
+                    state.inventory[f.id].count++;
+                    mapFruitDrops.shift();
+                    showToast(`🍇 ¡Encontraste una ${f.name} (${f.weightKg} kg) tirada en la isla!`, 'emerald');
+                    addCombatLog(`🎁 Recolectaste [${f.name}] del suelo. Guardada en el Almacén.`, 'text-emerald-400 font-bold');
+                    updateTopBarUI();
+                    renderInventoryView();
+                    renderMarketView();
+                } else if (drop.despawnTimer <= 0) {
+                    mapFruitDrops.shift();
+                }
+            } else {
+                if (radarEl) radarEl.textContent = 'Sin señales de frutas en un radio de 2.5 km.';
+            }
+
+            // Actualizar partículas y textos flotantes
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].x += particles[i].vx;
+                particles[i].y += particles[i].vy;
+                particles[i].life -= dt;
+                if (particles[i].life <= 0) particles.splice(i, 1);
+            }
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                floatingTexts[i].y -= 28 * dt;
+                floatingTexts[i].life -= dt;
+                if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            // Actualizar HUD de barras y coordenadas métricas
+            document.getElementById('hud-hp-text').textContent = `${Math.ceil(playerEntity.hp)} / ${playerEntity.maxHp}`;
+            document.getElementById('hud-hp-bar').style.width = `${(playerEntity.hp / playerEntity.maxHp) * 100}%`;
+            document.getElementById('hud-energy-text').textContent = `${Math.ceil(playerEntity.energy)} / ${playerEntity.maxEnergy}`;
+            document.getElementById('hud-energy-bar').style.width = `${(playerEntity.energy / playerEntity.maxEnergy) * 100}%`;
+            document.getElementById('hud-coords').textContent = `Posición: X: ${Math.round(playerEntity.x)} m | Y: ${Math.round(playerEntity.y)} m`;
+            document.getElementById('ui-distance').textContent = `${(state.totalDistanceMeters / 1000).toFixed(2)} km`;
+        }
+
+        function renderDungeonCanvas() {
+            if (document.getElementById('view-dungeon').classList.contains('hidden')) return;
+            const island = ISLANDS_DB[state.currentIslandId];
+
+            // Fondo de océano
+            ctx.fillStyle = island.waterColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            // Cámara centrada en el jugador
+            const camX = canvas.width / 2 - playerEntity.x;
+            const camY = canvas.height / 2 - playerEntity.y;
+            ctx.translate(camX, camY);
+
+            // Superficie de la isla con playa
+            ctx.fillStyle = '#fde68a'; // Arena de costa
+            ctx.beginPath();
+            ctx.roundRect(60, 60, WORLD_SIZE_M - 120, WORLD_SIZE_M - 120, 90);
+            ctx.fill();
+
+            ctx.fillStyle = island.bgPrimary;
+            ctx.beginPath();
+            ctx.roundRect(85, 85, WORLD_SIZE_M - 170, WORLD_SIZE_M - 170, 70);
+            ctx.fill();
+
+            // Cuadrícula métrica sutil (cada 100 metros)
+            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+            ctx.lineWidth = 1;
+            for (let x = 100; x < WORLD_SIZE_M; x += 100) {
+                ctx.beginPath();
+                ctx.moveTo(x, 85);
+                ctx.lineTo(x, WORLD_SIZE_M - 85);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(85, x);
+                ctx.lineTo(WORLD_SIZE_M - 85, x);
+                ctx.stroke();
+            }
+
+            // Decoración de la isla
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            mapDecorations.forEach(d => {
+                ctx.font = `${d.size}px sans-serif`;
+                ctx.fillText(d.emoji, d.x, d.y);
+            });
+
+            // Frutas físicas tiradas en el mapa + línea guía de radar
+            mapFruitDrops.forEach(drop => {
+                // Aura brillante
+                ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+                ctx.beginPath();
+                ctx.arc(drop.x, drop.y, 26 + Math.sin(performance.now() / 200) * 5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.font = '26px sans-serif';
+                ctx.fillText(drop.fruit.icon, drop.x, drop.y);
+
+                ctx.font = 'bold 11px Inter, sans-serif';
+                ctx.fillStyle = '#fef08a';
+                ctx.fillText(`${drop.fruit.name} (${drop.fruit.weightKg} kg)`, drop.x, drop.y + 26);
+
+                // Línea indicadora desde el jugador hacia la fruta con distancia en metros
+                ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+                ctx.setLineDash([6, 6]);
+                ctx.beginPath();
+                ctx.moveTo(playerEntity.x, playerEntity.y);
+                ctx.lineTo(drop.x, drop.y);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            });
+
+            // Dibujar enemigos
+            enemies.forEach(en => {
+                // Sombra
+                ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                ctx.beginPath();
+                ctx.ellipse(en.x, en.y + en.radius - 2, en.radius * 0.9, en.radius * 0.45, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Círculo base
+                ctx.fillStyle = en.isBoss ? 'rgba(225, 29, 72, 0.35)' : 'rgba(15, 23, 42, 0.55)';
+                ctx.strokeStyle = en.isBoss ? '#f43f5e' : '#64748b';
+                ctx.lineWidth = en.isBoss ? 3 : 2;
+                ctx.beginPath();
+                ctx.arc(en.x, en.y, en.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Emoji del monstruo
+                ctx.font = `${en.radius * 1.15}px sans-serif`;
+                ctx.fillText(en.emoji, en.x, en.y);
+
+                // Nombre y barra de vida del monstruo
+                const barW = en.isBoss ? 86 : 54;
+                const barH = 6;
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(en.x - barW / 2, en.y - en.radius - 16, barW, barH);
+                ctx.fillStyle = en.isBoss ? '#f43f5e' : '#10b981';
+                ctx.fillRect(en.x - barW / 2, en.y - en.radius - 16, barW * Math.max(0, en.hp / en.maxHp), barH);
+
+                ctx.font = 'bold 10px Inter, sans-serif';
+                ctx.fillStyle = en.isBoss ? '#fda4af' : '#cbd5e1';
+                ctx.fillText(en.name, en.x, en.y - en.radius - 23);
+            });
+
+            // Dibujar proyectiles
+            projectiles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.font = '18px sans-serif';
+                ctx.fillText(p.icon, p.x, p.y);
+            });
+
+            // Dibujar Jugador
+            const activeFruit = getActiveSkills();
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.beginPath();
+            ctx.ellipse(playerEntity.x, playerEntity.y + 16, 16, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Aura de Fruta equipada
+            ctx.strokeStyle = activeFruit.color || '#f59e0b';
+            ctx.lineWidth = 3;
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.arc(playerEntity.x, playerEntity.y, playerEntity.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Indicador de dirección (puntero)
+            const dirX = playerEntity.x + Math.cos(playerEntity.facingAngle) * (playerEntity.radius + 8);
+            const dirY = playerEntity.y + Math.sin(playerEntity.facingAngle) * (playerEntity.radius + 8);
+            ctx.fillStyle = activeFruit.color || '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(dirX, dirY, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.font = '20px sans-serif';
+            ctx.fillText(activeFruit.icon || '🏴‍☠️', playerEntity.x, playerEntity.y);
+
+            // Partículas
+            particles.forEach(pt => {
+                ctx.globalAlpha = Math.max(0, pt.life * 1.8);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1.0;
+
+            // Textos flotantes de daño y recompensas
+            floatingTexts.forEach(ft => {
+                ctx.font = 'bold 13px Fredoka, sans-serif';
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+            });
+
+            ctx.restore();
+        }
+
+        function updateSkillCooldownOverlays() {
+            ['Z', 'X', 'C'].forEach(slot => {
+                const cd = playerEntity.cooldowns[slot];
+                const el = document.getElementById(`cd-overlay-${slot}`);
+                if (!el) return;
+                if (cd > 0) {
+                    el.classList.remove('hidden');
+                    el.textContent = `${cd.toFixed(1)}s`;
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+        }
+
+        /**************************************************************
+         * 7. SISTEMA DE BOLSA Y ESPECULACIÓN DE FRUTAS
+         **************************************************************/
+        const MARKET_EVENTS = [
+            { text: '🔥 ¡Rumor de Despertar (Awakening) para Fruta Masa y Magma! Los precios se disparan.', targets: ['dough', 'magma'], mult: 1.32 },
+            { text: '🐉 ¡Hype en el Tercer Mar por la Fruta Dragón y Kitsune! Alta demanda mítica.', targets: ['dragon', 'kitsune'], mult: 1.28 },
+            { text: '📉 ¡Sobrestock de cargamentos en el Primer Mar! Frutas comunes y elementales bajan de precio.', targets: ['rocket', 'spin', 'flame', 'ice'], mult: 0.72 },
+            { text: '🧘 ¡Fiebre de Raids y Farmeo! Todos los jugadores buscan Buddha y Luz.', targets: ['buddha', 'light'], mult: 1.30 },
+            { text: '🌀 ¡Cazadores de Recompensas (Bounty Hunters) agotan el stock de Portal y Hielo!', targets: ['portal', 'ice'], mult: 1.26 },
+            { text: '⚓ ¡Redada de la Marina confisca barcos mercantes! Caída temporal en Kitsune y Buddha.', targets: ['kitsune', 'buddha'], mult: 0.76 }
+        ];
+
+        // Temporizador de fluctuación cada segundo
+        setInterval(() => {
+            state.marketTickCountdown--;
+            const timerEl = document.getElementById('ui-market-timer');
+            if (timerEl) timerEl.textContent = `${state.marketTickCountdown}s`;
+
+            if (state.marketTickCountdown <= 0) {
+                forceMarketTick();
+            }
+        }, 1000);
+
+        function forceMarketTick() {
+            state.marketTickCountdown = 12;
+            let eventTriggered = null;
+            if (Math.random() < 0.45) {
+                eventTriggered = MARKET_EVENTS[Math.floor(Math.random() * MARKET_EVENTS.length)];
+            }
+
+            FRUITS_DB.forEach(f => {
+                const m = state.marketPrices[f.id];
+                m.prev = m.current;
+
+                // Tendencia de retorno gradual a la media + volatilidad aleatoria
+                const meanReversion = (f.basePrice - m.current) / f.basePrice * 0.18;
+                let pctChange = meanReversion + (Math.random() - 0.49) * f.volatility;
+
+                if (eventTriggered && eventTriggered.targets.includes(f.id)) {
+                    pctChange += (eventTriggered.mult - 1);
+                }
+
+                let nextPrice = Math.round(m.current * (1 + pctChange));
+                const minP = Math.round(f.basePrice * 0.42);
+                const maxP = Math.round(f.basePrice * 2.45);
+                nextPrice = Math.max(minP, Math.min(maxP, nextPrice));
+
+                m.current = nextPrice;
+                m.history.push(nextPrice);
+                if (m.history.length > 24) m.history.shift();
+            });
+
+            const newsEl = document.getElementById('ui-market-news');
+            if (newsEl) {
+                newsEl.textContent = eventTriggered ? eventTriggered.text : '📊 Cotizaciones actualizadas según la oferta y demanda en los 4 mares.';
+            }
+
+            document.getElementById('market-alert-dot').classList.remove('hidden');
+            renderMarketView();
+            renderInventoryView();
+            updateTopBarUI();
+        }
+
+        function buyFruit(fruitId, qty = 1) {
+            const f = FRUITS_DB.find(x => x.id === fruitId);
+            const price = state.marketPrices[fruitId].current * qty;
+
+            if (state.beli < price) {
+                showToast(`No tienes suficiente Beli. Necesitas ฿ ${price.toLocaleString()}.`, 'rose');
+                return;
+            }
+
+            state.beli -= price;
+            state.inventory[fruitId].count += qty;
+            state.inventory[fruitId].totalSpent += price;
+
+            showToast(`🛒 Compraste ${qty}x ${f.name} por ฿ ${price.toLocaleString()}.`, 'emerald');
+            updateTopBarUI();
+            renderMarketView();
+            renderInventoryView();
+        }
+
+        function sellFruit(fruitId, qty = 1) {
+            const inv = state.inventory[fruitId];
+            if (!inv || inv.count < qty) {
+                showToast('No tienes unidades de esta fruta en tu almacén para vender.', 'rose');
+                return;
+            }
+
+            const f = FRUITS_DB.find(x => x.id === fruitId);
+            const revenue = state.marketPrices[fruitId].current * qty;
+            const avgCost = inv.count > 0 ? (inv.totalSpent / inv.count) * qty : 0;
+            const profit = Math.round(revenue - avgCost);
+
+            inv.count -= qty;
+            inv.totalSpent = Math.max(0, Math.round(inv.totalSpent - avgCost));
+            state.beli += revenue;
+            state.netTradeProfit += profit;
+
+            const sign = profit >= 0 ? '+' : '';
+            showToast(`💰 Vendiste ${qty}x ${f.name} por ฿ ${revenue.toLocaleString()} (${sign}฿ ${profit.toLocaleString()}).`, profit >= 0 ? 'emerald' : 'amber');
+            updateTopBarUI();
+            renderMarketView();
+            renderInventoryView();
+        }
+
+        function sellAllDuplicates() {
+            let totalRevenue = 0;
+            let soldCount = 0;
+            FRUITS_DB.forEach(f => {
+                const inv = state.inventory[f.id];
+                if (inv.count > 0) {
+                    const rev = inv.count * state.marketPrices[f.id].current;
+                    const profit = rev - inv.totalSpent;
+                    totalRevenue += rev;
+                    soldCount += inv.count;
+                    state.netTradeProfit += profit;
+                    inv.count = 0;
+                    inv.totalSpent = 0;
+                }
+            });
+
+            if (soldCount === 0) {
+                showToast('Tu almacén de frutas está vacío.', 'rose');
+                return;
+            }
+
+            state.beli += totalRevenue;
+            showToast(`🏦 Liquidaste ${soldCount} frutas por un total de ฿ ${totalRevenue.toLocaleString()}.`, 'emerald');
+            updateTopBarUI();
+            renderMarketView();
+            renderInventoryView();
+        }
+
+        function rollGachaFruit() {
+            const gachaCost = 1500 + (state.level - 1) * 450;
+            if (state.beli < gachaCost) {
+                showToast(`Necesitas ฿ ${gachaCost.toLocaleString()} para tirar del Gacha del Primo.`, 'rose');
+                return;
+            }
+            state.beli -= gachaCost;
+
+            const weights = [26, 24, 18, 15, 11, 9, 5, 4, 2.5, 1.2, 0.8];
+            const totalW = weights.reduce((a, b) => a + b, 0);
+            let r = Math.random() * totalW;
+            let chosen = FRUITS_DB[0];
+            for (let i = 0; i < FRUITS_DB.length; i++) {
+                r -= weights[i];
+                if (r <= 0) {
+                    chosen = FRUITS_DB[i];
+                    break;
+                }
+            }
+
+            state.inventory[chosen.id].count++;
+            state.inventory[chosen.id].totalSpent += gachaCost;
+
+            showToast(`🎲 ¡El Primo te entregó una [${chosen.name}] (${chosen.rarity})!`, 'amber');
+            updateTopBarUI();
+            renderMarketView();
+            renderInventoryView();
+        }
+
+        function equipFruitFromMarket(fruitId) {
+            const inv = state.inventory[fruitId];
+            if (!inv || inv.count <= 0) {
+                showToast('Primero debes comprar o encontrar esta fruta para poder consumirla.', 'rose');
+                return;
+            }
+            const f = FRUITS_DB.find(x => x.id === fruitId);
+            const avgCost = inv.totalSpent / inv.count;
+            inv.count--;
+            inv.totalSpent = Math.max(0, Math.round(inv.totalSpent - avgCost));
+            state.equippedFruitId = fruitId;
+
+            showToast(`🍽️ ¡Consumiste la ${f.name}! Sus habilidades Z, X y C están listas.`, 'amber');
+            addCombatLog(`⚡ Has adquirido los poderes de [${f.name}].`, 'text-amber-400 font-bold');
+            updateEquippedUI();
+            updateTopBarUI();
+            renderMarketView();
+            renderInventoryView();
+        }
+
+        function unequipFruit() {
+            if (!state.equippedFruitId) return;
+            state.equippedFruitId = null;
+            showToast('🌊 Te sumergiste en agua marina y removiste el poder de tu fruta.', 'sky');
+            updateEquippedUI();
+            renderInventoryView();
+        }
+
+        /**************************************************************
+         * 8. RENDERIZADO DE VISTAS E INTERFAZ
+         **************************************************************/
+        function updateTopBarUI() {
+            document.getElementById('ui-beli').textContent = state.beli.toLocaleString();
+            document.getElementById('ui-fragments').textContent = state.fragments.toLocaleString();
+            document.getElementById('ui-level').textContent = `Nv. ${state.level}`;
+            document.getElementById('ui-xp-text').textContent = `${state.xp} / ${state.xpNext} EXP`;
+            document.getElementById('ui-xp-bar').style.width = `${Math.min(100, (state.xp / state.xpNext) * 100)}%`;
+
+            // Calcular peso total en kg y cantidad de frutas
+            let totalCount = 0;
+            let totalKg = 0;
+            let portfolioValue = 0;
+            FRUITS_DB.forEach(f => {
+                const c = state.inventory[f.id].count;
+                totalCount += c;
+                totalKg += c * f.weightKg;
+                portfolioValue += c * state.marketPrices[f.id].current;
+            });
+
+            document.getElementById('ui-inv-count').textContent = totalCount;
+            document.getElementById('ui-weight').textContent = `${totalKg.toFixed(1)} kg`;
+
+            const mWeight = document.getElementById('ui-market-weight');
+            if (mWeight) mWeight.textContent = `${totalKg.toFixed(1)} kg`;
+            const pVal = document.getElementById('ui-portfolio-value');
+            if (pVal) pVal.textContent = `฿ ${portfolioValue.toLocaleString()}`;
+            const netP = document.getElementById('ui-net-profit');
+            if (netP) {
+                netP.textContent = `${state.netTradeProfit >= 0 ? '+' : ''}฿ ${state.netTradeProfit.toLocaleString()}`;
+                netP.className = `font-mono font-bold ${state.netTradeProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+            }
+
+            const gachaCost = 1500 + (state.level - 1) * 450;
+            const gachaEl = document.getElementById('ui-gacha-cost');
+            if (gachaEl) gachaEl.textContent = `฿ ${gachaCost.toLocaleString()}`;
+
+            // Notificaciones de puntos de estadística
+            const ptBadge = document.getElementById('ui-stat-points-badge');
+            const tabAlert = document.getElementById('stats-alert-badge');
+            if (state.statPoints > 0) {
+                ptBadge.textContent = `✨ +${state.statPoints} Ptos`;
+                ptBadge.classList.remove('hidden');
+                tabAlert.classList.remove('hidden');
+            } else {
+                ptBadge.classList.add('hidden');
+                tabAlert.classList.add('hidden');
+            }
+
+            renderStatsView();
+        }
+
+        function updateEquippedUI() {
+            const active = getActiveSkills();
+            const badge = document.getElementById('ui-equipped-badge');
+            const avatar = document.getElementById('player-avatar');
+
+            if (!state.equippedFruitId) {
+                badge.innerHTML = `✊ Puño Limpio`;
+                avatar.textContent = '🏴‍☠️';
+                document.getElementById('inv-equipped-icon').textContent = '✊';
+                document.getElementById('inv-equipped-name').textContent = 'Estilo de Combate: Puño Limpio';
+                document.getElementById('inv-equipped-desc').textContent = 'Consume cualquier fruta de tu almacén o recolectada en las islas para adquirir sus habilidades Z, X y C.';
+                document.getElementById('inv-equipped-mult').textContent = '1.0x Base';
+            } else {
+                badge.innerHTML = `${active.icon} ${active.name}`;
+                avatar.textContent = active.icon;
+                document.getElementById('inv-equipped-icon').textContent = active.icon;
+                document.getElementById('inv-equipped-name').textContent = active.name;
+                document.getElementById('inv-equipped-desc').textContent = `Tipo: ${active.type} | Rareza: ${active.rarity} | Peso Físico: ${active.weightKg} kg`;
+                document.getElementById('inv-equipped-mult').textContent = `${active.powerMult}x Daño`;
+            }
+
+            // Actualizar iconos de barra de habilidades
+            ['Z', 'X', 'C'].forEach(slot => {
+                document.getElementById(`skill-icon-${slot}`).textContent = active.skills[slot].icon;
+                document.getElementById(`skill-name-${slot}`).textContent = active.skills[slot].name;
+            });
+        }
+
+        function renderIslandSelector() {
+            const container = document.getElementById('island-list');
+            if (!container) return;
+            container.innerHTML = '';
+
+            ISLANDS_DB.forEach(isl => {
+                const isCurrent = isl.id === state.currentIslandId;
+                const btn = document.createElement('button');
+                btn.className = `p-2.5 rounded-xl border text-left transition flex items-center justify-between ${
+                    isCurrent
+                        ? 'bg-amber-500/20 border-amber-400 text-white shadow'
+                        : 'bg-slate-950/80 border-slate-800 text-slate-300 hover:bg-slate-800'
+                }`;
+                btn.onclick = () => initIslandWorld(isl.id);
+                btn.innerHTML = `
+                    <div class="overflow-hidden pr-1">
+                        <div class="font-game font-bold text-xs truncate ${isCurrent ? 'text-amber-300' : 'text-slate-200'}">${isl.name}</div>
+                        <div class="text-[10px] text-slate-400">Nv. Rec: ${isl.recLevel}+ | Jefe: ${isl.boss.name}</div>
+                    </div>
+                    <span class="text-lg shrink-0">${isl.boss.emoji}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function renderMarketView() {
+            const grid = document.getElementById('market-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            FRUITS_DB.forEach(f => {
+                const m = state.marketPrices[f.id];
+                const diffBasePct = ((m.current - f.basePrice) / f.basePrice) * 100;
+                const isCheap = diffBasePct <= -8;
+                const isHigh = diffBasePct >= 10;
+                const owned = state.inventory[f.id].count;
+
+                const card = document.createElement('div');
+                card.className = `rounded-2xl border-2 p-4 transition cursor-pointer flex flex-col justify-between rarity-${f.rarity} ${
+                    selectedMarketFruitId === f.id ? 'ring-2 ring-white scale-[1.01]' : 'opacity-95 hover:opacity-100'
+                }`;
+                card.onclick = (e) => {
+                    if (e.target.tagName === 'BUTTON') return;
+                    selectedMarketFruitId = f.id;
+                    renderMarketView();
+                };
+
+                const badgeColor = diffBasePct >= 0 ? 'text-emerald-300 bg-emerald-950/80' : 'text-rose-300 bg-rose-950/80';
+                const statusTag = isCheap
+                    ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500 text-slate-950">🔥 OFERTA COMPRA</span>`
+                    : (isHigh ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-400 text-slate-950">📈 PICO VENTA</span>` : '');
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center space-x-2.5">
+                                <span class="text-3xl">${f.icon}</span>
+                                <div>
+                                    <h4 class="font-game font-bold text-sm text-white leading-tight">${f.name}</h4>
+                                    <span class="text-[10px] text-slate-300 font-semibold">${f.rarity} • ${f.weightKg} kg</span>
+                                </div>
+                            </div>
+                            ${statusTag}
+                        </div>
+
+                        <div class="mt-3 bg-slate-950/75 rounded-xl p-2.5 flex items-center justify-between border border-white/10">
+                            <div>
+                                <div class="text-[10px] text-slate-400">Cotización Actual</div>
+                                <div class="font-game font-bold text-lg text-white">฿ ${m.current.toLocaleString()}</div>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs font-mono font-bold px-2 py-0.5 rounded ${badgeColor}">
+                                    ${diffBasePct >= 0 ? '+' : ''}${diffBasePct.toFixed(1)}%
+                                </span>
+                                <div class="text-[10px] text-slate-400 mt-0.5">Base: ฿ ${f.basePrice.toLocaleString()}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between gap-2">
+                        <span class="text-xs font-mono text-slate-200">En Almacén: <strong>${owned}</strong></span>
+                        <div class="flex space-x-1.5">
+                            <button onclick="buyFruit('${f.id}', 1)" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition">Comprar</button>
+                            <button onclick="sellFruit('${f.id}', 1)" class="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-lg transition ${owned === 0 ? 'opacity-40' : ''}">Vender</button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            updateSelectedMarketChart();
+        }
+
+        function updateSelectedMarketChart() {
+            const f = FRUITS_DB.find(x => x.id === selectedMarketFruitId);
+            const m = state.marketPrices[f.id];
+            const inv = state.inventory[f.id];
+            const diffPct = ((m.current - f.basePrice) / f.basePrice) * 100;
+
+            document.getElementById('chart-fruit-icon').textContent = f.icon;
+            document.getElementById('chart-fruit-name').textContent = f.name;
+            document.getElementById('chart-fruit-rarity').textContent = `${f.rarity} (${f.type})`;
+            document.getElementById('chart-fruit-desc').textContent = `Masa física: ${f.weightKg} kg | Alcance máximo habilidad Z: ${f.skills.Z.rangeM} m | Multiplicador Daño: ${f.powerMult}x`;
+            document.getElementById('chart-fruit-price').textContent = `฿ ${m.current.toLocaleString()}`;
+
+            const chgEl = document.getElementById('chart-fruit-change');
+            chgEl.textContent = `${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(1)}% respecto al precio base (฿ ${f.basePrice.toLocaleString()})`;
+            chgEl.className = `text-xs font-mono ${diffPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            document.getElementById('chart-fruit-owned').textContent = `${inv.count} unidades`;
+            const avg = inv.count > 0 ? Math.round(inv.totalSpent / inv.count) : 0;
+            document.getElementById('chart-fruit-avg').textContent = `(Compra prom: ฿ ${avg.toLocaleString()})`;
+
+            drawPriceHistoryCanvas(f, m.history);
+        }
+
+        function drawPriceHistoryCanvas(fruit, history) {
+            const c = document.getElementById('marketChartCanvas');
+            if (!c) return;
+            c.width = c.parentElement.clientWidth - 16;
+            c.height = c.parentElement.clientHeight - 16;
+            const g = c.getContext('2d');
+
+            g.clearRect(0, 0, c.width, c.height);
+
+            const minVal = Math.min(...history, fruit.basePrice * 0.65);
+            const maxVal = Math.max(...history, fruit.basePrice * 1.35);
+            const range = Math.max(1, maxVal - minVal);
+
+            // Línea de precio base de referencia
+            const baseY = c.height - ((fruit.basePrice - minVal) / range) * (c.height - 24) - 12;
+            g.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            g.setLineDash([5, 5]);
+            g.beginPath();
+            g.moveTo(0, baseY);
+            g.lineTo(c.width, baseY);
+            g.stroke();
+            g.setLineDash([]);
+
+            g.fillStyle = '#94a3b8';
+            g.font = '10px monospace';
+            g.fillText(`Base: ฿${fruit.basePrice.toLocaleString()}`, 6, Math.max(12, baseY - 5));
+
+            // Curva de precios
+            g.strokeStyle = fruit.color || '#34d399';
+            g.lineWidth = 3;
+            g.beginPath();
+            history.forEach((val, idx) => {
+                const x = (idx / (history.length - 1)) * (c.width - 20) + 10;
+                const y = c.height - ((val - minVal) / range) * (c.height - 24) - 12;
+                if (idx === 0) g.moveTo(x, y);
+                else g.lineTo(x, y);
+            });
+            g.stroke();
+
+            // Puntos
+            history.forEach((val, idx) => {
+                const x = (idx / (history.length - 1)) * (c.width - 20) + 10;
+                const y = c.height - ((val - minVal) / range) * (c.height - 24) - 12;
+                g.fillStyle = idx === history.length - 1 ? '#ffffff' : fruit.color;
+                g.beginPath();
+                g.arc(x, y, idx === history.length - 1 ? 5 : 3, 0, Math.PI * 2);
+                g.fill();
+            });
+        }
+
+        function renderInventoryView() {
+            const grid = document.getElementById('inventory-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            let anyOwned = false;
+            FRUITS_DB.forEach(f => {
+                const inv = state.inventory[f.id];
+                if (inv.count <= 0) return;
+                anyOwned = true;
+
+                const currentPrice = state.marketPrices[f.id].current;
+                const avgPaid = Math.round(inv.totalSpent / inv.count);
+                const estProfit = (currentPrice - avgPaid) * inv.count;
+
+                const card = document.createElement('div');
+                card.className = `rounded-2xl border-2 p-4 flex flex-col justify-between rarity-${f.rarity}`;
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-4xl">${f.icon}</span>
+                                <div>
+                                    <h4 class="font-game font-bold text-base text-white">${f.name}</h4>
+                                    <span class="text-xs text-slate-300">${f.rarity} • Masa total: ${(f.weightKg * inv.count).toFixed(1)} kg</span>
+                                </div>
+                            </div>
+                            <span class="px-3 py-1 rounded-xl bg-slate-950/80 font-mono font-bold text-amber-400 text-sm border border-white/10">
+                                x${inv.count}
+                            </span>
+                        </div>
+
+                        <div class="mt-3 bg-slate-950/75 rounded-xl p-3 text-xs space-y-1 font-mono border border-white/10">
+                            <div class="flex justify-between"><span class="text-slate-400">Precio Actual Mercado:</span> <span class="text-white font-bold">฿ ${currentPrice.toLocaleString()}</span></div>
+                            <div class="flex justify-between"><span class="text-slate-400">Costo Promedio:</span> <span class="text-slate-300">฿ ${avgPaid.toLocaleString()}</span></div>
+                            <div class="flex justify-between"><span class="text-slate-400">Balance Potencial:</span> <span class="${estProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-bold">${estProfit >= 0 ? '+' : ''}฿ ${estProfit.toLocaleString()}</span></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 mt-4">
+                        <button onclick="equipFruitFromMarket('${f.id}')" class="py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-utensils"></i> Consumir (1)
+                        </button>
+                        <button onclick="sellFruit('${f.id}', 1)" class="py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-dollar-sign"></i> Vender (1)
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            if (!anyOwned) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center">
+                        <div class="text-4xl mb-2">📦</div>
+                        <h4 class="font-game text-lg font-bold text-slate-200">No tienes frutas almacenadas</h4>
+                        <p class="text-xs text-slate-400 mt-1">Visita la pestaña Mercado de Frutas para comprar o explora las 4 Islas para recolectarlas bajo los árboles.</p>
+                    </div>
+                `;
+            }
+        }
+
+        /**************************************************************
+         * 9. SISTEMA DE ESTADÍSTICAS
+         **************************************************************/
+        function upgradeStat(statKey, amount) {
+            if (state.statPoints <= 0) {
+                showToast('No tienes puntos de estadística disponibles. Sube de nivel en la mazmorra.', 'rose');
+                return;
+            }
+            const actualAdd = Math.min(amount, state.statPoints);
+            state.stats[statKey] += actualAdd;
+            state.statPoints -= actualAdd;
+
+            updateTopBarUI();
+            renderStatsView();
+        }
+
+        function resetStatsWithFragments() {
+            if (state.fragments < 100) {
+                showToast('Necesitas 100 Fragmentos (ƒ) para reiniciar tus estadísticas.', 'rose');
+                return;
+            }
+            const spent = (state.stats.melee - 1) + (state.stats.defense - 1) + (state.stats.fruit - 1);
+            if (spent === 0) return;
+
+            state.fragments -= 100;
+            state.stats.melee = 1;
+            state.stats.defense = 1;
+            state.stats.fruit = 1;
+            state.statPoints += spent;
+
+            showToast('🔄 Estadísticas reiniciadas. Todos tus puntos han sido devueltos.', 'indigo');
+            updateTopBarUI();
+            renderStatsView();
+        }
+
+        function renderStatsView() {
+            document.getElementById('stats-available-points').textContent = state.statPoints;
+            document.getElementById('stat-lvl-melee').textContent = `Nv. ${state.stats.melee}`;
+            document.getElementById('stat-lvl-defense').textContent = `Nv. ${state.stats.defense}`;
+            document.getElementById('stat-lvl-fruit').textContent = `Nv. ${state.stats.fruit}`;
+
+            const meleeDmg = Math.round(25 * (1 + (state.stats.melee - 1) * 0.18));
+            const maxE = 250 + (state.stats.melee - 1) * 45;
+            const maxHp = 500 + (state.stats.defense - 1) * 140;
+            const armor = Math.min(55, (state.stats.defense - 1) * 2);
+            const fruitBonus = Math.round(100 + (state.stats.fruit - 1) * 22);
+            const cdr = Math.min(45, (state.stats.fruit - 1) * 1);
+
+            document.getElementById('stat-val-melee-dmg').textContent = meleeDmg;
+            document.getElementById('stat-val-energy').textContent = maxE;
+            document.getElementById('stat-val-hp').textContent = maxHp;
+            document.getElementById('stat-val-armor').textContent = `${armor}%`;
+            document.getElementById('stat-val-fruit-dmg').textContent = `${fruitBonus}%`;
+            document.getElementById('stat-val-cdr').textContent = `${cdr}%`;
+        }
+
+        /**************************************************************
+         * 10. CAMBIO DE PESTAÑAS Y NOTIFICACIONES TOAST
+         **************************************************************/
+        function switchTab(tabName) {
+            const views = ['dungeon', 'market', 'inventory', 'stats'];
+            views.forEach(v => {
+                const section = document.getElementById(`view-${v}`);
+                const btn = document.getElementById(`tab-btn-${v}`);
+                if (v === tabName) {
+                    section.classList.remove('hidden');
+                    btn.className = 'tab-btn active-tab px-3 sm:px-5 py-2.5 text-xs sm:text-sm font-game font-semibold rounded-t-xl border-b-2 border-amber-400 text-amber-400 bg-slate-800/70 flex items-center space-x-2 transition-all relative';
+                } else {
+                    section.classList.add('hidden');
+                    btn.className = 'tab-btn px-3 sm:px-5 py-2.5 text-xs sm:text-sm font-game font-semibold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 flex items-center space-x-2 transition-all relative';
+                }
+            });
+
+            if (tabName === 'dungeon') {
+                resizeCanvas();
+            } else if (tabName === 'market') {
+                document.getElementById('market-alert-dot').classList.add('hidden');
+                renderMarketView();
+            } else if (tabName === 'inventory') {
+                renderInventoryView();
+            } else if (tabName === 'stats') {
+                renderStatsView();
+            }
+        }
+
+        function showToast(message, color = 'amber') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colorMap = {
+                amber: 'border-amber-500 bg-slate-900/95 text-amber-300',
+                emerald: 'border-emerald-500 bg-slate-900/95 text-emerald-300',
+                rose: 'border-rose-500 bg-slate-900/95 text-rose-300',
+                indigo: 'border-indigo-500 bg-slate-900/95 text-indigo-300',
+                sky: 'border-sky-500 bg-slate-900/95 text-sky-300'
+            };
+
+            toast.className = `px-4 py-3 rounded-xl border-l-4 shadow-2xl text-xs font-semibold backdrop-blur-md transition-all duration-300 ${colorMap[color] || colorMap.amber}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        // Inicialización al cargar la ventana
+        window.onload = function () {
+            resizeCanvas();
+            initIslandWorld(0);
+            updateTopBarUI();
+            updateEquippedUI();
+            renderMarketView();
+            renderInventoryView();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>

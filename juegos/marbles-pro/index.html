@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Marbles Pro · Diorama 3D</title>
+    <script type="module" crossorigin src="./assets/index-CFCrL7OX.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-HG3S5vIg.css">
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Top HUD: Stage info & quick actions -->
+    <header class="hud-top">
+      <div class="stage-badge">
+        <div class="stage-pill" id="stage-pill">FASE 1 / 3</div>
+        <div class="stage-texts">
+          <h1 id="stage-name">Prado del Santuario</h1>
+          <p id="stage-subtitle">Alcanza la Bola Roja con tus canicas</p>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-camera" class="icon-btn" title="Cambiar cámara (C)">
+          <span>🎥</span>
+          <span class="btn-label" id="camera-label">Dinámica</span>
+        </button>
+        <button id="btn-reset" class="icon-btn" title="Reiniciar fase (R)">
+          <span>↺</span>
+          <span class="btn-label">Reiniciar</span>
+        </button>
+        <button id="btn-mute" class="icon-btn" title="Silenciar / Activar sonido">
+          <span id="mute-icon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Floating toast notification -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Dramatic Bullseye ("¡DIANA!") Banner -->
+    <div id="bullseye-banner" class="bullseye-banner hidden" aria-live="assertive">
+      <div class="bullseye-burst">
+        <span class="bullseye-icon">🎯</span>
+        <span class="bullseye-text">¡DIANA!</span>
+        <span class="bullseye-sub">¡FASE COMPLETADA!</span>
+      </div>
+    </div>
+
+    <!-- Classic Vertical Power Bar + Launch Button (Right Side) -->
+    <aside class="power-panel" id="power-panel">
+      <div class="power-header">POTENCIA</div>
+      <div class="power-bar-track" id="power-bar-track">
+        <div class="power-bar-fill" id="power-bar-fill"></div>
+        <div class="power-bar-zones">
+          <span class="zone-high">MAX</span>
+          <span class="zone-mid">MED</span>
+          <span class="zone-low">MIN</span>
+        </div>
+        <div class="power-indicator" id="power-indicator"></div>
+      </div>
+      <div class="power-speed-tag" id="power-speed-tag">Vel: Lenta</div>
+      <button id="btn-launch" class="launch-btn">
+        <span class="launch-main">LANZAR</span>
+        <span class="launch-hint">ESPACIO</span>
+      </button>
+    </aside>
+
+    <!-- Bottom Inventory Bar: Selectable Marbles (Always 3) -->
+    <footer class="hud-bottom">
+      <div class="shots-bar" id="shots-bar">
+        <span class="shots-label">LANZAMIENTOS</span>
+        <div class="shots-pips" id="shots-pips"></div>
+        <span class="shots-count" id="shots-count">3 / 3</span>
+      </div>
+      <div class="controls-hint" id="controls-hint">
+        🖱️ Apunta con el ratón (o pantalla táctil) · <strong>ESPACIO</strong> o <strong>LANZAR</strong> · Teclas <strong>1-3</strong> (1 uso por canica en cada fase)
+      </div>
+      <div class="inventory-tray" id="inventory-tray"></div>
+    </footer>
+
+    <!-- Reward Swap Modal (After Stage 1 & 2): Pick 1 New + Replace 1 Owned -->
+    <div id="draft-overlay" class="overlay hidden">
+      <div class="modal modal-draft">
+        <div class="modal-badge">¡BOLA ROJA ALCANZADA!</div>
+        <h2 id="draft-title">Renueva tu inventario (máx. 3 canicas)</h2>
+        <p class="modal-desc">Elige una nueva canica Infrecuente y selecciona qué canica de tu inventario vas a sustituir.</p>
+
+        <div class="draft-step-label">1. Elige la nueva canica Infrecuente</div>
+        <div class="draft-cards" id="draft-cards"></div>
+
+        <div class="draft-step-label step-remove">2. Elige qué canica de tu inventario quitarás</div>
+        <div class="replace-cards" id="replace-cards"></div>
+
+        <div class="draft-footer">
+          <div class="swap-summary" id="draft-swap-summary">Selecciona una canica nueva y otra de tu inventario para intercambiar.</div>
+          <button id="btn-confirm-swap" class="primary-btn" disabled>Confirmar intercambio</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage Failed Modal -->
+    <div id="fail-overlay" class="overlay hidden">
+      <div class="modal modal-small">
+        <div class="modal-badge badge-warn">SIN LANZAMIENTOS</div>
+        <h2>No alcanzaste la Bola Roja</h2>
+        <p class="modal-desc">Has agotado los 3 lanzamientos de esta fase. Prueba otra trayectoria o repite tu mejor canica.</p>
+        <button id="btn-retry-stage" class="primary-btn">Reintentar Fase</button>
+      </div>
+    </div>
+
+    <!-- Final Victory Modal -->
+    <div id="victory-overlay" class="overlay hidden">
+      <div class="modal modal-small">
+        <div class="modal-badge badge-gold">¡VICTORIA TOTAL!</div>
+        <h2>¡Maestro de las Canicas!</h2>
+        <p class="modal-desc" id="victory-summary">Has superado las 3 fases de prueba del diorama.</p>
+        <div class="victory-actions">
+          <button id="btn-play-again" class="primary-btn">Jugar de Nuevo</button>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>

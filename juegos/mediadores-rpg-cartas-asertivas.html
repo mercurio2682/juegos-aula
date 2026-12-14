@@ -1,0 +1,1865 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pokopia Mediadores — RPG y Duelo de Cartas Asertivas</title>
+  <style>
+    :root {
+      --bg-night: #0f172a;
+      --panel-cream: #fffbeb;
+      --panel-border: #f59e0b;
+      --accent-teal: #0d9488;
+      --accent-rose: #e11d48;
+      --accent-blue: #2563eb;
+      --accent-purple: #7c3aed;
+      --font-ui: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1e293b;
+      font-family: var(--font-ui);
+      color: #0f172a;
+    }
+
+    #app-root {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 1400px;
+      margin: 0 auto;
+      overflow: hidden;
+      background: #7dd3fc;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.7);
+    }
+
+    /* ========================================================================
+       CANVAS 3D ISOMÉTRICO (DIORAMA VOXEL/CHIBI)
+       ======================================================================== */
+    #world-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* ========================================================================
+       HUD SUPERIOR MINIMALISTA
+       ======================================================================== */
+    #top-hud {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: rgba(255, 251, 235, 0.94);
+      border: 2.5px solid #d97706;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-weight: 900;
+      font-size: 0.86rem;
+      color: #1e293b;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-btn {
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+      border: 2.5px solid #92400e;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-weight: 900;
+      font-size: 0.85rem;
+      color: #451a03;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s ease;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* ========================================================================
+       CONTROLES DE EXPLORACIÓN (JOYSTICK TÁCTIL + BOTÓN INTERACTUAR)
+       ======================================================================== */
+    #explore-controls {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    #mission-banner {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.86);
+      border: 2px solid #fbbf24;
+      color: #fef3c7;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      text-align: center;
+      max-width: 90%;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+
+    #joystick-zone {
+      position: absolute;
+      left: 18px;
+      bottom: 24px;
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.28);
+      border: 2.5px solid rgba(255, 255, 255, 0.55);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #joystick-knob {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b);
+      border: 2.5px solid #78350f;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+      transform: translate(0px, 0px);
+    }
+
+    #btn-interact {
+      position: absolute;
+      right: 22px;
+      bottom: 34px;
+      padding: 15px 22px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+      border: 3px solid #ffe4e6;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 1rem;
+      box-shadow: 0 8px 22px rgba(225, 29, 72, 0.55);
+      pointer-events: auto;
+      cursor: pointer;
+      display: none;
+      animation: bounceBtn 0.9s infinite ease-in-out;
+    }
+
+    #btn-interact.visible {
+      display: block;
+    }
+
+    @keyframes bounceBtn {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-5px) scale(1.04); }
+    }
+
+    /* ========================================================================
+       PANTALLA DE TÍTULO DIORAMA
+       ======================================================================== */
+    #title-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.42) 0%, rgba(15, 23, 42, 0.84) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+
+    #title-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .title-card {
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+      border: 4px solid #d97706;
+      border-radius: 24px;
+      padding: 24px;
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .title-kicker {
+      display: inline-block;
+      background: #0d9488;
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 900;
+      padding: 4px 14px;
+      border-radius: 999px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .title-main {
+      margin: 0;
+      font-size: clamp(1.75rem, 4.5vw, 2.5rem);
+      font-weight: 900;
+      color: #1e293b;
+      line-height: 1.08;
+    }
+
+    .title-sub {
+      margin: 6px 0 14px 0;
+      font-size: 0.96rem;
+      color: #475569;
+      line-height: 1.45;
+    }
+
+    .rps-legend {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      background: #ffffff;
+      border: 2px solid #fde68a;
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 16px;
+      font-size: 0.8rem;
+      text-align: left;
+    }
+
+    .rps-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      color: #334155;
+    }
+
+    .btn-start-game {
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 14px;
+      border: 3px solid #78350f;
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      color: #451a03;
+      font-size: 1.12rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #92400e, 0 12px 24px rgba(0, 0, 0, 0.3);
+      transition: transform 0.1s ease;
+    }
+
+    .btn-start-game:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #92400e;
+    }
+
+    /* ========================================================================
+       MODO DUELO DE CARTAS ASERTIVAS (ESTILO POKÉMON TCG)
+       ======================================================================== */
+    #battle-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: linear-gradient(180deg, #0c4a6e 0%, #0f172a 58%, #1e293b 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 54px 12px 12px 12px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    #battle-screen.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    /* Arena superior del conflicto */
+    .conflict-arena {
+      background: linear-gradient(180deg, rgba(255, 251, 235, 0.97) 0%, rgba(254, 243, 199, 0.97) 100%);
+      border: 3px solid #f59e0b;
+      border-radius: 18px;
+      padding: 12px 14px;
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .arena-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .rival-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rival-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      border: 2.5px solid #d97706;
+      background: #e0f2fe;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .rival-meta h3 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #0f172a;
+    }
+
+    .attitude-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 3px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .conflict-meter-wrap {
+      flex: 1;
+      min-width: 210px;
+      max-width: 340px;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 6px 10px;
+    }
+
+    .cm-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+
+    .cm-track {
+      width: 100%;
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .cm-fill {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, #f59e0b, #e11d48);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .rival-speech-box {
+      background: #ffffff;
+      border-left: 5px solid #e11d48;
+      border-radius: 0 12px 12px 0;
+      padding: 9px 12px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #1e293b;
+      line-height: 1.38;
+    }
+
+    /* Log/Feedback de jugada en mitad de pantalla */
+    #turn-feedback-bar {
+      max-width: 980px;
+      width: 100%;
+      margin: 6px auto;
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid #38bdf8;
+      color: #f8fafc;
+      font-size: 0.9rem;
+      line-height: 1.38;
+      text-align: center;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #turn-feedback-bar.effective {
+      border-color: #34d399;
+      background: rgba(6, 78, 59, 0.94);
+    }
+
+    #turn-feedback-bar.backfire {
+      border-color: #fb7185;
+      background: rgba(136, 19, 55, 0.94);
+    }
+
+    /* Mano de Cartas TCG abajo */
+    .hand-dock {
+      max-width: 1060px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hand-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #fef08a;
+      font-size: 0.82rem;
+      font-weight: 900;
+      padding: 0 4px;
+    }
+
+    .cards-scroller {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 6px 4px 8px 4px;
+      justify-content: center;
+    }
+
+    @media (max-width: 780px) {
+      .cards-scroller {
+        justify-content: flex-start;
+      }
+    }
+
+    /* CARTA COLECCIONABLE ESTILO POKÉMON TCG */
+    .tcg-card {
+      flex: 0 0 185px;
+      border-radius: 13px;
+      padding: 6px;
+      background: linear-gradient(145deg, #fde047 0%, #eab308 55%, #ca8a04 100%);
+      border: 2px solid #78350f;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tcg-card:hover, .tcg-card:active {
+      transform: translateY(-10px) scale(1.03);
+      box-shadow: 0 14px 28px rgba(250, 204, 21, 0.45);
+    }
+
+    .tcg-inner {
+      flex: 1;
+      border-radius: 8px;
+      padding: 6px 7px;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+    }
+
+    .tcg-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: #0f172a;
+      margin-bottom: 3px;
+    }
+
+    .tcg-ps {
+      color: #991b1b;
+      font-size: 0.74rem;
+    }
+
+    .tcg-art {
+      height: 54px;
+      border-radius: 5px;
+      border: 2px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      margin-bottom: 4px;
+    }
+
+    .tcg-type-pill {
+      font-size: 0.64rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      text-align: center;
+      padding: 2px 4px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.75);
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .tcg-quote {
+      font-size: 0.74rem;
+      line-height: 1.25;
+      font-style: italic;
+      color: #0f172a;
+      font-weight: 700;
+      flex: 1;
+    }
+
+    .tcg-foot {
+      margin-top: 4px;
+      padding-top: 3px;
+      border-top: 1px solid rgba(0, 0, 0, 0.2);
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      font-weight: 900;
+      color: #0f172a;
+    }
+
+    /* Tipos elementales de cartas */
+    .el-firmeza .tcg-inner { background: linear-gradient(180deg, #dbeafe, #93c5fd); }
+    .el-firmeza .tcg-art { background: radial-gradient(circle, #ffffff, #2563eb); }
+
+    .el-calma .tcg-inner { background: linear-gradient(180deg, #f3e8ff, #d8b4fe); }
+    .el-calma .tcg-art { background: radial-gradient(circle, #ffffff, #7c3aed); }
+
+    .el-dialogo .tcg-inner { background: linear-gradient(180deg, #dcfce7, #86efac); }
+    .el-dialogo .tcg-art { background: radial-gradient(circle, #ffffff, #059669); }
+
+    .el-autocontrol .tcg-inner { background: linear-gradient(180deg, #ffedd5, #fdba74); }
+    .el-autocontrol .tcg-art { background: radial-gradient(circle, #ffffff, #ea580c); }
+
+    /* ========================================================================
+       MODALES: SOBRE DE RECOMPENSA (DRAFT 3 CARTAS), MAZO Y VICTORIA
+       ======================================================================== */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 70;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .modal-box {
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+      border: 4px solid #f59e0b;
+      border-radius: 22px;
+      padding: 20px;
+      max-width: 780px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .draft-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 14px 0;
+    }
+
+    .btn-action-modal {
+      padding: 11px 22px;
+      border-radius: 12px;
+      border: 2.5px solid #78350f;
+      background: linear-gradient(180deg, #fde047, #f59e0b);
+      color: #451a03;
+      font-weight: 900;
+      font-size: 0.96rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div id="app-root">
+  <!-- 1. CANVAS 3D ISOMÉTRICO DEL COLEGIO Y PATIO -->
+  <canvas id="world-canvas"></canvas>
+
+  <!-- 2. HUD SUPERIOR -->
+  <header id="top-hud">
+    <div class="hud-group">
+      <div class="hud-pill">🏅 <span id="hud-resolved">Conflictos: 0 / 4</span></div>
+      <div class="hud-pill" id="hud-zone">🏫 Patio del Colegio</div>
+    </div>
+    <div class="hud-group">
+      <button type="button" class="hud-btn" id="btn-view-deck">🃏 Mi Mazo (<span id="hud-deck-count">4</span>)</button>
+      <button type="button" class="hud-btn" id="btn-sound">🔊</button>
+    </div>
+  </header>
+
+  <!-- 3. CONTROLES DE EXPLORACIÓN TÁCTIL Y BOTÓN INTERACTUAR -->
+  <div id="explore-controls">
+    <div id="mission-banner">Explora el colegio (WASD / Flechas / Toca el suelo) y acércate a los globos [!]</div>
+    <div id="joystick-zone" aria-label="Joystick táctil">
+      <div id="joystick-knob"></div>
+    </div>
+    <button type="button" id="btn-interact">💬 ¡Mediar Conflicto!</button>
+  </div>
+
+  <!-- 4. PANTALLA DE TÍTULO DIORAMA -->
+  <section id="title-overlay">
+    <div class="title-card">
+      <span class="title-kicker">🌸 Equipo de Mediación Escolar · 6.º Primaria</span>
+      <h1 class="title-main">POKOPIA MEDIADORES</h1>
+      <p class="title-sub">
+        ¡Enhorabuena! Has recibido tu brazalete de mediación. Recorre el colegio y el patio de recreo para resolver <strong>4 conflictos reales</strong> jugando tus cartas de estrategias asertivas.
+      </p>
+
+      <div class="rps-legend">
+        <div class="rps-item">⚙️ <span><strong>Firmeza</strong> vence a Presión</span></div>
+        <div class="rps-item">🔮 <span><strong>Calma</strong> vence a Provocación</span></div>
+        <div class="rps-item">💬 <span><strong>Diálogo</strong> vence a Reproches</span></div>
+        <div class="rps-item">🔥 <span><strong>Autocontrol</strong> frena Zona Roja</span></div>
+      </div>
+
+      <button type="button" class="btn-start-game" id="btn-start-adventure">
+        ▶ ¡Comenzar Guardia de Mediación!
+      </button>
+    </div>
+  </section>
+
+  <!-- 5. MODO DUELO DE CARTAS ASERTIVAS -->
+  <section id="battle-screen" aria-modal="true">
+    <div class="conflict-arena">
+      <div class="arena-top-row">
+        <div class="rival-badge">
+          <div class="rival-avatar" id="battle-avatar"></div>
+          <div class="rival-meta">
+            <h3 id="battle-title">Conflicto 1 · Exclusión en el Fútbol</h3>
+            <span class="attitude-chip" id="battle-attitude">😈 Actitud: Provocación / Burla</span>
+          </div>
+        </div>
+
+        <div class="conflict-meter-wrap">
+          <div class="cm-labels">
+            <span>🔥 Tensión del Conflicto</span>
+            <span id="battle-hp-text">40 / 100 pts</span>
+          </div>
+          <div class="cm-track">
+            <div class="cm-fill" id="battle-hp-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rival-speech-box" id="battle-speech">
+        «¡Vete al banco, eres un paquete y por tu culpa vamos perdiendo!»
+      </div>
+    </div>
+
+    <div id="turn-feedback-bar">
+      Elige una carta de tu mano según la actitud del conflicto para reducir la tensión a 0.
+    </div>
+
+    <div class="hand-dock">
+      <div class="hand-header">
+        <span>🃏 Tu Mano de Estrategias Asertivas (Toca una carta para jugarla)</span>
+        <span id="battle-hint-tag">Pista: Ante Provocación usa CALMA 🔮</span>
+      </div>
+      <div class="cards-scroller" id="battle-hand-cards"></div>
+    </div>
+  </section>
+
+  <!-- 6. MODAL SOBRE DE RECOMPENSA (DRAFT DE 3 CARTAS) -->
+  <section id="reward-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="font-size:2.4rem;">✨🃏✨</div>
+      <h2 style="margin:4px 0; color:#0f172a;">¡Conflicto Resuelto! Elige 1 Carta Nueva</h2>
+      <p style="margin:0 0 8px 0; color:#475569; font-size:0.94rem;">
+        Has ampliado tu experiencia como mediador/a. Selecciona una estrategia asertiva para añadirla permanentemente a tu mazo:
+      </p>
+      <div class="draft-row" id="reward-cards-row"></div>
+    </div>
+  </section>
+
+  <!-- 7. MODAL DE VER MAZO ACTUAL -->
+  <section id="deck-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <h2 style="margin:0 0 6px 0; color:#0f172a;">🃏 Tu Mazo de Mediador/a</h2>
+      <p style="margin:0 0 10px 0; color:#475569; font-size:0.9rem;">
+        Estas son las cartas asertivas disponibles en tus duelos de mediación:
+      </p>
+      <div class="draft-row" id="deck-cards-row"></div>
+      <button type="button" class="btn-action-modal" id="btn-close-deck">Volver al Patio</button>
+    </div>
+  </section>
+
+  <!-- 8. MODAL DE VICTORIA FINAL -->
+  <section id="victory-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="font-size:3rem;">🏆🌸🎓</div>
+      <h2 style="margin:6px 0; color:#0d9488; font-size:1.6rem;">¡Misión Cumplida, Equipo Mediador!</h2>
+      <p style="margin:0 0 14px 0; color:#334155; font-size:1rem; line-height:1.5;">
+        Has resuelto los <strong>4 conflictos del colegio</strong> combinando Calma, Firmeza, Diálogo y Autocontrol. ¡El patio vuelve a ser un Espacio de Paz!
+      </p>
+      <button type="button" class="btn-action-modal" id="btn-replay-game">🔄 Jugar otra vez</button>
+    </div>
+  </section>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. MOTOR DE SONIDO SINTETIZADO (WEB AUDIO API)
+ * ============================================================================
+ */
+const AudioFX = (() => {
+  let ctx = null;
+  let muted = false;
+
+  function boot() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx = new AC();
+    }
+    if (ctx && ctx.state === "suspended") ctx.resume();
+  }
+
+  function beep(freq, type, dur, vol = 0.05, delay = 0) {
+    if (muted) return;
+    boot();
+    if (!ctx) return;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+    g.gain.setValueAtTime(vol, ctx.currentTime + delay);
+    g.gain.exponentialRampToValueAtTime(0.0004, ctx.currentTime + delay + dur);
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start(ctx.currentTime + delay);
+    o.stop(ctx.currentTime + delay + dur);
+  }
+
+  return {
+    toggle() {
+      muted = !muted;
+      return muted;
+    },
+    step() { beep(290 + Math.random() * 40, "sine", 0.035, 0.015); },
+    alert() {
+      beep(587.33, "triangle", 0.1, 0.06, 0);
+      beep(880, "triangle", 0.16, 0.07, 0.09);
+    },
+    superEffective() {
+      beep(523.25, "triangle", 0.1, 0.06, 0);
+      beep(659.25, "triangle", 0.1, 0.06, 0.07);
+      beep(987.77, "triangle", 0.2, 0.07, 0.14);
+    },
+    neutral() { beep(440, "sine", 0.12, 0.05); },
+    backfire() {
+      beep(220, "sawtooth", 0.15, 0.05, 0);
+      beep(175, "sawtooth", 0.22, 0.05, 0.11);
+    },
+    win() {
+      beep(523.25, "triangle", 0.11, 0.06, 0);
+      beep(659.25, "triangle", 0.11, 0.06, 0.09);
+      beep(783.99, "triangle", 0.11, 0.06, 0.18);
+      beep(1046.5, "triangle", 0.28, 0.08, 0.27);
+    }
+  };
+})();
+
+/**
+ * ============================================================================
+ * 2. BASE DE DATOS DE CARTAS ASERTIVAS (ESTILO TCG) Y CONFLICTOS
+ * ============================================================================
+ */
+const ALL_CARDS = {
+  disco_rayado: {
+    id: "disco_rayado",
+    name: "Disco Rayado",
+    element: "firmeza",
+    elementLabel: "⚙️ Firmeza",
+    ps: 100,
+    icon: "💿",
+    quote: "«Entiendo lo que dices, pero ya te he dicho que no quiero participar.»",
+    desc: "Repite tu límite con calma y sin dar excusas largas."
+  },
+  mensaje_yo: {
+    id: "mensaje_yo",
+    name: "Mensaje «Yo»",
+    element: "dialogo",
+    elementLabel: "💬 Diálogo",
+    ps: 120,
+    icon: "💬",
+    quote: "«Me siento excluido cuando me llamáis paquete y necesito jugar con respeto.»",
+    desc: "Expresa cómo te sientes + hecho concreto + qué necesitas."
+  },
+  banco_niebla: {
+    id: "banco_niebla",
+    name: "Banco de Niebla",
+    element: "calma",
+    elementLabel: "🔮 Calma",
+    ps: 110,
+    icon: "🌫️",
+    quote: "«Puede que hoy no sea mi mejor partido, pero voy a seguir disfrutando igual.»",
+    desc: "Desactiva burlas aceptando una parte sin enfadarte."
+  },
+  tiempo_fuera: {
+    id: "tiempo_fuera",
+    name: "Botón de Pausa",
+    element: "autocontrol",
+    elementLabel: "🔥 Autocontrol",
+    ps: 130,
+    icon: "⏸️",
+    quote: "«Estamos en Zona Roja; respiramos 10 segundos y lo hablamos tranquilos.»",
+    desc: "Frena la ira impulsiva antes de que escale."
+  },
+  sandwich: {
+    id: "sandwich",
+    name: "Técnica Sándwich",
+    element: "dialogo",
+    elementLabel: "💬 Diálogo",
+    ps: 115,
+    icon: "🥪",
+    quote: "«Me gusta trabajar contigo, pero cambiar las reglas sin avisar me frustra; pactémoslas.»",
+    desc: "Envuelve una crítica entre dos mensajes positivos."
+  },
+  no_empatico: {
+    id: "no_empatico",
+    name: "El «No» Empático",
+    element: "firmeza",
+    elementLabel: "⚙️ Firmeza",
+    ps: 135,
+    icon: "🛡️",
+    quote: "«Entiendo tu prisa, pero no voy a reenviar esa burla por WhatsApp.»",
+    desc: "Ejerce el derecho a decir «No» sin culpa."
+  },
+  acuerdo_asertivo: {
+    id: "acuerdo_asertivo",
+    name: "Acuerdo Asertivo",
+    element: "calma",
+    elementLabel: "🔮 Calma",
+    ps: 120,
+    icon: "🏅",
+    quote: "«Es verdad que fallé ese pase, pero un fallo no me convierte en un paquete.»",
+    desc: "Separa un error puntual de tu valía como persona."
+  },
+  pregunta_clave: {
+    id: "pregunta_clave",
+    name: "Pregunta Clave",
+    element: "calma",
+    elementLabel: "🔮 Calma",
+    ps: 105,
+    icon: "❓",
+    quote: "«¿Qué parte exacta del trabajo crees que deberíamos mejorar juntos?»",
+    desc: "Pide concreción ante quejas vagas o agresivas."
+  }
+};
+
+const STARTER_DECK = ["disco_rayado", "mensaje_yo", "banco_niebla", "tiempo_fuera"];
+const REWARD_POOL = ["sandwich", "no_empatico", "acuerdo_asertivo", "pregunta_clave"];
+
+/**
+ * Reglas Piedra-Papel-Tijera de las 4 Actitudes de Conflicto:
+ * - provocacion -> vulnerable a CALMA (-30), contraproducente FIRMEZA dura (+15)
+ * - presion     -> vulnerable a FIRMEZA (-30), contraproducente CALMA/ceder (+15)
+ * - reproche    -> vulnerable a DIÁLOGO (-30), contraproducente FIRMEZA fría (+15)
+ * - zona_roja   -> vulnerable a AUTOCONTROL (-35), contraproducente DIÁLOGO largo (+15)
+ */
+const ATTITUDE_META = {
+  provocacion: {
+    label: "😈 Provocación y Etiquetas",
+    color: "#7c3aed",
+    strong: "calma",
+    weak: "firmeza",
+    hint: "Ante Provocación usa CALMA 🔮 (Banco de Niebla / Acuerdo)"
+  },
+  presion: {
+    label: "📢 Presión de Grupo",
+    color: "#2563eb",
+    strong: "firmeza",
+    weak: "calma",
+    hint: "Ante Presión usa FIRMEZA ⚙️ (Disco Rayado / No Empático)"
+  },
+  reproche: {
+    label: "💢 Reproche y Malentendido",
+    color: "#059669",
+    strong: "dialogo",
+    weak: "firmeza",
+    hint: "Ante Reproche usa DIÁLOGO 💬 (Mensaje «Yo» / Sándwich)"
+  },
+  zona_roja: {
+    label: "🌋 ¡ZONA ROJA! Enfado Extremo",
+    color: "#e11d48",
+    strong: "autocontrol",
+    weak: "dialogo",
+    hint: "¡Urgente! Usa AUTOCONTROL 🔥 (Botón de Pausa) para bajar la ira"
+  }
+};
+
+const CONFLICTS = [
+  {
+    id: 1,
+    title: "Conflicto 1 · Pista de Fútbol (Fácil)",
+    zone: "⚽ Pista Deportiva",
+    gx: 10,
+    gy: 9,
+    hairColor: "#1f2937",
+    shirtColor: "#ef4444",
+    maxConflict: 40,
+    initialConflict: 40,
+    phases: [
+      {
+        attitude: "provocacion",
+        speech: "Hugo: «¡Vete al banco, Leo! Eres un paquete y por tu culpa vamos perdiendo el partido del recreo.»"
+      },
+      {
+        attitude: "reproche",
+        speech: "Hugo: «Es que siempre nos quitas el balón y nunca la pasas cuando estamos desmarcados...»"
+      }
+    ]
+  },
+  {
+    id: 2,
+    title: "Conflicto 2 · Pasillo del Colegio (Medio)",
+    zone: "🏫 Pasillo Principal",
+    gx: 5,
+    gy: 5,
+    hairColor: "#4c1d95",
+    shirtColor: "#8b5cf6",
+    maxConflict: 60,
+    initialConflict: 60,
+    phases: [
+      {
+        attitude: "presion",
+        speech: "Paula: «¡Venga, no seas sosa! Reenvía ya ese meme burlándonos de Dani al grupo de WhatsApp o te sacamos.»"
+      },
+      {
+        attitude: "provocacion",
+        speech: "Paula: «Bah, seguro que te da miedo quedar mal con los profes, qué aburrida eres.»"
+      }
+    ]
+  },
+  {
+    id: 3,
+    title: "Conflicto 3 · Porche de Aulas (Medio-Alto)",
+    zone: "📚 Porche de 6.º",
+    gx: 11,
+    gy: 4,
+    hairColor: "#92400e",
+    shirtColor: "#f59e0b",
+    maxConflict: 75,
+    initialConflict: 75,
+    phases: [
+      {
+        attitude: "reproche",
+        speech: "Martina: «¡Tú siempre lo estropeas todo! Has cambiado el título de la cartulina sin consultarme.»"
+      },
+      {
+        attitude: "presion",
+        speech: "Martina: «O lo borras ahora mismo o le digo a la maestra que lo has hecho todo mal.»"
+      }
+    ]
+  },
+  {
+    id: 4,
+    title: "Conflicto 4 · Banco del Diálogo (Jefe Final)",
+    zone: "🌳 Banco del Diálogo",
+    gx: 4,
+    gy: 11,
+    hairColor: "#0f172a",
+    shirtColor: "#dc2626",
+    maxConflict: 90,
+    initialConflict: 90,
+    phases: [
+      {
+        attitude: "zona_roja",
+        speech: "Darío y Rubén (gritando): «¡Me has empujado a propósito en la fila, ahora verás!» (¡Están en Zona Roja!)"
+      },
+      {
+        attitude: "reproche",
+        speech: "Darío (ya más calmado): «Es que me dio mucha rabia caerme delante de todos y pensé que te reías.»"
+      }
+    ]
+  }
+];
+
+/**
+ * ============================================================================
+ * 3. ESTADO GLOBAL DEL JUEGO
+ * ============================================================================
+ */
+const game = {
+  mode: "title", // 'title' | 'explore' | 'battle'
+  deck: [...STARTER_DECK],
+  resolvedIds: new Set(),
+  player: {
+    gx: 7.5,
+    gy: 7.5,
+    dir: "down",
+    walkPhase: 0,
+    targetGx: null,
+    targetGy: null
+  },
+  keys: {},
+  joy: { active: false, dx: 0, dy: 0 },
+  nearbyConflict: null,
+  activeBattle: null
+};
+
+/**
+ * ============================================================================
+ * 4. MOTOR ISOMÉTRICO 3D DIORAMA (ESTILO VOXEL / CHIBI POKOPIA)
+ * ============================================================================
+ */
+const canvas = document.getElementById("world-canvas");
+const ctx = canvas.getContext("2d");
+
+const TILE_W = 68;
+const TILE_H = 34;
+const GRID_SIZE = 14;
+
+// Mapa de terreno 14x14:
+// 0 = Césped cálido, 1 = Camino adoquinado, 2 = Pista deportiva azul, 3 = Edificio aula/colegio
+const MAP_TILES = [
+  [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0],
+  [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0],
+  [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0],
+  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0],
+  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0],
+  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0],
+  [0, 0, 0, 1, 1, 0, 0, 0, 2, 2, 2, 2, 2, 0],
+  [0, 0, 0, 1, 1, 0, 0, 0, 2, 2, 2, 2, 2, 0],
+  [0, 0, 0, 1, 1, 0, 0, 0, 2, 2, 2, 2, 2, 0],
+  [0, 0, 0, 1, 1, 0, 0, 0, 2, 2, 2, 2, 2, 0],
+  [0, 0, 0, 1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 0],
+  [0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+];
+
+const TREES = [
+  { gx: 1, gy: 7 },
+  { gx: 1, gy: 11 },
+  { gx: 12, gy: 2 },
+  { gx: 12, gy: 12 },
+  { gx: 6, gy: 8 }
+];
+
+function isoToScreen(gx, gy, originX, originY) {
+  return {
+    x: originX + (gx - gy) * (TILE_W / 2),
+    y: originY + (gx + gy) * (TILE_H / 2)
+  };
+}
+
+function screenToIso(sx, sy, originX, originY) {
+  const dx = sx - originX;
+  const dy = sy - originY;
+  const gx = (dx / (TILE_W / 2) + dy / (TILE_H / 2)) / 2;
+  const gy = (dy / (TILE_H / 2) - dx / (TILE_W / 2)) / 2;
+  return { gx, gy };
+}
+
+function isWalkable(gx, gy) {
+  if (gx < 0.6 || gy < 3.3 || gx > GRID_SIZE - 0.7 || gy > GRID_SIZE - 0.7) return false;
+  const tx = Math.floor(gx);
+  const ty = Math.floor(gy);
+  if (MAP_TILES[ty] && MAP_TILES[ty][tx] === 3) return false;
+  for (const tr of TREES) {
+    if (Math.hypot(gx - (tr.gx + 0.5), gy - (tr.gy + 0.5)) < 0.65) return false;
+  }
+  return true;
+}
+
+/**
+ * Dibuja un bloque voxel 3D isométrico con cara superior, izquierda y derecha
+ */
+function drawIsoVoxel(cx, cy, w, h, depth, topCol, leftCol, rightCol) {
+  // Cara superior
+  ctx.fillStyle = topCol;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - depth);
+  ctx.lineTo(cx + w / 2, cy + h / 2 - depth);
+  ctx.lineTo(cx, cy + h - depth);
+  ctx.lineTo(cx - w / 2, cy + h / 2 - depth);
+  ctx.closePath();
+  ctx.fill();
+
+  // Cara izquierda
+  ctx.fillStyle = leftCol;
+  ctx.beginPath();
+  ctx.moveTo(cx - w / 2, cy + h / 2 - depth);
+  ctx.lineTo(cx, cy + h - depth);
+  ctx.lineTo(cx, cy + h);
+  ctx.lineTo(cx - w / 2, cy + h / 2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Cara derecha
+  ctx.fillStyle = rightCol;
+  ctx.beginPath();
+  ctx.moveTo(cx + w / 2, cy + h / 2 - depth);
+  ctx.lineTo(cx, cy + h - depth);
+  ctx.lineTo(cx, cy + h);
+  ctx.lineTo(cx + w / 2, cy + h / 2);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawChibiCharacter(sx, sy, opts) {
+  const bob = Math.abs(Math.sin(opts.walkPhase || 0)) * 5;
+  ctx.save();
+  ctx.translate(sx, sy);
+
+  // Sombra en el suelo
+  ctx.fillStyle = "rgba(15, 23, 42, 0.28)";
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 15, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.translate(0, -bob);
+
+  // Piernas chibi
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(-7, -11, 5, 11);
+  ctx.fillRect(2, -11, 5, 11);
+
+  // Cuerpo / Uniforme
+  ctx.fillStyle = opts.shirtColor || "#0284c7";
+  ctx.beginPath();
+  ctx.roundRect(-11, -28, 22, 18, 6);
+  ctx.fill();
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Brazalete naranja de MEDIADOR
+  if (opts.isMediator) {
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(9, -25, 6, 7);
+    ctx.strokeRect(9, -25, 6, 7);
+  }
+
+  // Cabeza chibi grande estilo Pokopia
+  ctx.fillStyle = "#fde68a";
+  ctx.fillStyle = "#ffe4c4";
+  ctx.beginPath();
+  ctx.arc(0, -40, 14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cabello
+  ctx.fillStyle = opts.hairColor || "#3b1d14";
+  ctx.beginPath();
+  ctx.arc(0, -42, 14.5, Math.PI * 0.92, Math.PI * 2.08);
+  ctx.lineTo(14, -36);
+  ctx.lineTo(7, -41);
+  ctx.lineTo(0, -37);
+  ctx.lineTo(-7, -41);
+  ctx.lineTo(-14, -36);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Ojos grandes expresivos
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath();
+  ctx.arc(-5, -38, 2.2, 0, Math.PI * 2);
+  ctx.arc(5, -38, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(-5.6, -38.8, 0.9, 0, Math.PI * 2);
+  ctx.arc(4.4, -38.8, 0.9, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Globo de conflicto [!] o corazón de paz [♥]
+  if (opts.alertType === "conflict") {
+    const floatY = Math.sin(performance.now() / 220) * 4;
+    ctx.translate(0, -64 + floatY);
+    ctx.fillStyle = "#e11d48";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-14, -14, 28, 22, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 14px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("!", 0, 2);
+  } else if (opts.alertType === "resolved") {
+    ctx.translate(0, -62);
+    ctx.fillStyle = "#10b981";
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -3, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 12px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("✓", 0, 1);
+  }
+
+  ctx.restore();
+}
+
+function drawIsoTree(sx, sy) {
+  // Tronco voxel
+  drawIsoVoxel(sx, sy, 16, 8, 20, "#92400e", "#78350f", "#451a03");
+  // Copa redondeada estilo diorama cálido
+  ctx.fillStyle = "#15803d";
+  ctx.beginPath();
+  ctx.arc(sx, sy - 32, 22, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#22c55e";
+  ctx.beginPath();
+  ctx.arc(sx - 4, sy - 36, 17, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#86efac";
+  ctx.beginPath();
+  ctx.arc(sx - 8, sy - 41, 8, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawDialogBench(sx, sy) {
+  drawIsoVoxel(sx, sy, 46, 22, 10, "#f59e0b", "#d97706", "#b45309");
+  // Cartel Banco del Diálogo
+  ctx.fillStyle = "#fffbeb";
+  ctx.strokeStyle = "#0d9488";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(sx - 34, sy - 34, 68, 18, 6);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#0f766e";
+  ctx.font = "900 9px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("BANCO DIÁLOGO", sx, sy - 22);
+}
+
+function renderWorld() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = canvas.width / dpr;
+  const h = canvas.height / dpr;
+
+  ctx.save();
+  ctx.scale(dpr, dpr);
+
+  // Cielo cálido estilo Pokopia
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, "#38bdf8");
+  bg.addColorStop(0.55, "#bae6fd");
+  bg.addColorStop(1, "#fef3c7");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Centrar cámara suavemente alrededor del jugador
+  const playerIsoOffsetX = (game.player.gx - game.player.gy) * (TILE_W / 2);
+  const playerIsoOffsetY = (game.player.gx + game.player.gy) * (TILE_H / 2);
+  const originX = w / 2 - playerIsoOffsetX;
+  const originY = h / 2 - playerIsoOffsetY + 30;
+
+  // 1. Dibujar losetas base del diorama
+  for (let gy = 0; gy < GRID_SIZE; gy++) {
+    for (let gx = 0; gx < GRID_SIZE; gx++) {
+      const p = isoToScreen(gx + 0.5, gy + 0.5, originX, originY);
+      const t = MAP_TILES[gy][gx];
+
+      if (t === 0) {
+        const alt = (gx + gy) % 2 === 0;
+        drawIsoVoxel(
+          p.x,
+          p.y,
+          TILE_W,
+          TILE_H,
+          12,
+          alt ? "#4ade80" : "#22c55e",
+          "#16a34a",
+          "#15803d"
+        );
+      } else if (t === 1) {
+        drawIsoVoxel(p.x, p.y, TILE_W, TILE_H, 12, "#fef3c7", "#fde68a", "#fcd34d");
+      } else if (t === 2) {
+        drawIsoVoxel(p.x, p.y, TILE_W, TILE_H, 12, "#38bdf8", "#0284c7", "#0369a1");
+        // Líneas blancas de pista deportiva
+        ctx.strokeStyle = "rgba(255,255,255,0.7)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(p.x - 4, p.y - 10, 8, 4);
+      } else if (t === 3) {
+        // Edificio del colegio con tejado terracota cálido
+        drawIsoVoxel(p.x, p.y, TILE_W, TILE_H, 54, "#fb7185", "#f8fafc", "#cbd5e1");
+        if (gy === 2 && (gx === 4 || gx === 8)) {
+          // Puerta de clase
+          ctx.fillStyle = "#92400e";
+          ctx.fillRect(p.x - 7, p.y - 24, 14, 22);
+        }
+      }
+    }
+  }
+
+  // Indicador de destino táctil si se tocó el suelo
+  if (game.player.targetGx !== null) {
+    const tp = isoToScreen(game.player.targetGx, game.player.targetGy, originX, originY);
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(tp.x, tp.y - 10, 14, 7, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // 2. Ordenar por profundidad (painter's algorithm) árboles, banco, conflictos y jugador
+  const entities = [];
+
+  TREES.forEach((tr) => {
+    entities.push({
+      depth: tr.gx + tr.gy,
+      draw: () => {
+        const p = isoToScreen(tr.gx + 0.5, tr.gy + 0.5, originX, originY);
+        drawIsoTree(p.x, p.y - 10);
+      }
+    });
+  });
+
+  // Banco del Diálogo en (3.5, 11)
+  entities.push({
+    depth: 3.5 + 11,
+    draw: () => {
+      const p = isoToScreen(3.5, 11, originX, originY);
+      drawDialogBench(p.x, p.y - 10);
+    }
+  });
+
+  // Alumnos con conflictos
+  CONFLICTS.forEach((c) => {
+    const isResolved = game.resolvedIds.has(c.id);
+    entities.push({
+      depth: c.gx + c.gy,
+      draw: () => {
+        const p = isoToScreen(c.gx, c.gy, originX, originY);
+        drawChibiCharacter(p.x, p.y - 10, {
+          shirtColor: c.shirtColor,
+          hairColor: c.hairColor,
+          alertType: isResolved ? "resolved" : "conflict"
+        });
+      }
+    });
+  });
+
+  // Protagonista Mediador/a
+  entities.push({
+    depth: game.player.gx + game.player.gy,
+    draw: () => {
+      const p = isoToScreen(game.player.gx, game.player.gy, originX, originY);
+      drawChibiCharacter(p.x, p.y - 10, {
+        shirtColor: "#0d9488",
+        hairColor: "#451a03",
+        isMediator: true,
+        walkPhase: game.player.walkPhase
+      });
+    }
+  });
+
+  entities.sort((a, b) => a.depth - b.depth);
+  entities.forEach((e) => e.draw());
+
+  ctx.restore();
+}
+
+/**
+ * ============================================================================
+ * 5. ACTUALIZACIÓN DE MOVIMIENTO Y DETECCIÓN DE CONFLICTOS CERCANOS
+ * ============================================================================
+ */
+let stepCounter = 0;
+
+function updateExploration(dt) {
+  if (game.mode !== "explore") return;
+
+  let vx = 0;
+  let vy = 0;
+
+  if (game.keys["ArrowUp"] || game.keys["KeyW"]) { vx -= 1; vy -= 1; }
+  if (game.keys["ArrowDown"] || game.keys["KeyS"]) { vx += 1; vy += 1; }
+  if (game.keys["ArrowLeft"] || game.keys["KeyA"]) { vx -= 1; vy += 1; }
+  if (game.keys["ArrowRight"] || game.keys["KeyD"]) { vx += 1; vy -= 1; }
+
+  if (game.joy.active) {
+    // Transformar vector pantalla del joystick a ejes isométricos
+    const jx = game.joy.dx;
+    const jy = game.joy.dy;
+    vx = jx + jy;
+    vy = jy - jx;
+  }
+
+  // Movimiento hacia punto tocado en pantalla
+  if (vx === 0 && vy === 0 && game.player.targetGx !== null) {
+    const dx = game.player.targetGx - game.player.gx;
+    const dy = game.player.targetGy - game.player.gy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 0.12) {
+      vx = dx / dist;
+      vy = dy / dist;
+    } else {
+      game.player.targetGx = null;
+      game.player.targetGy = null;
+    }
+  } else if (vx !== 0 || vy !== 0) {
+    game.player.targetGx = null;
+    game.player.targetGy = null;
+  }
+
+  const len = Math.hypot(vx, vy);
+  if (len > 0) {
+    const speed = 3.6 * dt;
+    const nx = game.player.gx + (vx / len) * speed;
+    const ny = game.player.gy + (vy / len) * speed;
+
+    if (isWalkable(nx, game.player.gy)) game.player.gx = nx;
+    if (isWalkable(game.player.gx, ny)) game.player.gy = ny;
+
+    game.player.walkPhase += dt * 14;
+    stepCounter += dt;
+    if (stepCounter > 0.28) {
+      stepCounter = 0;
+      AudioFX.step();
+    }
+  } else {
+    game.player.walkPhase = 0;
+  }
+
+  // Actualizar indicador de zona en HUD
+  const zoneEl = document.getElementById("hud-zone");
+  if (game.player.gy < 6) zoneEl.textContent = "🏫 Pasillo y Porche";
+  else if (game.player.gx >= 8) zoneEl.textContent = "⚽ Pista Polideportiva";
+  else zoneEl.textContent = "🌳 Patio y Banco del Diálogo";
+
+  // Detectar conflicto cercano sin resolver
+  let closest = null;
+  let minD = 1.65;
+  for (const c of CONFLICTS) {
+    if (game.resolvedIds.has(c.id)) continue;
+    const d = Math.hypot(game.player.gx - c.gx, game.player.gy - c.gy);
+    if (d < minD) {
+      minD = d;
+      closest = c;
+    }
+  }
+
+  game.nearbyConflict = closest;
+  const btnInteract = document.getElementById("btn-interact");
+  const banner = document.getElementById("mission-banner");
+
+  if (closest) {
+    btnInteract.classList.add("visible");
+    btnInteract.textContent = `💬 Mediar: ${closest.zone}`;
+    banner.textContent = `¡Conflicto detectado! Pulsa «Mediar» o Espacio para iniciar el duelo asertivo.`;
+  } else {
+    btnInteract.classList.remove("visible");
+    const rem = CONFLICTS.length - game.resolvedIds.size;
+    banner.textContent =
+      rem > 0
+        ? `Quedan ${rem} conflictos activos en el colegio. Acércate a un globo [!]`
+        : "¡Todos los conflictos resueltos!";
+  }
+}
+
+/**
+ * ============================================================================
+ * 6. LÓGICA DEL DUELO DE CARTAS ASERTIVAS (PIEDRA-PAPEL-TIJERA)
+ * ============================================================================
+ */
+function renderMiniAvatarSVG(shirtColor, hairColor, happy = false) {
+  return `
+    <svg viewBox="0 0 60 60" width="48" height="48">
+      <circle cx="30" cy="30" r="22" fill="#ffe4c4" stroke="#0f172a" stroke-width="2.5"/>
+      <path d="M10 26 Q30 4 50 26 L46 18 L30 22 L14 18 Z" fill="${hairColor}"/>
+      <circle cx="22" cy="30" r="2.8" fill="#0f172a"/>
+      <circle cx="38" cy="30" r="2.8" fill="#0f172a"/>
+      ${
+        happy
+          ? '<path d="M22 39 Q30 46 38 39" fill="none" stroke="#059669" stroke-width="3" stroke-linecap="round"/>'
+          : '<path d="M22 42 Q30 36 38 42" fill="none" stroke="#e11d48" stroke-width="3" stroke-linecap="round"/>'
+      }
+      <rect x="14" y="50" width="32" height="10" rx="4" fill="${shirtColor}"/>
+    </svg>
+  `;
+}
+
+function createCardElement(cardId, onClick) {
+  const c = ALL_CARDS[cardId];
+  const div = document.createElement("button");
+  div.type = "button";
+  div.className = `tcg-card el-${c.element}`;
+  div.innerHTML = `
+    <div class="tcg-inner">
+      <div class="tcg-top">
+        <span>${c.name}</span>
+        <span class="tcg-ps">PS ${c.ps}</span>
+      </div>
+      <div class="tcg-art">${c.icon}</div>
+      <div class="tcg-type-pill">${c.elementLabel}</div>
+      <div class="tcg-quote">${c.quote}</div>
+      <div class="tcg-foot">
+        <span>Efecto: -30 pts</span>
+        <span>★ TCG</span>
+      </div>
+    </div>
+  `;
+  if (onClick) div.addEventListener("click", () => onClick(c));
+  return div;
+}
+
+function startConflictBattle(conflict) {
+  AudioFX.alert();
+  game.mode = "battle";
+  game.activeBattle = {
+    conflict,
+    currentPoints: conflict.initialConflict,
+    phaseIdx: 0
+  };
+
+  document.getElementById("battle-title").textContent = conflict.title;
+  document.getElementById("battle-avatar").innerHTML = renderMiniAvatarSVG(
+    conflict.shirtColor,
+    conflict.hairColor,
+    false
+  );
+
+  const fb = document.getElementById("turn-feedback-bar");
+  fb.className = "";
+  fb.textContent = "Observa la actitud actual y juega una carta asertiva de tu mano.";
+
+  updateBattleUI();
+  document.getElementById("battle-screen").classList.add("active");
+}
+
+function updateBattleUI() {
+  const b = game.activeBattle;
+  const phase = b.conflict.phases[b.phaseIdx % b.conflict.phases.length];
+  const att = ATTITUDE_META[phase.attitude];
+
+  const chip = document.getElementById("battle-attitude");
+  chip.textContent = `Actitud: ${att.label}`;
+  chip.style.backgroundColor = att.color;
+
+  document.getElementById("battle-speech").textContent = phase.speech;
+  document.getElementById("battle-hint-tag").textContent = att.hint;
+
+  const pct = Math.max(0, Math.min(100, b.currentPoints));
+  document.getElementById("battle-hp-text").textContent = `${b.currentPoints} / 100 pts`;
+  document.getElementById("battle-hp-fill").style.width = `${pct}%`;
+
+  const handBox = document.getElementById("battle-hand-cards");
+  handBox.innerHTML = "";
+  game.deck.forEach((cid) => {
+    handBox.appendChild(createCardElement(cid, handlePlayCard));
+  });
+}
+
+function handlePlayCard(card) {
+  const b = game.activeBattle;
+  if (!b) return;
+
+  const phase = b.conflict.phases[b.phaseIdx % b.conflict.phases.length];
+  const att = ATTITUDE_META[phase.attitude];
+  const fb = document.getElementById("turn-feedback-bar");
+
+  if (card.element === att.strong) {
+    AudioFX.superEffective();
+    const dmg = phase.attitude === "zona_roja" ? 35 : 30;
+    b.currentPoints = Math.max(0, b.currentPoints - dmg);
+    fb.className = "effective";
+    fb.innerHTML = `✨ <strong>¡Estrategia muy eficaz (-${dmg} pts)!</strong> Usaste <em>${card.name}</em> (${card.elementLabel}) contra ${att.label}.`;
+    b.phaseIdx++;
+  } else if (card.element === att.weak) {
+    AudioFX.backfire();
+    b.currentPoints = Math.min(100, b.currentPoints + 15);
+    fb.className = "backfire";
+    fb.innerHTML = `⚠️ <strong>¡Contraproducente (+15 pts de tensión)!</strong> Usar ${card.elementLabel} frente a ${att.label} no encaja. ${att.hint}.`;
+  } else {
+    AudioFX.neutral();
+    b.currentPoints = Math.max(0, b.currentPoints - 10);
+    fb.className = "";
+    fb.innerHTML = `👍 <strong>Buen intento (-10 pts).</strong> Ayuda a mantener el respeto, aunque ${att.hint} sería aún más eficaz.`;
+    b.phaseIdx++;
+  }
+
+  updateBattleUI();
+
+  // Comprobar victoria o estallido
+  if (b.currentPoints <= 0) {
+    document.getElementById("battle-avatar").innerHTML = renderMiniAvatarSVG(
+      b.conflict.shirtColor,
+      b.conflict.hairColor,
+      true
+    );
+    setTimeout(() => completeConflictVictory(), 900);
+  } else if (b.currentPoints >= 100) {
+    fb.className = "backfire";
+    fb.innerHTML = "💥 <strong>¡La tensión llegó a 100!</strong> El conflicto se desbordó. Reiniciando la mediación...";
+    setTimeout(() => {
+      b.currentPoints = b.conflict.initialConflict;
+      b.phaseIdx = 0;
+      updateBattleUI();
+    }, 1400);
+  }
+}
+
+function completeConflictVictory() {
+  AudioFX.win();
+  const conflict = game.activeBattle.conflict;
+  game.resolvedIds.add(conflict.id);
+  document.getElementById("battle-screen").classList.remove("active");
+  document.getElementById("hud-resolved").textContent = `Conflictos: ${game.resolvedIds.size} / ${CONFLICTS.length}`;
+
+  // Si ya se han resuelto todos, mostrar diploma final
+  if (game.resolvedIds.size >= CONFLICTS.length) {
+    game.mode = "explore";
+    document.getElementById("victory-modal").classList.add("active");
+    return;
+  }
+
+  // Mostrar Draft de 3 cartas recompensa que aún no tenga el jugador
+  const available = REWARD_POOL.filter((id) => !game.deck.includes(id));
+  const choices = available.sort(() => Math.random() - 0.5).slice(0, 3);
+
+  const row = document.getElementById("reward-cards-row");
+  row.innerHTML = "";
+  choices.forEach((cid) => {
+    row.appendChild(
+      createCardElement(cid, (picked) => {
+        game.deck.push(picked.id);
+        document.getElementById("hud-deck-count").textContent = game.deck.length;
+        document.getElementById("reward-modal").classList.remove("active");
+        game.mode = "explore";
+        AudioFX.superEffective();
+      })
+    );
+  });
+
+  document.getElementById("reward-modal").classList.add("active");
+}
+
+/**
+ * ============================================================================
+ * 7. EVENTOS DE ENTRADA (TECLADO, JOYSTICK TÁCTIL Y TOQUE EN CANVAS)
+ * ============================================================================
+ */
+window.addEventListener("keydown", (e) => {
+  game.keys[e.code] = true;
+  if ((e.code === "Space" || e.code === "Enter") && game.mode === "explore" && game.nearbyConflict) {
+    e.preventDefault();
+    startConflictBattle(game.nearbyConflict);
+  }
+});
+
+window.addEventListener("keyup", (e) => {
+  game.keys[e.code] = false;
+});
+
+// Toque o clic directo sobre el diorama isométrico para caminar hacia ese punto
+canvas.addEventListener("pointerdown", (e) => {
+  if (game.mode !== "explore") return;
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+
+  const playerIsoOffsetX = (game.player.gx - game.player.gy) * (TILE_W / 2);
+  const playerIsoOffsetY = (game.player.gx + game.player.gy) * (TILE_H / 2);
+  const originX = rect.width / 2 - playerIsoOffsetX;
+  const originY = rect.height / 2 - playerIsoOffsetY + 30;
+
+  const iso = screenToIso(sx, sy + 10, originX, originY);
+  if (isWalkable(iso.gx, iso.gy)) {
+    game.player.targetGx = iso.gx;
+    game.player.targetGy = iso.gy;
+  }
+});
+
+// Joystick táctil flotante
+const joyZone = document.getElementById("joystick-zone");
+const joyKnob = document.getElementById("joystick-knob");
+
+function updateJoystick(clientX, clientY) {
+  const rect = joyZone.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const maxR = 36;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxR) {
+    dx = (dx / dist) * maxR;
+    dy = (dy / dist) * maxR;
+  }
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  game.joy.dx = dx / maxR;
+  game.joy.dy = dy / maxR;
+}
+
+joyZone.addEventListener("pointerdown", (e) => {
+  e.stopPropagation();
+  joyZone.setPointerCapture(e.pointerId);
+  game.joy.active = true;
+  updateJoystick(e.clientX, e.clientY);
+});
+
+joyZone.addEventListener("pointermove", (e) => {
+  if (!game.joy.active) return;
+  updateJoystick(e.clientX, e.clientY);
+});
+
+function releaseJoystick() {
+  game.joy.active = false;
+  game.joy.dx = 0;
+  game.joy.dy = 0;
+  joyKnob.style.transform = "translate(0px, 0px)";
+}
+
+joyZone.addEventListener("pointerup", releaseJoystick);
+joyZone.addEventListener("pointercancel", releaseJoystick);
+
+// Botones de interfaz
+document.getElementById("btn-start-adventure").addEventListener("click", () => {
+  AudioFX.win();
+  document.getElementById("title-overlay").classList.add("hidden");
+  game.mode = "explore";
+});
+
+document.getElementById("btn-interact").addEventListener("click", () => {
+  if (game.nearbyConflict) startConflictBattle(game.nearbyConflict);
+});
+
+document.getElementById("btn-view-deck").addEventListener("click", () => {
+  const row = document.getElementById("deck-cards-row");
+  row.innerHTML = "";
+  game.deck.forEach((cid) => row.appendChild(createCardElement(cid, null)));
+  document.getElementById("deck-modal").classList.add("active");
+});
+
+document.getElementById("btn-close-deck").addEventListener("click", () => {
+  document.getElementById("deck-modal").classList.remove("active");
+});
+
+document.getElementById("btn-sound").addEventListener("click", (e) => {
+  const muted = AudioFX.toggle();
+  e.target.textContent = muted ? "🔇" : "🔊";
+});
+
+document.getElementById("btn-replay-game").addEventListener("click", () => {
+  game.deck = [...STARTER_DECK];
+  game.resolvedIds.clear();
+  game.player.gx = 7.5;
+  game.player.gy = 7.5;
+  document.getElementById("hud-resolved").textContent = `Conflictos: 0 / ${CONFLICTS.length}`;
+  document.getElementById("hud-deck-count").textContent = game.deck.length;
+  document.getElementById("victory-modal").classList.remove("active");
+  game.mode = "explore";
+});
+
+/**
+ * ============================================================================
+ * 8. REDIMENSIONADO RESPONSIVE Y BUCLE PRINCIPAL
+ * ============================================================================
+ */
+function handleResize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+}
+
+window.addEventListener("resize", handleResize);
+
+let prevTime = performance.now();
+function mainLoop(now) {
+  const dt = Math.min((now - prevTime) / 1000, 0.1);
+  prevTime = now;
+
+  updateExploration(dt);
+  renderWorld();
+  requestAnimationFrame(mainLoop);
+}
+
+window.addEventListener("load", () => {
+  handleResize();
+  requestAnimationFrame(mainLoop);
+});
+</script>
+</body>
+</html>

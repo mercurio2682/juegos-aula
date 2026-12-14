@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Mazmorra Léxica — Aventura Gramatical 3D</title>
+    <script type="module" crossorigin src="./assets/index-BxhWueIV.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DueINylw.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- HUD Superior -->
+      <header id="hud-top">
+        <div class="hud-panel hud-health">
+          <div class="hud-label">VIDA</div>
+          <div class="hearts" id="hearts-container"></div>
+          <div class="room-badge" id="room-badge">Sala 1: El despertar</div>
+        </div>
+
+        <div class="hud-panel hud-actions-top">
+          <button id="btn-toggle-touch" class="hud-btn" title="Activar/Desactivar controles táctiles">
+            📱 Táctil: <span id="touch-state-label">AUTO</span>
+          </button>
+          <button id="btn-sound" class="hud-btn" title="Silenciar/Activar sonido">🔊</button>
+          <button id="btn-open-forge-top" class="hud-btn hud-btn-forge">⚒️ Forja (F)</button>
+        </div>
+      </header>
+
+      <!-- Banner de Tutorial / Cartel -->
+      <div id="tutorial-banner" class="tutorial-banner hidden">
+        <div class="tutorial-icon" id="tutorial-icon">📜</div>
+        <div class="tutorial-text">
+          <strong id="tutorial-title">Consejo</strong>
+          <p id="tutorial-body"></p>
+        </div>
+        <button id="tutorial-close" class="tutorial-close" aria-label="Cerrar">✕</button>
+      </div>
+
+      <!-- Notificación flotante (botín, desgaste, inmunidad) -->
+      <div id="toast-container"></div>
+
+      <!-- Barra de Armas (1-8) -->
+      <div id="hotbar-container">
+        <div id="hotbar" class="hotbar"></div>
+        <div id="interact-prompt" class="interact-prompt hidden">
+          Pulsa <strong>E</strong> o toca <strong>✋</strong> para interactuar
+        </div>
+      </div>
+
+      <!-- Controles Táctiles -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <div id="joystick-zone" class="joystick-zone">
+          <div id="joystick-base" class="joystick-base">
+            <div id="joystick-stick" class="joystick-stick"></div>
+          </div>
+        </div>
+
+        <div class="touch-right">
+          <div class="touch-weapons-strip" id="touch-weapons-strip"></div>
+          <div class="touch-action-buttons">
+            <button id="touch-btn-forge" class="touch-btn touch-btn-forge">⚒️<br />Forja</button>
+            <button id="touch-btn-interact" class="touch-btn touch-btn-interact">✋<br />Abrir</button>
+            <button id="touch-btn-attack" class="touch-btn touch-btn-attack">⚔️<br />Atacar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal: Forja de Palabras -->
+      <div id="forge-modal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card forge-card">
+          <div class="forge-header">
+            <div>
+              <h2>⚒️ Forja de Palabras</h2>
+              <p class="forge-subtitle">
+                Une <strong>2 o más sílabas</strong> para forjar armas según su categoría gramatical.
+              </p>
+            </div>
+            <button id="forge-close-btn" class="close-btn" aria-label="Cerrar Forja">✕</button>
+          </div>
+
+          <div class="forge-legend">
+            <span class="badge badge-red">🔴 Sustantivo → Espada (S)</span>
+            <span class="badge badge-green">🟢 Adjetivo → Ballesta (A)</span>
+            <span class="badge badge-blue">🔵 Verbo → Pergamino (V)</span>
+          </div>
+
+          <!-- Ranuras de Armas (1-8) seleccionables mientras forjas -->
+          <div class="forge-slots-label">Señala la ranura donde guardar el arma (1–8):</div>
+          <div id="forge-weapon-slots" class="forge-weapon-slots"></div>
+
+          <!-- Zona de construcción -->
+          <div class="forge-builder">
+            <div class="word-slots" id="forge-slots">
+              <span class="placeholder">Toca sílabas abajo para formar una palabra...</span>
+            </div>
+            <div class="forge-builder-actions">
+              <button id="forge-undo-btn" class="btn btn-secondary">⌫ Borrar</button>
+              <button id="forge-clear-btn" class="btn btn-secondary">🗑️ Limpiar</button>
+              <button id="forge-hint-btn" class="btn btn-hint">💡 Pista</button>
+            </div>
+          </div>
+
+          <!-- Previsualización del arma / Multicategoría -->
+          <div id="forge-preview" class="forge-preview">
+            <div id="forge-status-text" class="forge-status">Mínimo 2 sílabas.</div>
+            <div id="forge-category-buttons" class="forge-category-buttons hidden"></div>
+            <button id="forge-craft-btn" class="btn btn-primary hidden">⚒️ Forjar Arma</button>
+          </div>
+
+          <!-- Banco de sílabas -->
+          <div class="syllable-bank-header">
+            <span>Banco de Sílabas (<span id="syllable-count">0</span> desbloqueadas — uso infinito)</span>
+          </div>
+          <div id="syllable-bank" class="syllable-bank"></div>
+        </div>
+      </div>
+
+      <!-- Pantalla de Inicio -->
+      <div id="start-screen" class="modal">
+        <div class="modal-card start-card">
+          <h1>🏰 Mazmorra Léxica</h1>
+          <p class="start-desc">
+            Explora la mazmorra, reúne sílabas y forja palabras reales para derrotar a los monstruos según su color.
+          </p>
+          <div class="start-rules">
+            <div class="rule-item">🔴 <strong>Rojo (S):</strong> Sustantivos → Espadas</div>
+            <div class="rule-item">🟢 <strong>Verde (A):</strong> Adjetivos → Ballestas</div>
+            <div class="rule-item">🔵 <strong>Azul (V):</strong> Verbos → Pergaminos</div>
+          </div>
+          <p class="start-controls-info">
+            <strong>PC:</strong> WASD/Flechas mover · Espacio/Clic atacar · E abrir · F Forja · 1-8 armas<br />
+            <strong>Móvil/Tablet:</strong> Controles táctiles en pantalla
+          </p>
+          <button id="btn-start-game" class="btn btn-primary btn-large">¡Entrar a la Mazmorra!</button>
+        </div>
+      </div>
+
+      <!-- Pantalla de Victoria / Derrota -->
+      <div id="end-screen" class="modal hidden">
+        <div class="modal-card end-card">
+          <h2 id="end-title">🏆 ¡Mazmorra Completada!</h2>
+          <p id="end-subtitle">Has derrotado al Orco Guardián con el poder del lenguaje.</p>
+          <div id="end-stats" class="end-stats"></div>
+          <button id="btn-restart-game" class="btn btn-primary btn-large">Jugar de Nuevo</button>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>
