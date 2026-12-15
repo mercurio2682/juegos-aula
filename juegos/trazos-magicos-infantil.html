@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Trazos Mágicos — Preescritura Infantil</title>
+  <meta name="description" content="12 grafías de preescritura para Infantil (2-3 años): líneas, ondas, picos, círculos, cuadrados y triángulos con música y guía táctil." />
+  <meta name="asignatura" content="Infantil" />
+  <meta name="curso" content="2-3 años" />
+  <meta name="emoji" content="🖍️" />
+
+  <!-- Google Fonts: Fredoka y Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            title: ['Fredoka', 'Nunito', 'sans-serif'],
+            body: ['Nunito', 'sans-serif'],
+          },
+          colors: {
+            ink: '#2D1B4E',
+            sunny: '#FFD93D',
+            coral: '#FF6B6B',
+            mint: '#4ECDC4',
+            berry: '#FF85A1',
+            skycartoon: '#54C6EB',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --ink: #2D1B4E;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background-color: #FFF5DC;
+      color: var(--ink);
+    }
+
+    .nursery-bg {
+      background-color: #FFF6DF;
+      background-image:
+        radial-gradient(#FFE19C 3px, transparent 3px),
+        radial-gradient(#C7F2EE 2.5px, transparent 2.5px);
+      background-size: 40px 40px;
+      background-position: 0 0, 20px 20px;
+    }
+
+    .comic-panel {
+      border: 4px solid var(--ink);
+      box-shadow: 0 6px 0 var(--ink);
+    }
+
+    .comic-card {
+      border: 3.5px solid var(--ink);
+      box-shadow: 0 5px 0 var(--ink);
+    }
+
+    .comic-btn {
+      border: 3.5px solid var(--ink);
+      box-shadow: 0 5px 0 var(--ink);
+      transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease;
+    }
+    .comic-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 7px 0 var(--ink);
+    }
+    .comic-btn:active {
+      transform: translateY(4px) scale(0.97);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    #trace-canvas {
+      touch-action: none;
+      cursor: crosshair;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Mascota Pipo el Osito */
+    @keyframes bearBreathe {
+      0%, 100% { transform: translateY(0) scaleY(1); }
+      50% { transform: translateY(-3px) scaleY(1.03); }
+    }
+    @keyframes bearJump {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      35% { transform: translateY(-14px) rotate(-6deg); }
+      70% { transform: translateY(-7px) rotate(6deg); }
+    }
+    @keyframes bearOops {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-5deg); }
+      45% { transform: translateX(8px) rotate(5deg); }
+      70% { transform: translateX(-5px); }
+    }
+    .bear-idle { animation: bearBreathe 2.6s ease-in-out infinite; transform-origin: bottom center; }
+    .bear-happy { animation: bearJump 0.55s ease-in-out 3; transform-origin: bottom center; }
+    .bear-oops { animation: bearOops 0.45s ease-in-out; }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.7); }
+      70% { opacity: 1; transform: scale(1.06); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .pop-in { animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    .menu-scroll {
+      overflow-y: auto;
+      touch-action: pan-y;
+    }
+  </style>
+</head>
+<body class="nursery-bg font-body flex flex-col">
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Barra Superior -->
+  <header class="w-full max-w-6xl mx-auto px-2.5 sm:px-4 pt-2.5 pb-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2">
+      <a href="../index.html" class="comic-btn bg-white hover:bg-amber-50 rounded-2xl px-2.5 py-1.5 font-title text-sm font-bold flex items-center gap-1" title="Volver al Portal">
+        <span>🏠</span><span class="hidden sm:inline">Portal</span>
+      </a>
+      <button id="btn-back-menu" class="hidden comic-btn bg-sunny hover:bg-amber-300 rounded-2xl px-3 py-1.5 font-title text-sm sm:text-base font-bold flex items-center gap-1" onclick="showMenu()">
+        <span>⬅️</span><span>12 Grafías</span>
+      </button>
+      <div class="flex items-center gap-2 bg-berry text-white comic-card rounded-2xl px-3 py-1">
+        <span class="text-xl sm:text-2xl">🖍️</span>
+        <div>
+          <h1 class="font-title font-bold text-base sm:text-xl leading-tight drop-shadow-sm">Trazos Mágicos</h1>
+          <p class="text-[11px] font-extrabold text-white/90 leading-none hidden sm:block">Infantil · 2 a 3 años</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controles Música, Sonido y Pantalla Completa -->
+    <div class="flex items-center gap-1.5">
+      <button id="btn-music" class="comic-btn bg-amber-200 hover:bg-amber-300 rounded-xl px-2.5 py-1.5 font-title text-xs sm:text-sm font-bold" onclick="toggleMusic()" title="Música de fondo">
+        🎵 Música
+      </button>
+      <button id="btn-sound" class="comic-btn bg-white hover:bg-slate-50 rounded-xl px-2.5 py-1.5 font-title text-sm font-bold" onclick="toggleSound()" title="Sonidos y voz">
+        🔊
+      </button>
+      <button id="btn-fs" class="comic-btn bg-sky-200 hover:bg-sky-300 rounded-xl px-2.5 py-1.5 font-title text-xs sm:text-sm font-bold" onclick="toggleFullscreen()" title="Pantalla completa">
+        ⛶ <span class="hidden sm:inline">Pantalla completa</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="w-full max-w-6xl mx-auto px-2.5 sm:px-4 pb-3 flex-1 min-h-0 flex flex-col">
+
+    <!-- PANTALLA 1: MENÚ DE LAS 12 GRAFÍAS -->
+    <section id="screen-menu" class="flex-1 min-h-0 flex flex-col gap-2.5">
+      <div class="bg-white/95 comic-card rounded-3xl px-4 py-2.5 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="text-3xl sm:text-4xl">🐻</span>
+          <div>
+            <h2 class="font-title font-bold text-lg sm:text-2xl leading-tight">¡Hola! Elige un caminito para pintar</h2>
+            <p class="text-xs sm:text-sm font-bold text-ink/70">Desliza tu dedito, lápiz o ratón desde la flecha verde hasta la estrella ⭐</p>
+          </div>
+        </div>
+        <div id="menu-stars-badge" class="bg-sunny comic-card rounded-2xl px-3 py-1 font-title font-bold text-base sm:text-lg shrink-0">
+          ⭐ 0 / 12
+        </div>
+      </div>
+
+      <div id="shapes-grid" class="menu-scroll flex-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 p-1 pb-3">
+        <!-- Se generan las 12 tarjetas visuales aquí -->
+      </div>
+    </section>
+
+    <!-- PANTALLA 2: PIZARRA DE TRAZADO -->
+    <section id="screen-play" class="hidden flex-1 min-h-0 flex flex-col gap-2.5">
+      <!-- Mascota Pipo + Barra de progreso + Botón Reiniciar -->
+      <div class="bg-white/95 comic-card rounded-3xl px-3 sm:px-4 py-2 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- Pipo el Osito SVG -->
+          <div id="bear-wrap" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0 bear-idle">
+            <svg viewBox="0 0 100 100" class="w-full h-full">
+              <!-- Orejas -->
+              <circle cx="24" cy="26" r="14" fill="#C68642" stroke="#2D1B4E" stroke-width="4"/>
+              <circle cx="24" cy="26" r="7" fill="#FFD1DC"/>
+              <circle cx="76" cy="26" r="14" fill="#C68642" stroke="#2D1B4E" stroke-width="4"/>
+              <circle cx="76" cy="26" r="7" fill="#FFD1DC"/>
+              <!-- Cabeza -->
+              <circle cx="50" cy="54" r="34" fill="#D99B52" stroke="#2D1B4E" stroke-width="4"/>
+              <!-- Hocico -->
+              <ellipse cx="50" cy="64" rx="16" ry="12" fill="#FFF3D6" stroke="#2D1B4E" stroke-width="3"/>
+              <ellipse cx="50" cy="59" rx="5.5" ry="4" fill="#2D1B4E"/>
+              <!-- Ojos normales -->
+              <g id="bear-eyes-normal">
+                <circle cx="37" cy="48" r="4.5" fill="#2D1B4E"/>
+                <circle cx="38.5" cy="46.5" r="1.5" fill="#FFF"/>
+                <circle cx="63" cy="48" r="4.5" fill="#2D1B4E"/>
+                <circle cx="64.5" cy="46.5" r="1.5" fill="#FFF"/>
+                <path d="M44,68 Q50,73 56,68" fill="none" stroke="#2D1B4E" stroke-width="3" stroke-linecap="round"/>
+              </g>
+              <!-- Ojos felices -->
+              <g id="bear-eyes-happy" style="display:none;">
+                <path d="M31,49 Q37,42 43,49" fill="none" stroke="#2D1B4E" stroke-width="3.5" stroke-linecap="round"/>
+                <path d="M57,49 Q63,42 69,49" fill="none" stroke="#2D1B4E" stroke-width="3.5" stroke-linecap="round"/>
+                <path d="M41,66 Q50,76 59,66" fill="none" stroke="#2D1B4E" stroke-width="3.5" stroke-linecap="round"/>
+              </g>
+              <!-- Ojos oops -->
+              <g id="bear-eyes-oops" style="display:none;">
+                <circle cx="37" cy="48" r="6" fill="#FFF" stroke="#2D1B4E" stroke-width="3"/>
+                <circle cx="37" cy="48" r="2.5" fill="#2D1B4E"/>
+                <circle cx="63" cy="48" r="6" fill="#FFF" stroke="#2D1B4E" stroke-width="3"/>
+                <circle cx="63" cy="48" r="2.5" fill="#2D1B4E"/>
+                <circle cx="50" cy="70" r="4" fill="#FF6B6B" stroke="#2D1B4E" stroke-width="2.5"/>
+              </g>
+              <!-- Coloretes -->
+              <circle cx="27" cy="58" r="5" fill="#FF85A1" opacity="0.65"/>
+              <circle cx="73" cy="58" r="5" fill="#FF85A1" opacity="0.65"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="current-shape-title" class="font-title font-bold text-base sm:text-xl truncate">Línea recta</span>
+            </div>
+            <p id="bear-speech" class="font-bold text-xs sm:text-base text-ink/80 truncate">
+              ¡Empieza en la flecha verde! 👉
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Barra de progreso visual -->
+          <div class="hidden sm:flex items-center gap-2 bg-amber-50 border-3 border-ink rounded-full px-3 py-1">
+            <div class="w-28 h-4 bg-white border-2 border-ink rounded-full overflow-hidden">
+              <div id="progress-fill" class="h-full bg-mint transition-all duration-150" style="width:0%"></div>
+            </div>
+            <span class="text-lg">⭐</span>
+          </div>
+          <button class="comic-btn bg-rose-200 hover:bg-rose-300 rounded-2xl px-3 py-1.5 font-title font-bold text-sm" onclick="resetCurrentShape()" title="Empezar de nuevo">
+            🔄 Repetir
+          </button>
+        </div>
+      </div>
+
+      <!-- Lienzo interactivo de preescritura -->
+      <div id="canvas-wrapper" class="flex-1 min-h-0 comic-panel bg-[#FFFDF8] rounded-3xl relative overflow-hidden">
+        <canvas id="trace-canvas"></canvas>
+
+        <!-- Overlay de celebración al terminar -->
+        <div id="win-overlay" class="hidden absolute inset-0 bg-ink/45 backdrop-blur-[2px] flex items-center justify-center p-4 z-20">
+          <div class="bg-white comic-panel rounded-3xl p-6 text-center max-w-sm w-full pop-in">
+            <div class="text-6xl mb-2">🌟</div>
+            <h3 class="font-title font-bold text-3xl text-ink mb-1">¡MUY BIEN!</h3>
+            <p id="win-sub" class="font-bold text-base text-ink/80 mb-4">¡Has completado el caminito!</p>
+            <div class="flex justify-center gap-3">
+              <button class="comic-btn bg-sunny hover:bg-amber-300 rounded-2xl px-5 py-2.5 font-title font-bold text-lg" onclick="showMenu()">
+                🎨 Elegir otro
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. DEFINICIÓN DE LAS 12 GRAFÍAS DE PREESCRITURA (Coordenadas 0..1)
+    // =========================================================================
+    function samplePolyline(pts, totalSamples = 200) {
+      const segLens = [];
+      let total = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const d = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+        segLens.push(d);
+        total += d;
+      }
+      const out = [];
+      for (let s = 0; s <= totalSamples; s++) {
+        const target = (s / totalSamples) * total;
+        let acc = 0;
+        for (let i = 0; i < segLens.length; i++) {
+          if (acc + segLens[i] >= target || i === segLens.length - 1) {
+            const localT = segLens[i] > 0 ? Math.max(0, Math.min(1, (target - acc) / segLens[i])) : 0;
+            out.push([
+              pts[i][0] + (pts[i + 1][0] - pts[i][0]) * localT,
+              pts[i][1] + (pts[i + 1][1] - pts[i][1]) * localT,
+            ]);
+            break;
+          }
+          acc += segLens[i];
+        }
+      }
+      return out;
+    }
+
+    function genWave(cycles = 2.5, amp = 0.19) {
+      const pts = [];
+      const N = 200;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const x = 0.12 + t * 0.76;
+        const y = 0.5 - Math.sin(t * Math.PI * 2 * cycles) * amp;
+        pts.push([x, y]);
+      }
+      return pts;
+    }
+
+    function genHops(count = 3) {
+      const pts = [];
+      const N = 210;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const x = 0.12 + t * 0.76;
+        const local = (t * count) % 1;
+        const y = 0.68 - Math.sin(local * Math.PI) * 0.36;
+        pts.push([x, y]);
+      }
+      return pts;
+    }
+
+    function genLoops() {
+      const pts = [];
+      const N = 240;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const angle = t * Math.PI * 2 * 2.5;
+        const x = 0.15 + t * 0.70 - Math.sin(angle) * 0.055;
+        const y = 0.52 - Math.cos(angle) * 0.22;
+        pts.push([x, y]);
+      }
+      return pts;
+    }
+
+    function genCircle() {
+      const pts = [];
+      const N = 200;
+      for (let i = 0; i <= N; i++) {
+        const a = -Math.PI / 2 + (i / N) * Math.PI * 2;
+        pts.push([0.5 + Math.cos(a) * 0.26, 0.5 + Math.sin(a) * 0.32]);
+      }
+      return pts;
+    }
+
+    function genRainbow() {
+      const pts = [];
+      const N = 180;
+      for (let i = 0; i <= N; i++) {
+        const a = Math.PI + (i / N) * Math.PI;
+        pts.push([0.5 + Math.cos(a) * 0.34, 0.68 + Math.sin(a) * 0.38]);
+      }
+      return pts;
+    }
+
+    function genSpiral() {
+      const pts = [];
+      const N = 240;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const a = -Math.PI / 2 + t * Math.PI * 4.2;
+        const r = 0.05 + t * 0.27;
+        pts.push([0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r * 1.15]);
+      }
+      return pts;
+    }
+
+    const SHAPES = [
+      {
+        id: 'recta',
+        name: 'Camino recto',
+        emoji: '🚗',
+        color: '#FF6B6B',
+        bg: '#FFE4E6',
+        points: samplePolyline([[0.12, 0.5], [0.88, 0.5]], 180),
+      },
+      {
+        id: 'vertical',
+        name: 'Lluvia que cae',
+        emoji: '🌧️',
+        color: '#3B82F6',
+        bg: '#DBEAFE',
+        points: samplePolyline([[0.5, 0.14], [0.5, 0.86]], 180),
+      },
+      {
+        id: 'olas',
+        name: 'Olas del mar',
+        emoji: '🌊',
+        color: '#0EA5E9',
+        bg: '#E0F2FE',
+        points: genWave(2, 0.20),
+      },
+      {
+        id: 'picos',
+        name: 'Montañas',
+        emoji: '⛰️',
+        color: '#F97316',
+        bg: '#FFEDD5',
+        points: samplePolyline([
+          [0.12, 0.70], [0.27, 0.28], [0.42, 0.70], [0.58, 0.28], [0.73, 0.70], [0.88, 0.28]
+        ], 210),
+      },
+      {
+        id: 'almenas',
+        name: 'Castillo',
+        emoji: '🏰',
+        color: '#8B5CF6',
+        bg: '#EDE9FE',
+        points: samplePolyline([
+          [0.12, 0.68], [0.12, 0.32], [0.31, 0.32], [0.31, 0.68],
+          [0.50, 0.68], [0.50, 0.32], [0.69, 0.32], [0.69, 0.68],
+          [0.88, 0.68], [0.88, 0.32]
+        ], 220),
+      },
+      {
+        id: 'arcoiris',
+        name: 'Arcoíris',
+        emoji: '🌈',
+        color: '#EC4899',
+        bg: '#FCE7F3',
+        points: genRainbow(),
+      },
+      {
+        id: 'saltitos',
+        name: 'Saltos de rana',
+        emoji: '🐸',
+        color: '#10B981',
+        bg: '#D1FAE5',
+        points: genHops(3),
+      },
+      {
+        id: 'bucles',
+        name: 'Lazitos',
+        emoji: '🎀',
+        color: '#F43F5E',
+        bg: '#FFE4E6',
+        points: genLoops(),
+      },
+      {
+        id: 'circulo',
+        name: 'Círculo',
+        emoji: '☀️',
+        color: '#EAB308',
+        bg: '#FEF9C3',
+        points: genCircle(),
+      },
+      {
+        id: 'cuadrado',
+        name: 'Cuadrado',
+        emoji: '🎁',
+        color: '#14B8A6',
+        bg: '#CCFBF1',
+        points: samplePolyline([
+          [0.28, 0.22], [0.72, 0.22], [0.72, 0.78], [0.28, 0.78], [0.28, 0.22]
+        ], 210),
+      },
+      {
+        id: 'triangulo',
+        name: 'Triángulo',
+        emoji: '⛺',
+        color: '#EF4444',
+        bg: '#FEE2E2',
+        points: samplePolyline([
+          [0.50, 0.18], [0.76, 0.78], [0.24, 0.78], [0.50, 0.18]
+        ], 200),
+      },
+      {
+        id: 'espiral',
+        name: 'Caracol',
+        emoji: '🐌',
+        color: '#A855F7',
+        bg: '#F3E8FF',
+        points: genSpiral(),
+      },
+    ];
+
+    // =========================================================================
+    // 2. AUDIO SINTETIZADO + MÚSICA INFANTIL SUAVE (Web Audio API)
+    // =========================================================================
+    let soundOn = true;
+    let musicOn = true;
+    let musicInterval = null;
+    let musicStep = 0;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playNote(freq, dur = 0.22, type = 'sine', vol = 0.08, delay = 0) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+    }
+
+    // Melodía infantil suave tipo caja de música / xilófono (escala pentatónica Do mayor)
+    const LULLABY_NOTES = [
+      523.25, 659.25, 783.99, 659.25,
+      587.33, 659.25, 523.25, 0,
+      659.25, 783.99, 880.00, 783.99,
+      659.25, 587.33, 523.25, 0
+    ];
+
+    function startMusicIfEnabled() {
+      if (!musicOn || musicInterval) return;
+      getAudioCtx();
+      musicInterval = setInterval(() => {
+        if (!musicOn) return;
+        const note = LULLABY_NOTES[musicStep % LULLABY_NOTES.length];
+        if (note > 0) {
+          playNote(note, 0.38, 'sine', 0.045);
+          playNote(note / 2, 0.42, 'triangle', 0.025);
+        }
+        musicStep++;
+      }, 480);
+    }
+
+    function stopMusic() {
+      if (musicInterval) {
+        clearInterval(musicInterval);
+        musicInterval = null;
+      }
+    }
+
+    function toggleMusic() {
+      musicOn = !musicOn;
+      const btn = document.getElementById('btn-music');
+      btn.textContent = musicOn ? '🎵 Música' : '🎵 Off';
+      btn.classList.toggle('bg-amber-200', musicOn);
+      btn.classList.toggle('bg-white', !musicOn);
+      if (musicOn) startMusicIfEnabled();
+      else stopMusic();
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('btn-sound').textContent = soundOn ? '🔊' : '🔇';
+    }
+
+    function sfxTick(progress) {
+      if (!soundOn) return;
+      const base = 440 + progress * 440;
+      playNote(base, 0.08, 'triangle', 0.07);
+    }
+
+    function sfxOops() {
+      if (!soundOn) return;
+      playNote(310, 0.16, 'sine', 0.13, 0);
+      playNote(230, 0.22, 'sine', 0.13, 0.11);
+    }
+
+    function sfxWin() {
+      if (!soundOn) return;
+      [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+        playNote(n, 0.28, 'triangle', 0.16, i * 0.11);
+      });
+    }
+
+    function speakGentle(text) {
+      if (!soundOn || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'es-ES';
+        u.rate = 0.92;
+        u.pitch = 1.15;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    function toggleFullscreen() {
+      const docEl = document.documentElement;
+      if (!document.fullscreenElement) {
+        if (docEl.requestFullscreen) docEl.requestFullscreen().catch(() => {});
+        else if (docEl.webkitRequestFullscreen) docEl.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    }
+
+    // =========================================================================
+    // 3. CONFETI DE CELEBRACIÓN
+    // =========================================================================
+    const confCanvas = document.getElementById('confetti-canvas');
+    const confCtx = confCanvas.getContext('2d');
+    let confParts = [];
+    let confAnim = null;
+
+    function resizeConf() {
+      confCanvas.width = window.innerWidth;
+      confCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConf);
+    resizeConf();
+
+    function launchConfetti(count = 110) {
+      const cols = ['#FF6B6B', '#FFD93D', '#4ECDC4', '#FF85A1', '#54C6EB', '#A78BFA'];
+      for (let i = 0; i < count; i++) {
+        confParts.push({
+          x: Math.random() * confCanvas.width,
+          y: -15 - Math.random() * 80,
+          w: 10 + Math.random() * 7,
+          h: 7 + Math.random() * 6,
+          vx: (Math.random() - 0.5) * 6,
+          vy: 3 + Math.random() * 4.5,
+          rot: Math.random() * 360,
+          vrot: (Math.random() - 0.5) * 14,
+          color: cols[Math.floor(Math.random() * cols.length)],
+          alive: true,
+        });
+      }
+      if (!confAnim) tickConf();
+    }
+
+    function tickConf() {
+      confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+      confParts.forEach((p) => {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.rot += p.vrot;
+        if (p.y > confCanvas.height + 20) p.alive = false;
+        confCtx.save();
+        confCtx.translate(p.x, p.y);
+        confCtx.rotate((p.rot * Math.PI) / 180);
+        confCtx.fillStyle = p.color;
+        confCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        confCtx.restore();
+      });
+      confParts = confParts.filter((p) => p.alive);
+      confAnim = confParts.length ? requestAnimationFrame(tickConf) : null;
+    }
+
+    // =========================================================================
+    // 4. MENÚ VISUAL DE LAS 12 GRAFÍAS
+    // =========================================================================
+    const completedSet = new Set();
+
+    function createMiniSvg(shape) {
+      const d = shape.points
+        .map((p, i) => `${i === 0 ? 'M' : 'L'} ${(p[0] * 120).toFixed(1)} ${(p[1] * 80).toFixed(1)}`)
+        .join(' ');
+      const start = shape.points[0];
+      const end = shape.points[shape.points.length - 1];
+      return `
+        <svg viewBox="0 0 120 80" class="w-full h-20 sm:h-24">
+          <path d="${d}" fill="none" stroke="${shape.color}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 6" opacity="0.9"/>
+          <circle cx="${(start[0] * 120).toFixed(1)}" cy="${(start[1] * 80).toFixed(1)}" r="6" fill="#22C55E" stroke="#2D1B4E" stroke-width="2"/>
+          <circle cx="${(end[0] * 120).toFixed(1)}" cy="${(end[1] * 80).toFixed(1)}" r="5" fill="#FFD93D" stroke="#2D1B4E" stroke-width="2"/>
+        </svg>
+      `;
+    }
+
+    function renderMenu() {
+      const grid = document.getElementById('shapes-grid');
+      grid.innerHTML = '';
+      document.getElementById('menu-stars-badge').textContent = `⭐ ${completedSet.size} / ${SHAPES.length}`;
+
+      SHAPES.forEach((shape, idx) => {
+        const done = completedSet.has(shape.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'comic-btn rounded-3xl p-2.5 flex flex-col items-center justify-between text-center relative cursor-pointer';
+        btn.style.backgroundColor = shape.bg;
+        btn.innerHTML = `
+          <div class="w-full flex items-center justify-between px-1">
+            <span class="bg-white/90 border-2 border-ink rounded-full w-7 h-7 flex items-center justify-center font-title font-bold text-xs">${idx + 1}</span>
+            <span class="text-xl">${done ? '⭐' : shape.emoji}</span>
+          </div>
+          ${createMiniSvg(shape)}
+          <span class="font-title font-bold text-sm sm:text-base text-ink leading-tight">${shape.name}</span>
+        `;
+        btn.addEventListener('click', () => {
+          startMusicIfEnabled();
+          openShape(idx);
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // 5. MOTOR DE TRAZADO GUIADO EN CANVAS (Dedo, Apple Pencil y Ratón)
+    // =========================================================================
+    const canvas = document.getElementById('trace-canvas');
+    const ctx = canvas.getContext('2d');
+    let currentShapeIdx = 0;
+    let screenPoints = [];
+    let progressIdx = 0;
+    let isDrawing = false;
+    let shapeWon = false;
+    let lastOopsTime = 0;
+    let oopsSpot = null;
+    let lastTickIdx = 0;
+    let sparkles = [];
+    let animFrame = null;
+    let returnTimer = null;
+
+    function setBearMood(mood, text) {
+      const wrap = document.getElementById('bear-wrap');
+      document.getElementById('bear-eyes-normal').style.display = mood === 'idle' ? 'block' : 'none';
+      document.getElementById('bear-eyes-happy').style.display = mood === 'happy' ? 'block' : 'none';
+      document.getElementById('bear-eyes-oops').style.display = mood === 'oops' ? 'block' : 'none';
+
+      wrap.classList.remove('bear-idle', 'bear-happy', 'bear-oops');
+      void wrap.offsetWidth;
+      wrap.classList.add(mood === 'happy' ? 'bear-happy' : mood === 'oops' ? 'bear-oops' : 'bear-idle');
+      if (text) document.getElementById('bear-speech').textContent = text;
+    }
+
+    function computeScreenPoints() {
+      const wrap = document.getElementById('canvas-wrapper');
+      const rect = wrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(240, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const w = rect.width;
+      const h = rect.height;
+      const padX = Math.min(55, w * 0.08);
+      const padY = Math.min(45, h * 0.08);
+      const drawW = w - padX * 2;
+      const drawH = h - padY * 2;
+
+      const shape = SHAPES[currentShapeIdx];
+      screenPoints = shape.points.map(([nx, ny]) => ({
+        x: padX + nx * drawW,
+        y: padY + ny * drawH,
+      }));
+    }
+
+    window.addEventListener('resize', () => {
+      if (!document.getElementById('screen-play').classList.contains('hidden')) {
+        computeScreenPoints();
+      }
+    });
+
+    function openShape(idx) {
+      if (returnTimer) { clearTimeout(returnTimer); returnTimer = null; }
+      currentShapeIdx = idx;
+      const shape = SHAPES[idx];
+
+      document.getElementById('screen-menu').classList.add('hidden');
+      document.getElementById('screen-play').classList.remove('hidden');
+      document.getElementById('btn-back-menu').classList.remove('hidden');
+      document.getElementById('win-overlay').classList.add('hidden');
+      document.getElementById('current-shape-title').textContent = `${shape.emoji} ${shape.name}`;
+
+      progressIdx = 0;
+      lastTickIdx = 0;
+      isDrawing = false;
+      shapeWon = false;
+      oopsSpot = null;
+      sparkles = [];
+      document.getElementById('progress-fill').style.width = '0%';
+      setBearMood('idle', '¡Pon tu dedito en la flecha verde y sigue el camino! 👉');
+
+      requestAnimationFrame(() => {
+        computeScreenPoints();
+        if (!animFrame) renderLoop();
+      });
+    }
+
+    function resetCurrentShape() {
+      openShape(currentShapeIdx);
+    }
+
+    function showMenu() {
+      if (returnTimer) { clearTimeout(returnTimer); returnTimer = null; }
+      isDrawing = false;
+      document.getElementById('screen-play').classList.add('hidden');
+      document.getElementById('btn-back-menu').classList.add('hidden');
+      document.getElementById('screen-menu').classList.remove('hidden');
+      renderMenu();
+    }
+
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    function handlePointerTrace(pos) {
+      if (shapeWon || !screenPoints.length) return;
+      const rect = canvas.getBoundingClientRect();
+      const baseScale = Math.min(rect.width, rect.height);
+      // Radio generoso pensado para niños de 2-3 años
+      const advanceTolerance = Math.max(46, baseScale * 0.125);
+      const offTrackTolerance = Math.max(66, baseScale * 0.175);
+
+      // 1. Buscar si el dedo avanza por los siguientes puntos del camino
+      const lookAhead = Math.min(screenPoints.length - 1, progressIdx + 24);
+      let bestIdx = -1;
+      let bestDist = Infinity;
+      for (let i = progressIdx; i <= lookAhead; i++) {
+        const d = Math.hypot(pos.x - screenPoints[i].x, pos.y - screenPoints[i].y);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+
+      if (bestDist <= advanceTolerance && bestIdx >= progressIdx) {
+        if (bestIdx > progressIdx) {
+          progressIdx = bestIdx;
+          const pct = Math.round((progressIdx / (screenPoints.length - 1)) * 100);
+          document.getElementById('progress-fill').style.width = `${pct}%`;
+
+          // Destellos mágicos
+          if (progressIdx - lastTickIdx >= 10) {
+            lastTickIdx = progressIdx;
+            sfxTick(pct / 100);
+            const pt = screenPoints[progressIdx];
+            for (let k = 0; k < 3; k++) {
+              sparkles.push({
+                x: pt.x + (Math.random() - 0.5) * 18,
+                y: pt.y + (Math.random() - 0.5) * 18,
+                vx: (Math.random() - 0.5) * 2.2,
+                vy: -0.8 - Math.random() * 1.8,
+                r: 5 + Math.random() * 5,
+                life: 1,
+                color: ['#FFD93D', '#4ECDC4', '#FF85A1', '#54C6EB'][Math.floor(Math.random() * 4)],
+              });
+            }
+          }
+          setBearMood('idle', pct > 60 ? '¡Ya casi llegas a la estrella! ⭐' : '¡Muy bien! Sigue así 🎨');
+
+          if (progressIdx >= screenPoints.length - 6) {
+            completeShape();
+          }
+        }
+        return;
+      }
+
+      // 2. Comprobar si está completamente fuera de toda la grafía
+      let minDistAny = Infinity;
+      for (let i = 0; i < screenPoints.length; i += 2) {
+        const d = Math.hypot(pos.x - screenPoints[i].x, pos.y - screenPoints[i].y);
+        if (d < minDistAny) minDistAny = d;
+      }
+
+      if (minDistAny > offTrackTolerance) {
+        const now = Date.now();
+        if (now - lastOopsTime > 1100) {
+          lastOopsTime = now;
+          oopsSpot = { x: pos.x, y: pos.y, alpha: 1 };
+          sfxOops();
+          setBearMood('oops', '¡Uy! Te saliste un poquito. ¡Vuelve al caminito! 🐻');
+          speakGentle('¡Uy! Vuelve al caminito');
+        }
+      }
+    }
+
+    function completeShape() {
+      shapeWon = true;
+      isDrawing = false;
+      progressIdx = screenPoints.length - 1;
+      document.getElementById('progress-fill').style.width = '100%';
+      const shape = SHAPES[currentShapeIdx];
+      completedSet.add(shape.id);
+
+      sfxWin();
+      launchConfetti(120);
+      setBearMood('happy', '¡BRAVO! ¡Lo has hecho genial! 🎉⭐');
+      speakGentle('¡Muy bien! ¡Lo has hecho genial!');
+
+      document.getElementById('win-sub').textContent = `¡Has dibujado «${shape.name}»!`;
+      document.getElementById('win-overlay').classList.remove('hidden');
+
+      returnTimer = setTimeout(() => {
+        showMenu();
+      }, 3200);
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (shapeWon) return;
+      e.preventDefault();
+      startMusicIfEnabled();
+      canvas.setPointerCapture(e.pointerId);
+      isDrawing = true;
+      handlePointerTrace(getPointerPos(e));
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isDrawing || shapeWon) return;
+      e.preventDefault();
+      handlePointerTrace(getPointerPos(e));
+    });
+
+    const endDraw = () => { isDrawing = false; };
+    canvas.addEventListener('pointerup', endDraw);
+    canvas.addEventListener('pointercancel', endDraw);
+
+    // =========================================================================
+    // 6. DIBUJADO ANIMADO DEL LIENZO (60fps)
+    // =========================================================================
+    function renderLoop() {
+      animFrame = requestAnimationFrame(renderLoop);
+      if (document.getElementById('screen-play').classList.contains('hidden')) return;
+      if (!screenPoints.length) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      const shape = SHAPES[currentShapeIdx];
+      const t = performance.now() / 1000;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Cuadrícula de cuaderno muy suave de fondo
+      ctx.strokeStyle = 'rgba(45, 27, 78, 0.045)';
+      ctx.lineWidth = 1.5;
+      for (let x = 40; x < w; x += 40) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 40; y < h; y += 40) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      const trackWidth = Math.max(30, Math.min(48, Math.min(w, h) * 0.1));
+
+      // 1. Camino ancho suave (carril guía)
+      ctx.beginPath();
+      screenPoints.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.strokeStyle = 'rgba(45, 27, 78, 0.10)';
+      ctx.lineWidth = trackWidth + 10;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      ctx.strokeStyle = '#FFF7E0';
+      ctx.lineWidth = trackWidth;
+      ctx.stroke();
+
+      // 2. Línea discontinua central de guía
+      ctx.save();
+      ctx.setLineDash([14, 14]);
+      ctx.lineDashOffset = -t * 18;
+      ctx.strokeStyle = 'rgba(45, 27, 78, 0.32)';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. Trazo ya pintado por el niño
+      if (progressIdx > 0) {
+        ctx.beginPath();
+        for (let i = 0; i <= progressIdx; i++) {
+          const p = screenPoints[i];
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.strokeStyle = '#2D1B4E';
+        ctx.lineWidth = trackWidth * 0.72 + 6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        ctx.strokeStyle = shape.color;
+        ctx.lineWidth = trackWidth * 0.72;
+        ctx.stroke();
+      }
+
+      // 4. Meta (Estrella brillante al final)
+      const endPt = screenPoints[screenPoints.length - 1];
+      const starScale = 1 + Math.sin(t * 4) * 0.1;
+      ctx.save();
+      ctx.translate(endPt.x, endPt.y);
+      ctx.scale(starScale, starScale);
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.fillStyle = '#FEF08A';
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#2D1B4E';
+      ctx.stroke();
+      ctx.font = '26px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⭐', 0, 1);
+      ctx.restore();
+
+      // 5. Flecha verde pulsante de inicio (o punto donde continuar)
+      if (!shapeWon) {
+        const curPt = screenPoints[progressIdx];
+        const nextPt = screenPoints[Math.min(screenPoints.length - 1, progressIdx + 6)];
+        const angle = Math.atan2(nextPt.y - curPt.y, nextPt.x - curPt.x);
+        const pulse = 1 + Math.sin(t * 5.5) * 0.12;
+
+        ctx.save();
+        ctx.translate(curPt.x, curPt.y);
+        ctx.scale(pulse, pulse);
+
+        // Halo verde suave
+        ctx.beginPath();
+        ctx.arc(0, 0, 32, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(34, 197, 94, 0.25)';
+        ctx.fill();
+
+        // Círculo verde con flecha direccional
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.fillStyle = '#22C55E';
+        ctx.fill();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = '#2D1B4E';
+        ctx.stroke();
+
+        ctx.rotate(angle);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.moveTo(10, 0);
+        ctx.lineTo(-6, -8);
+        ctx.lineTo(-3, 0);
+        ctx.lineTo(-6, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 6. Aviso visual suave si se salió del camino
+      if (oopsSpot && oopsSpot.alpha > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(oopsSpot.x, oopsSpot.y, 26 + (1 - oopsSpot.alpha) * 20, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(239, 68, 68, ${oopsSpot.alpha})`;
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.restore();
+        oopsSpot.alpha -= 0.03;
+      }
+
+      // 7. Destellos mágicos al pintar
+      sparkles.forEach((sp) => {
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.life -= 0.035;
+        if (sp.life > 0) {
+          ctx.save();
+          ctx.globalAlpha = sp.life;
+          ctx.fillStyle = sp.color;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      });
+      sparkles = sparkles.filter((sp) => sp.life > 0);
+    }
+
+    // Arranque
+    renderMenu();
+  </script>
+</body>
+</html>
