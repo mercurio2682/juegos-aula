@@ -148,6 +148,11 @@ function discoverGames() {
       extractMeta(rawHtml, 'description') ||
       'Juego educativo interactivo listo para tablet, ordenador o pizarra digital.';
     const emoji = override.emoji || extractMeta(rawHtml, 'emoji') || guessEmoji(title, asignatura);
+    const metaEstado = extractMeta(rawHtml, 'estado').toLowerCase();
+    const enConstruccion =
+      typeof override.enConstruccion === 'boolean'
+        ? override.enConstruccion
+        : metaEstado === 'en-construccion' || metaEstado === 'wip';
     const stat = fs.statSync(htmlPath);
 
     games.push({
@@ -159,6 +164,7 @@ function discoverGames() {
       emoji,
       href,
       tipo,
+      enConstruccion,
       updatedAt: stat.mtime.toISOString().slice(0, 10),
     });
   }
@@ -173,8 +179,14 @@ function discoverGames() {
 }
 
 function renderHtml(games) {
-  const subjects = ['Todas', ...Array.from(new Set(games.map((g) => g.asignatura))).sort((a, b) => a.localeCompare(b, 'es'))];
-  const gamesJson = JSON.stringify(games);
+  const publicGames = games.filter((g) => !g.enConstruccion);
+  const wipGames = games.filter((g) => g.enConstruccion);
+  const subjects = [
+    'Todas',
+    ...Array.from(new Set(publicGames.map((g) => g.asignatura))).sort((a, b) => a.localeCompare(b, 'es')),
+  ];
+  const publicGamesJson = JSON.stringify(publicGames);
+  const wipGamesJson = JSON.stringify(wipGames);
 
   return `<!DOCTYPE html>
 <html lang="es">
@@ -206,9 +218,12 @@ function renderHtml(games) {
         radial-gradient(circle at 88% 14%, #dbeafe 0%, transparent 30%),
         var(--bg);
       min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
     header {
       max-width: 1120px;
+      width: 100%;
       margin: 0 auto;
       padding: 2rem 1.25rem 1.25rem;
       text-align: center;
@@ -238,6 +253,7 @@ function renderHtml(games) {
     }
     .controls {
       max-width: 1120px;
+      width: 100%;
       margin: 0 auto 1.5rem;
       padding: 0 1.25rem;
       display: flex;
@@ -278,8 +294,10 @@ function renderHtml(games) {
     }
     main {
       max-width: 1120px;
-      margin: 0 auto 3rem;
+      width: 100%;
+      margin: 0 auto 2.5rem;
       padding: 0 1.25rem;
+      flex: 1;
     }
     .grid {
       display: grid;
@@ -388,15 +406,58 @@ function renderHtml(games) {
       padding: 2.5rem 1.5rem;
       color: var(--muted);
     }
-    /* Modal QR */
+
+    /* Sección En construcción abajo */
+    .wip-footer-box {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto 1.25rem;
+      padding: 0 1.25rem;
+      display: flex;
+      justify-content: center;
+    }
+    .wip-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      background: repeating-linear-gradient(
+        -45deg,
+        #fef9c3,
+        #fef9c3 10px,
+        #fef08a 10px,
+        #fef08a 20px
+      );
+      color: var(--ink);
+      border: 2.5px solid var(--border);
+      border-radius: 1.15rem;
+      padding: 0.65rem 1.25rem;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--border);
+      transition: transform 0.12s ease;
+    }
+    .wip-trigger:hover { transform: translateY(-2px); }
+    .wip-trigger:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--border); }
+    .wip-count {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 999px;
+      padding: 0.1rem 0.55rem;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    /* Modales */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.65);
+      background: rgba(15, 23, 42, 0.68);
       display: none;
       place-items: center;
       padding: 1rem;
       z-index: 50;
+      overflow-y: auto;
     }
     .modal-backdrop.open { display: grid; }
     .modal {
@@ -408,6 +469,60 @@ function renderHtml(games) {
       width: 100%;
       padding: 1.5rem;
       text-align: center;
+    }
+    .modal.modal-wide {
+      max-width: 1040px;
+      text-align: left;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      overflow: hidden;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 1.1rem 1.4rem;
+      background: #fef9c3;
+      border-bottom: 3px solid var(--border);
+    }
+    .modal-header h2 {
+      font-family: 'Fredoka', sans-serif;
+      margin: 0;
+      font-size: 1.4rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .modal-body-scroll {
+      padding: 1.35rem;
+      overflow-y: auto;
+      background: #fffbf2;
+    }
+    .pin-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      margin-top: 1rem;
+    }
+    .pin-input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.35rem;
+      letter-spacing: 0.35em;
+      text-align: center;
+      border: 2.5px solid var(--border);
+      border-radius: 0.9rem;
+      outline: none;
+    }
+    .pin-error {
+      color: #dc2626;
+      font-weight: 800;
+      font-size: 0.9rem;
+      min-height: 1.25rem;
     }
     .modal h2 {
       font-family: 'Fredoka', sans-serif;
@@ -439,14 +554,14 @@ function renderHtml(games) {
       border-radius: 999px;
       font-weight: 800;
       transition: transform 0.25s ease;
-      z-index: 60;
+      z-index: 70;
     }
     .toast.show { transform: translateX(-50%) translateY(0); }
     footer {
       text-align: center;
       color: var(--muted);
       font-size: 0.88rem;
-      padding: 1rem 1rem 2rem;
+      padding: 0.5rem 1rem 2rem;
     }
   </style>
 </head>
@@ -477,9 +592,55 @@ function renderHtml(games) {
     </div>
   </main>
 
+  <section class="wip-footer-box" aria-label="Sección en construcción">
+    <button class="wip-trigger" id="open-wip-btn" type="button">
+      <span>🚧</span>
+      <span>En construcción</span>
+      <span class="wip-count">${wipGames.length}</span>
+      <span aria-hidden="true">🔒</span>
+    </button>
+  </section>
+
   <footer>Catálogo generado automáticamente • Listo para tablets, móviles y ordenadores</footer>
 
-  <div class="modal-backdrop" id="qr-modal" role="dialog" aria-modal="true">
+  <!-- Modal Contraseña En construcción -->
+  <div class="modal-backdrop" id="wip-auth-modal" role="dialog" aria-modal="true" aria-labelledby="wip-auth-title">
+    <div class="modal">
+      <div style="font-size:2.4rem;margin-bottom:0.25rem;">🚧</div>
+      <h2 id="wip-auth-title">En construcción</h2>
+      <p style="margin:0;color:var(--muted);font-size:0.92rem;">Introduce la contraseña para abrir los proyectos en desarrollo.</p>
+      <form class="pin-form" id="wip-auth-form">
+        <input id="wip-pin-input" class="pin-input" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" aria-label="Contraseña" />
+        <div id="wip-pin-error" class="pin-error"></div>
+        <div style="display:flex;gap:0.5rem;justify-content:center;">
+          <button type="button" class="btn btn-sec" id="wip-auth-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-play" style="flex:1;">🔓 Entrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Ventana En construcción -->
+  <div class="modal-backdrop" id="wip-window-modal" role="dialog" aria-modal="true" aria-labelledby="wip-window-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2 id="wip-window-title">🚧 En construcción <span class="wip-count">${wipGames.length}</span></h2>
+        <div style="display:flex;gap:0.5rem;">
+          <button type="button" class="btn btn-sec" id="wip-lock-btn" title="Volver a pedir contraseña">🔒 Bloquear</button>
+          <button type="button" class="btn btn-play" id="wip-window-close" style="flex:0;">✕ Cerrar</button>
+        </div>
+      </div>
+      <div class="modal-body-scroll">
+        <p style="margin:0 0 1.1rem;color:var(--muted);font-size:0.95rem;">
+          Juegos y prototipos en desarrollo que todavía no se muestran en la portada principal.
+        </p>
+        <div id="wip-games-grid" class="grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal QR -->
+  <div class="modal-backdrop" id="qr-modal" role="dialog" aria-modal="true" style="z-index:60;">
     <div class="modal">
       <h2 id="qr-title">Código QR</h2>
       <p style="margin:0;color:var(--muted);font-size:0.9rem;">Escanea con la cámara de la tablet para abrir el juego</p>
@@ -495,18 +656,29 @@ function renderHtml(games) {
   <div class="toast" id="toast">¡Enlace copiado!</div>
 
   <script>
-    const GAMES = ${gamesJson};
+    const PUBLIC_GAMES = ${publicGamesJson};
+    const WIP_GAMES = ${wipGamesJson};
+    const WIP_PASS = '1234';
+    const WIP_SESSION_KEY = 'juegos_aula_wip_unlocked';
+
     let activeSubject = 'Todas';
     let searchTerm = '';
     let currentQrUrl = '';
 
     const grid = document.getElementById('games-grid');
+    const wipGrid = document.getElementById('wip-games-grid');
     const emptyState = document.getElementById('empty-state');
     const qrModal = document.getElementById('qr-modal');
     const qrTitle = document.getElementById('qr-title');
     const qrContainer = document.getElementById('qr-container');
     const qrUrlEl = document.getElementById('qr-url');
     const toast = document.getElementById('toast');
+
+    const wipAuthModal = document.getElementById('wip-auth-modal');
+    const wipAuthForm = document.getElementById('wip-auth-form');
+    const wipPinInput = document.getElementById('wip-pin-input');
+    const wipPinError = document.getElementById('wip-pin-error');
+    const wipWindowModal = document.getElementById('wip-window-modal');
 
     function getAbsoluteUrl(href) {
       return new URL(href, window.location.href).href;
@@ -542,8 +714,36 @@ function renderHtml(games) {
       qrModal.classList.add('open');
     }
 
-    function render() {
-      const filtered = GAMES.filter((g) => {
+    function createGameCard(g) {
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.innerHTML = \`
+        <div class="card-banner" style="background:\${g.color}">
+          <div class="card-emoji">\${g.emoji}</div>
+          <div class="card-tags">
+            <span class="tag">\${g.asignatura}</span>
+            <span class="tag">\${g.curso}</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <h2 class="card-title"></h2>
+          <p class="card-desc"></p>
+          <div class="card-actions">
+            <a class="btn btn-play" href="\${g.href}">▶ Jugar</a>
+            <button class="btn btn-sec" data-action="copy" title="Copiar enlace directo">🔗</button>
+            <button class="btn btn-sec" data-action="qr" title="Mostrar código QR">📱 QR</button>
+          </div>
+        </div>
+      \`;
+      card.querySelector('.card-title').textContent = g.title;
+      card.querySelector('.card-desc').textContent = g.description;
+      card.querySelector('[data-action="copy"]').addEventListener('click', () => copyText(getAbsoluteUrl(g.href)));
+      card.querySelector('[data-action="qr"]').addEventListener('click', () => openQr(g));
+      return card;
+    }
+
+    function renderPublic() {
+      const filtered = PUBLIC_GAMES.filter((g) => {
         const matchSub = activeSubject === 'Todas' || g.asignatura === activeSubject;
         const q = searchTerm.toLowerCase();
         const matchSearch =
@@ -557,35 +757,62 @@ function renderHtml(games) {
 
       grid.innerHTML = '';
       emptyState.style.display = filtered.length ? 'none' : 'block';
-
       for (const g of filtered) {
-        const card = document.createElement('article');
-        card.className = 'card';
-        card.innerHTML = \`
-          <div class="card-banner" style="background:\${g.color}">
-            <div class="card-emoji">\${g.emoji}</div>
-            <div class="card-tags">
-              <span class="tag">\${g.asignatura}</span>
-              <span class="tag">\${g.curso}</span>
-            </div>
-          </div>
-          <div class="card-body">
-            <h2 class="card-title"></h2>
-            <p class="card-desc"></p>
-            <div class="card-actions">
-              <a class="btn btn-play" href="\${g.href}">▶ Jugar</a>
-              <button class="btn btn-sec" data-action="copy" title="Copiar enlace directo">🔗</button>
-              <button class="btn btn-sec" data-action="qr" title="Mostrar código QR">📱 QR</button>
-            </div>
-          </div>
-        \`;
-        card.querySelector('.card-title').textContent = g.title;
-        card.querySelector('.card-desc').textContent = g.description;
-        card.querySelector('[data-action="copy"]').addEventListener('click', () => copyText(getAbsoluteUrl(g.href)));
-        card.querySelector('[data-action="qr"]').addEventListener('click', () => openQr(g));
-        grid.appendChild(card);
+        grid.appendChild(createGameCard(g));
       }
     }
+
+    function renderWip() {
+      wipGrid.innerHTML = '';
+      if (!WIP_GAMES.length) {
+        wipGrid.innerHTML = '<div class="empty">No hay juegos en construcción ahora mismo.</div>';
+        return;
+      }
+      for (const g of WIP_GAMES) {
+        wipGrid.appendChild(createGameCard(g));
+      }
+    }
+
+    function openWipSection() {
+      if (sessionStorage.getItem(WIP_SESSION_KEY) === '1') {
+        renderWip();
+        wipWindowModal.classList.add('open');
+      } else {
+        wipPinInput.value = '';
+        wipPinError.textContent = '';
+        wipAuthModal.classList.add('open');
+        setTimeout(() => wipPinInput.focus(), 50);
+      }
+    }
+
+    document.getElementById('open-wip-btn').addEventListener('click', openWipSection);
+    document.getElementById('wip-auth-cancel').addEventListener('click', () => wipAuthModal.classList.remove('open'));
+    wipAuthModal.addEventListener('click', (e) => {
+      if (e.target === wipAuthModal) wipAuthModal.classList.remove('open');
+    });
+
+    wipAuthForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (wipPinInput.value.trim() === WIP_PASS) {
+        sessionStorage.setItem(WIP_SESSION_KEY, '1');
+        wipAuthModal.classList.remove('open');
+        renderWip();
+        wipWindowModal.classList.add('open');
+      } else {
+        wipPinError.textContent = 'Contraseña incorrecta. Inténtalo de nuevo.';
+        wipPinInput.select();
+      }
+    });
+
+    document.getElementById('wip-window-close').addEventListener('click', () => wipWindowModal.classList.remove('open'));
+    document.getElementById('wip-lock-btn').addEventListener('click', () => {
+      sessionStorage.removeItem(WIP_SESSION_KEY);
+      wipWindowModal.classList.remove('open');
+      showToast('Sección En construcción bloqueada 🔒');
+    });
+    wipWindowModal.addEventListener('click', (e) => {
+      if (e.target === wipWindowModal) wipWindowModal.classList.remove('open');
+    });
 
     document.getElementById('subject-pills').addEventListener('click', (e) => {
       const btn = e.target.closest('.pill');
@@ -593,12 +820,12 @@ function renderHtml(games) {
       document.querySelectorAll('.pill').forEach((p) => p.classList.remove('active'));
       btn.classList.add('active');
       activeSubject = btn.dataset.subject;
-      render();
+      renderPublic();
     });
 
     document.getElementById('search-input').addEventListener('input', (e) => {
       searchTerm = e.target.value.trim();
-      render();
+      renderPublic();
     });
 
     document.getElementById('qr-close').addEventListener('click', () => qrModal.classList.remove('open'));
@@ -607,7 +834,7 @@ function renderHtml(games) {
       if (e.target === qrModal) qrModal.classList.remove('open');
     });
 
-    render();
+    renderPublic();
   </script>
 </body>
 </html>
@@ -617,7 +844,9 @@ function renderHtml(games) {
 const games = discoverGames();
 fs.writeFileSync(OUTPUT_HTML, renderHtml(games), 'utf8');
 fs.writeFileSync(NOJEKYLL_PATH, '', 'utf8');
-console.log(`Catálogo generado correctamente con ${games.length} juego(s):`);
+const publicCount = games.filter((g) => !g.enConstruccion).length;
+const wipCount = games.filter((g) => g.enConstruccion).length;
+console.log(`Catálogo generado correctamente: ${publicCount} en portada, ${wipCount} en construcción.`);
 for (const g of games) {
-  console.log(` - ${g.title} (${g.asignatura} / ${g.curso}) -> ${g.href}`);
+  console.log(` - [${g.enConstruccion ? 'EN CONSTRUCCIÓN' : 'PORTADA'}] ${g.title} (${g.asignatura} / ${g.curso}) -> ${g.href}`);
 }

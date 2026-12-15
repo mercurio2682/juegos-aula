@@ -5,7 +5,8 @@
     "asignatura": "Convivencia",
     "curso": "Primaria",
     "emoji": "🤝",
-    "color": "#6366f1"
+    "color": "#6366f1",
+    "enConstruccion": false
   },
   "lexico-blox-sinonimos-antonimos": {
     "title": "Léxico Blox: Sinónimos y Antónimos 3D",
@@ -13,7 +14,8 @@
     "asignatura": "Lengua",
     "curso": "Primaria",
     "emoji": "🧩",
-    "color": "#f97316"
+    "color": "#f97316",
+    "enConstruccion": true
   },
   "mediadores-rpg-cartas-asertivas": {
     "title": "Mediadores RPG: Duelo de Cartas Asertivas",
@@ -21,7 +23,8 @@
     "asignatura": "Convivencia",
     "curso": "Primaria",
     "emoji": "🃏",
-    "color": "#ec4899"
+    "color": "#ec4899",
+    "enConstruccion": true
   },
   "blox-fruits-rpg-mercado-mazmorras": {
     "title": "Blox Fruits RPG: Mercado y Mazmorras",
@@ -29,7 +32,8 @@
     "asignatura": "Matemáticas",
     "curso": "Primaria",
     "emoji": "⚔️",
-    "color": "#3b82f6"
+    "color": "#3b82f6",
+    "enConstruccion": true
   },
   "mazmorra-lexica": {
     "title": "Mazmorra Léxica 3D",
@@ -37,7 +41,8 @@
     "asignatura": "Lengua",
     "curso": "Primaria",
     "emoji": "🏰",
-    "color": "#8b5cf6"
+    "color": "#8b5cf6",
+    "enConstruccion": true
   },
   "espana-rios-3d": {
     "title": "Ríos de España 3D",
@@ -45,7 +50,8 @@
     "asignatura": "Ciencias Sociales",
     "curso": "Primaria",
     "emoji": "🌊",
-    "color": "#0ea5e9"
+    "color": "#0ea5e9",
+    "enConstruccion": true
   },
   "caiman-diorama-puzzle": {
     "title": "Caimán Diorama Puzzle",
@@ -53,7 +59,8 @@
     "asignatura": "Lógica",
     "curso": "Primaria",
     "emoji": "🐊",
-    "color": "#10b981"
+    "color": "#10b981",
+    "enConstruccion": true
   },
   "armadillo-trompo-3d": {
     "title": "Armadillo Trompo 3D",
@@ -61,7 +68,8 @@
     "asignatura": "Habilidad",
     "curso": "Primaria",
     "emoji": "🦔",
-    "color": "#eab308"
+    "color": "#eab308",
+    "enConstruccion": true
   },
   "marbles-pro": {
     "title": "Marbles Pro",
@@ -69,7 +77,8 @@
     "asignatura": "Habilidad",
     "curso": "Primaria",
     "emoji": "🔮",
-    "color": "#14b8a6"
+    "color": "#14b8a6",
+    "enConstruccion": true
   },
   "tiburon-vs-zombies": {
     "title": "Tiburón vs Zombies",
@@ -77,6 +86,7 @@
     "asignatura": "Habilidad",
     "curso": "Primaria",
     "emoji": "🦈",
-    "color": "#ef4444"
+    "color": "#ef4444",
+    "enConstruccion": true
   }
 }
