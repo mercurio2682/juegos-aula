@@ -81,65 +81,159 @@
     .comic-btn {
       border: 3.5px solid var(--ink);
       box-shadow: 0 5px 0 var(--ink);
-      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, background-color 0.15s ease;
     }
     .comic-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 7px 0 var(--ink);
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 8px 0 var(--ink);
     }
     .comic-btn:active {
-      transform: translateY(4px);
+      transform: translateY(4px) scale(0.97);
       box-shadow: 0 1px 0 var(--ink);
     }
 
-    /* Animaciones de escena y efectos */
+    /* Animaciones cartoon tipo cine */
     @keyframes scenePop {
-      0% { opacity: 0; transform: scale(0.96); }
-      100% { opacity: 1; transform: scale(1); }
+      0% { opacity: 0; transform: scale(0.92) rotate(-1deg); }
+      70% { opacity: 1; transform: scale(1.015) rotate(0.4deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
     }
-    .scene-pop { animation: scenePop 0.35s ease-out; }
+    .scene-pop { animation: scenePop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
 
-    @keyframes gentleKenBurns {
-      0%, 100% { transform: scale(1.01); }
-      50% { transform: scale(1.045); }
+    @keyframes cinemaPan {
+      0% { transform: scale(1.03) translate(0px, 0px); }
+      33% { transform: scale(1.075) translate(-8px, -4px); }
+      66% { transform: scale(1.06) translate(7px, -2px); }
+      100% { transform: scale(1.03) translate(0px, 0px); }
     }
-    .scene-motion { animation: gentleKenBurns 9s ease-in-out infinite; }
+    .scene-motion { animation: cinemaPan 11s ease-in-out infinite; }
 
     @keyframes shakeScene {
-      0%, 100% { transform: translateX(0); }
-      20% { transform: translateX(-8px) rotate(-1deg); }
-      40% { transform: translateX(8px) rotate(1deg); }
-      60% { transform: translateX(-5px); }
-      80% { transform: translateX(5px); }
+      0%, 100% { transform: translateX(0) rotate(0); }
+      15% { transform: translateX(-10px) rotate(-1.5deg); }
+      35% { transform: translateX(10px) rotate(1.5deg); }
+      55% { transform: translateX(-7px) rotate(-1deg); }
+      75% { transform: translateX(7px) rotate(1deg); }
     }
-    .shake-now { animation: shakeScene 0.45s ease-in-out; }
+    .shake-now { animation: shakeScene 0.48s ease-in-out; }
+
+    @keyframes redFlash {
+      0% { box-shadow: inset 0 0 0 0 rgba(239,68,68,0); }
+      30% { box-shadow: inset 0 0 55px 14px rgba(239,68,68,0.65); }
+      100% { box-shadow: inset 0 0 0 0 rgba(239,68,68,0); }
+    }
+    .flash-red { animation: redFlash 0.6s ease-out; }
 
     @keyframes floatIcon {
       0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-4px) scale(1.06); }
+      50% { transform: translateY(-5px) scale(1.08); }
     }
-    .icon-float { animation: floatIcon 2.2s ease-in-out infinite; display: inline-block; }
+    .icon-float { animation: floatIcon 2s ease-in-out infinite; display: inline-block; }
+
+    @keyframes springIn {
+      0% { opacity: 0; transform: translateY(18px) scale(0.82); }
+      70% { opacity: 1; transform: translateY(-4px) scale(1.04); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .btn-spring { animation: springIn 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+    @keyframes stickerPop {
+      0% { opacity: 0; transform: scale(0.3) rotate(-18deg); }
+      65% { opacity: 1; transform: scale(1.14) rotate(5deg); }
+      100% { opacity: 1; transform: scale(1) rotate(-3deg); }
+    }
+    .sticker-pop { animation: stickerPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+    @keyframes floatParticle {
+      0% { opacity: 0; transform: translateY(16px) scale(0.5) rotate(-10deg); }
+      20% { opacity: 1; }
+      80% { opacity: 0.9; }
+      100% { opacity: 0; transform: translateY(-75px) scale(1.25) rotate(14deg); }
+    }
+    .fx-particle {
+      position: absolute;
+      pointer-events: none;
+      animation: floatParticle 2.2s ease-out forwards;
+      filter: drop-shadow(0 3px 2px rgba(45,27,78,0.35));
+    }
+
+    @keyframes comicBurst {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2) rotate(-20deg); }
+      40% { opacity: 1; transform: translate(-50%, -50%) scale(1.25) rotate(6deg); }
+      75% { opacity: 1; transform: translate(-50%, -50%) scale(1.05) rotate(-3deg); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.4) rotate(8deg); }
+    }
+    .comic-burst {
+      position: absolute;
+      left: 50%;
+      top: 46%;
+      pointer-events: none;
+      z-index: 30;
+      animation: comicBurst 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes spinRays {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .sunburst-rays {
+      position: absolute;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 217, 61, 0.42) 0deg 15deg,
+        transparent 15deg 30deg
+      );
+      animation: spinRays 12s linear infinite;
+      pointer-events: none;
+    }
 
     @keyframes shieldGlow {
-      0%, 100% { transform: scale(1) rotate(-2deg); filter: drop-shadow(0 0 8px rgba(255,217,61,0.7)); }
-      50% { transform: scale(1.08) rotate(2deg); filter: drop-shadow(0 0 18px rgba(78,205,196,0.95)); }
+      0%, 100% { transform: scale(1) rotate(-3deg); filter: drop-shadow(0 0 10px rgba(255,217,61,0.85)); }
+      50% { transform: scale(1.1) rotate(3deg); filter: drop-shadow(0 0 22px rgba(78,205,196,1)); }
     }
-    .shield-animate { animation: shieldGlow 1.8s ease-in-out infinite; }
+    .shield-animate { animation: shieldGlow 1.6s ease-in-out infinite; }
 
     @keyframes breathCircle {
-      0%, 100% { transform: scale(0.82); background-color: #BAE6FD; }
-      50% { transform: scale(1.22); background-color: #6EE7B7; }
+      0%, 100% { transform: scale(0.84); background-color: #BAE6FD; }
+      50% { transform: scale(1.18); background-color: #6EE7B7; }
     }
-    .breath-bubble { animation: breathCircle 3s ease-in-out infinite; }
+    .breath-bubble { animation: breathCircle 2.8s ease-in-out infinite; }
 
-    /* Semáforo luces */
-    .light-off { opacity: 0.22; filter: grayscale(0.6); }
+    @keyframes rippleOut {
+      0% { transform: scale(0.85); opacity: 0.75; }
+      100% { transform: scale(1.75); opacity: 0; }
+    }
+    .breath-ripple {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 4px solid #38BDF8;
+      animation: rippleOut 2.2s ease-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes lightBounce {
+      0% { transform: scale(0.75); }
+      60% { transform: scale(1.22); }
+      100% { transform: scale(1.1); }
+    }
+    .light-off { opacity: 0.22; filter: grayscale(0.6); transition: all 0.25s ease; }
     .light-on {
       opacity: 1;
       transform: scale(1.1);
-      filter: drop-shadow(0 0 12px currentColor);
-      transition: all 0.25s ease;
+      filter: drop-shadow(0 0 14px currentColor);
+      animation: lightBounce 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
+
+    @keyframes starSpinPop {
+      0% { transform: scale(0.3) rotate(-180deg); }
+      70% { transform: scale(1.35) rotate(15deg); }
+      100% { transform: scale(1.1) rotate(0deg); }
+    }
+    .star-earned { animation: starSpinPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); display: inline-block; }
 
     #confetti-canvas {
       position: fixed;
@@ -167,7 +261,7 @@
         <span>🏠</span><span class="hidden sm:inline">Portal</span>
       </a>
       <div class="flex items-center gap-2 bg-sunny comic-card rounded-2xl px-3 py-1">
-        <span class="text-xl sm:text-2xl">🦫</span>
+        <span class="text-xl sm:text-2xl icon-float">🦫</span>
         <div>
           <h1 class="font-title font-bold text-base sm:text-xl leading-tight">Capi y el Escudo del Yo</h1>
           <p class="text-[11px] font-extrabold text-ink/75 leading-none hidden sm:block">El Semáforo y el Escudo Protector · 2.º Primaria</p>
@@ -201,7 +295,7 @@
     <!-- PANTALLA DE PORTADA -->
     <section id="screen-cover" class="flex-1 comic-panel bg-white rounded-3xl overflow-hidden flex flex-col md:flex-row items-center justify-center p-4 sm:p-6 gap-5">
       <div class="w-full md:w-3/5 rounded-3xl overflow-hidden comic-card bg-amber-50 aspect-video relative">
-        <img src="assets/portada.jpg" alt="Capi la capibara con el Escudo del Yo y el Semáforo" class="w-full h-full object-cover scene-motion" />
+        <img src="assets/portada.jpg?v=2" alt="Capi la capibara con el Escudo del Yo y el Semáforo" class="w-full h-full object-cover scene-motion" />
       </div>
       <div class="w-full md:w-2/5 flex flex-col items-center text-center gap-3.5">
         <div class="bg-amber-100 border-3 border-ink rounded-full px-3.5 py-1 font-title font-bold text-sm">
@@ -228,16 +322,26 @@
       <div class="md:col-span-9 flex flex-col gap-2.5 min-h-0">
         <!-- Viñeta de cómic -->
         <div id="scene-frame" class="comic-panel bg-amber-100 rounded-3xl overflow-hidden relative flex-1 min-h-[210px] flex items-center justify-center">
-          <img id="scene-img" src="assets/escena_goma.jpg" alt="Escena de Capi" class="w-full h-full object-cover scene-motion" />
+          <img id="scene-img" src="assets/escena_goma.jpg?v=2" alt="Escena de Capi" class="w-full h-full object-cover scene-motion" />
+
+          <!-- Capa de partículas y efectos visuales animados -->
+          <div id="fx-layer" class="absolute inset-0 pointer-events-none overflow-hidden z-10"></div>
 
           <!-- Etiqueta de episodio arriba izquierda -->
-          <div id="episode-pill" class="absolute top-3 left-3 bg-sunny comic-card rounded-full px-3.5 py-1 font-title font-bold text-xs sm:text-sm">
+          <div id="episode-pill" class="absolute top-3 left-3 bg-sunny comic-card rounded-full px-3.5 py-1 font-title font-bold text-xs sm:text-sm z-10">
             Episodio 1 · La goma
           </div>
 
+          <!-- Pegatina animada de emoción abajo derecha -->
+          <div id="reaction-sticker" class="absolute bottom-3 right-3 bg-white/95 comic-card rounded-2xl px-3 py-1.5 font-title font-bold text-sm sm:text-base flex items-center gap-1.5 z-10 sticker-pop">
+            <span id="sticker-emoji" class="text-xl">😬</span>
+            <span id="sticker-text">¡Alerta!</span>
+          </div>
+
           <!-- Overlay Escudo del YO cuando Capi lo activa -->
-          <div id="shield-overlay" class="hidden absolute inset-0 bg-ink/55 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center z-20">
-            <div class="shield-animate mb-2">
+          <div id="shield-overlay" class="hidden absolute inset-0 bg-ink/55 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center z-20 overflow-hidden">
+            <div class="sunburst-rays"></div>
+            <div class="shield-animate mb-2 relative z-10">
               <svg viewBox="0 0 140 155" class="w-24 h-24 sm:w-28 sm:h-28">
                 <path d="M70,8 L128,28 L122,84 C118,118 96,138 70,148 C44,138 22,118 18,84 L12,28 Z" fill="#54C6EB" stroke="#2D1B4E" stroke-width="6" stroke-linejoin="round"/>
                 <path d="M70,20 L116,36 L111,82 C108,108 91,125 70,134 C49,125 32,108 29,82 L24,36 Z" fill="#FFD93D" stroke="#2D1B4E" stroke-width="4" stroke-linejoin="round"/>
@@ -245,7 +349,7 @@
                 <text x="70" y="81" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="22" fill="#FFFFFF">YO</text>
               </svg>
             </div>
-            <div class="bg-white comic-panel rounded-3xl px-5 py-3.5 max-w-lg">
+            <div class="bg-white comic-panel rounded-3xl px-5 py-3.5 max-w-lg relative z-10 btn-spring">
               <p class="font-title font-bold text-xs uppercase tracking-wider text-teal-700 mb-1">🛡️ Mensaje YO de Capi</p>
               <p id="shield-quote" class="font-title font-bold text-lg sm:text-xl text-ink leading-snug"></p>
             </div>
@@ -253,13 +357,16 @@
 
           <!-- Overlay Botón de Pausa / Respiración (Hielo y Fuego) -->
           <div id="breath-overlay" class="hidden absolute inset-0 bg-ink/60 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center z-20">
-            <div class="bg-white comic-panel rounded-3xl p-5 max-w-md w-full flex flex-col items-center gap-3">
+            <div class="bg-white comic-panel rounded-3xl p-5 max-w-md w-full flex flex-col items-center gap-3 btn-spring">
               <h3 class="font-title font-bold text-xl sm:text-2xl text-ink">⏸️ Botón de Pausa</h3>
               <p id="breath-text" class="font-bold text-base text-ink/80">Toca la burbuja para respirar despacio</p>
-              <button id="breath-btn" type="button" onclick="doBreathStep()" class="breath-bubble comic-card rounded-full w-32 h-32 flex flex-col items-center justify-center cursor-pointer">
-                <span id="breath-emoji" class="text-4xl">🧊</span>
-                <span id="breath-label" class="font-title font-bold text-base text-ink mt-1">Respirar</span>
-              </button>
+              <div class="relative w-32 h-32 flex items-center justify-center my-1">
+                <div class="breath-ripple"></div>
+                <button id="breath-btn" type="button" onclick="doBreathStep()" class="breath-bubble comic-card rounded-full w-32 h-32 flex flex-col items-center justify-center cursor-pointer relative z-10">
+                  <span id="breath-emoji" class="text-4xl">🧊</span>
+                  <span id="breath-label" class="font-title font-bold text-base text-ink mt-1">Respirar</span>
+                </button>
+              </div>
               <div id="breath-dots" class="flex gap-2 text-2xl">⚪ ⚪ ⚪</div>
             </div>
           </div>
@@ -269,7 +376,7 @@
         <div class="comic-panel bg-white rounded-3xl p-3 sm:p-4 shrink-0 flex flex-col gap-3">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-start gap-2.5 flex-1">
-              <span id="speaker-emoji" class="text-3xl sm:text-4xl shrink-0">🦫</span>
+              <span id="speaker-emoji" class="text-3xl sm:text-4xl shrink-0 icon-float">🦫</span>
               <div>
                 <p id="dialogue-text" class="font-title font-bold text-lg sm:text-2xl leading-snug text-ink"></p>
                 <p id="feedback-banner" class="hidden mt-1 text-sm sm:text-base font-extrabold px-3 py-1 rounded-xl border-2"></p>
@@ -311,7 +418,7 @@
 
         <!-- Mini Escudo del YO -->
         <div class="hidden md:flex flex-col items-center text-center bg-amber-50 border-3 border-ink rounded-2xl p-2.5 w-full">
-          <div class="text-3xl mb-0.5">🛡️</div>
+          <div class="text-3xl mb-0.5 icon-float">🛡️</div>
           <span class="font-title font-bold text-xs">Escudo del YO</span>
           <span class="text-[11px] font-extrabold text-ink/70 leading-tight mt-0.5">
             «No me gusta...<br/>me siento...<br/>Por favor...»
@@ -341,7 +448,7 @@
 
   <!-- Modal Guía visual -->
   <div id="guide-modal" class="fixed inset-0 bg-ink/65 hidden items-center justify-center p-3 z-50" role="dialog" aria-modal="true">
-    <div class="bg-white comic-panel rounded-3xl max-w-lg w-full overflow-hidden">
+    <div class="bg-white comic-panel rounded-3xl max-w-lg w-full overflow-hidden btn-spring">
       <div class="bg-sunny px-5 py-3 border-b-4 border-ink flex items-center justify-between">
         <h2 class="font-title font-bold text-xl">🛡️ Nuestras 2 Herramientas</h2>
         <button class="comic-btn bg-white rounded-xl px-3 py-1 font-title font-bold" onclick="closeGuideModal()">✕</button>
@@ -451,7 +558,7 @@
     }
 
     // =========================================================================
-    // 2. CONFETI
+    // 2. CONFETI + EFECTOS VISUALES CARTOON SOBRE LA ESCENA
     // =========================================================================
     const cCanvas = document.getElementById('confetti-canvas');
     const cCtx = cCanvas.getContext('2d');
@@ -497,14 +604,65 @@
       animId = particles.length ? requestAnimationFrame(tickConfetti) : null;
     }
 
+    let ambientFxTimer = null;
+    function spawnSceneParticles(emojis, count = 4) {
+      const layer = document.getElementById('fx-layer');
+      if (!layer) return;
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('span');
+        el.className = 'fx-particle';
+        el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        el.style.left = `${12 + Math.random() * 76}%`;
+        el.style.top = `${35 + Math.random() * 45}%`;
+        el.style.fontSize = `${22 + Math.random() * 16}px`;
+        el.style.animationDelay = `${i * 0.14}s`;
+        layer.appendChild(el);
+        setTimeout(() => el.remove(), 2400);
+      }
+    }
+
+    function showComicBurst(text) {
+      const layer = document.getElementById('fx-layer');
+      if (!layer) return;
+      const b = document.createElement('div');
+      b.className = 'comic-burst bg-rose-500 text-white comic-card rounded-3xl px-5 py-2 font-title font-bold text-2xl sm:text-3xl';
+      b.textContent = text;
+      layer.appendChild(b);
+      setTimeout(() => b.remove(), 900);
+    }
+
+    function setSticker(emoji, text) {
+      const st = document.getElementById('reaction-sticker');
+      document.getElementById('sticker-emoji').textContent = emoji;
+      document.getElementById('sticker-text').textContent = text;
+      st.classList.remove('sticker-pop');
+      void st.offsetWidth;
+      st.classList.add('sticker-pop');
+    }
+
+    function startAmbientZoneFx(zone) {
+      if (ambientFxTimer) clearInterval(ambientFxTimer);
+      const map = {
+        yellow: ['⚡', '💨', '❗'],
+        red: ['🔥', '💢', '💨'],
+        green: ['✨', '💚', '🌟'],
+      };
+      const set = map[zone] || map.green;
+      spawnSceneParticles(set, 3);
+      ambientFxTimer = setInterval(() => {
+        if (!document.getElementById('screen-play').classList.contains('hidden')) {
+          spawnSceneParticles(set, 2);
+        }
+      }, 2600);
+    }
+
     // =========================================================================
     // 3. GUION DE LOS 5 EPISODIOS (Basados en las sesiones reales de clase)
-    //    Cada botón tiene ICONO grande + MÁXIMO 2-3 PALABRAS
     // =========================================================================
     const EPISODES = [
       {
         title: 'Episodio 1 · La goma',
-        image: 'assets/escena_goma.jpg',
+        image: 'assets/escena_goma.jpg?v=2',
         steps: [
           {
             zone: 'yellow',
@@ -536,7 +694,7 @@
       },
       {
         title: 'Episodio 2 · La fila',
-        image: 'assets/escena_fila.jpg',
+        image: 'assets/escena_fila.jpg?v=2',
         steps: [
           {
             zone: 'yellow',
@@ -568,7 +726,7 @@
       },
       {
         title: 'Episodio 3 · Mi dibujo',
-        image: 'assets/escena_dibujo.jpg',
+        image: 'assets/escena_dibujo.jpg?v=2',
         steps: [
           {
             zone: 'yellow',
@@ -600,7 +758,7 @@
       },
       {
         title: 'Episodio 4 · En el patio',
-        image: 'assets/escena_patio.jpg',
+        image: 'assets/escena_patio.jpg?v=2',
         steps: [
           {
             zone: 'yellow',
@@ -632,7 +790,7 @@
       },
       {
         title: 'Episodio 5 · Amigo en Rojo',
-        image: 'assets/escena_calma.jpg',
+        image: 'assets/escena_calma.jpg?v=2',
         steps: [
           {
             zone: 'red',
@@ -673,13 +831,17 @@
     let breathCount = 0;
     let locked = false;
 
-    function updateStars() {
+    function updateStars(justEarned = false) {
       const bar = document.getElementById('stars-bar');
       bar.innerHTML = '';
       for (let i = 0; i < EPISODES.length; i++) {
         const s = document.createElement('span');
         s.textContent = i < completedEpisodes ? '⭐' : '☆';
-        s.className = i < completedEpisodes ? 'scale-110 transition-transform' : 'opacity-40';
+        if (justEarned && i === completedEpisodes - 1) {
+          s.className = 'star-earned';
+        } else {
+          s.className = i < completedEpisodes ? 'scale-110 transition-transform' : 'opacity-40';
+        }
         bar.appendChild(s);
       }
     }
@@ -696,18 +858,25 @@
       });
 
       if (zone === 'red') {
+        void lRed.offsetWidth;
         lRed.classList.replace('light-off', 'light-on');
         lbl.textContent = 'Zona Roja';
         lbl.className = 'mt-2 font-title font-bold text-xs sm:text-sm px-3 py-0.5 rounded-full border-2 border-ink bg-rose-300';
+        setSticker('🔥', '¡Zona Roja!');
       } else if (zone === 'yellow') {
+        void lYel.offsetWidth;
         lYel.classList.replace('light-off', 'light-on');
         lbl.textContent = 'Zona Amarilla';
         lbl.className = 'mt-2 font-title font-bold text-xs sm:text-sm px-3 py-0.5 rounded-full border-2 border-ink bg-amber-200';
+        setSticker('😬', '¡Alerta!');
       } else {
+        void lGrn.offsetWidth;
         lGrn.classList.replace('light-off', 'light-on');
         lbl.textContent = 'Zona Verde';
         lbl.className = 'mt-2 font-title font-bold text-xs sm:text-sm px-3 py-0.5 rounded-full border-2 border-ink bg-emerald-200';
+        setSticker('😊', '¡En calma!');
       }
+      startAmbientZoneFx(zone);
     }
 
     function startGame() {
@@ -734,7 +903,7 @@
       document.getElementById('feedback-banner').classList.add('hidden');
 
       const img = document.getElementById('scene-img');
-      if (!img.src.endsWith(ep.image)) {
+      if (!img.getAttribute('src') || img.getAttribute('src') !== ep.image) {
         img.src = ep.image;
         const frame = document.getElementById('scene-frame');
         frame.classList.remove('scene-pop');
@@ -757,7 +926,8 @@
       step.choices.forEach((ch, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `comic-btn ${ch.color} rounded-2xl py-2.5 px-2 flex flex-col items-center justify-center gap-1 cursor-pointer`;
+        btn.className = `comic-btn btn-spring ${ch.color} rounded-2xl py-2.5 px-2 flex flex-col items-center justify-center gap-1 cursor-pointer`;
+        btn.style.animationDelay = `${idx * 0.08}s`;
         btn.innerHTML = `
           <span class="text-3xl sm:text-4xl icon-float" style="animation-delay:${idx * 0.25}s">${ch.icon}</span>
           <span class="font-title font-bold text-sm sm:text-lg leading-tight text-ink">${ch.label}</span>
@@ -775,9 +945,11 @@
         sfxWarning();
         setTrafficLight('red');
         const frame = document.getElementById('scene-frame');
-        frame.classList.remove('shake-now');
+        frame.classList.remove('shake-now', 'flash-red');
         void frame.offsetWidth;
-        frame.classList.add('shake-now');
+        frame.classList.add('shake-now', 'flash-red');
+        showComicBurst('💥 ¡Frena!');
+        spawnSceneParticles(['💢', '🔥', '❗'], 5);
         btn.classList.add('opacity-45');
 
         fb.textContent = '🔴 ' + ch.tip;
@@ -792,19 +964,23 @@
 
       if (ch.action === 'breath') {
         sfxCalm();
+        setSticker('🧊', '¡Respirando!');
         openBreathExercise();
       } else if (ch.action === 'shield') {
         sfxShield();
         setTrafficLight('green');
+        setSticker('🛡️', '¡Escudo YO!');
         showShieldSuccess(ch.shieldText);
       } else {
         sfxShield();
         setTrafficLight('green');
+        setSticker('⭐', '¡Genial!');
+        spawnSceneParticles(['✨', '💚', '⭐', '🤫'], 6);
         fb.textContent = '🟢 ' + (ch.praise || '¡Muy bien!');
         fb.className = 'mt-1 text-sm sm:text-base font-extrabold px-3 py-1 rounded-xl border-2 bg-emerald-100 border-emerald-500 text-emerald-900';
         fb.classList.remove('hidden');
         speakText(ch.praise || 'Muy bien');
-        launchConfetti(35);
+        launchConfetti(40);
         setTimeout(advanceStory, 1800);
       }
     }
@@ -824,6 +1000,7 @@
       if (breathCount >= 3) return;
       breathCount++;
       sfxCalm();
+      spawnSceneParticles(['❄️', '🫧', '✨'], 4);
       const dots = Array.from({ length: 3 }, (_, i) => (i < breathCount ? '🟢' : '⚪')).join(' ');
       document.getElementById('breath-dots').textContent = dots;
       const msgs = [
@@ -837,7 +1014,7 @@
         document.getElementById('breath-emoji').textContent = '😊';
         document.getElementById('breath-label').textContent = '¡Calma!';
         speakText('Cuerpo tranquilo como el hielo. ¡Genial!');
-        launchConfetti(30);
+        launchConfetti(35);
         setTimeout(() => {
           document.getElementById('breath-overlay').classList.add('hidden');
           advanceStory();
@@ -849,14 +1026,15 @@
     function showShieldSuccess(quote) {
       document.getElementById('shield-quote').textContent = quote;
       document.getElementById('shield-overlay').classList.remove('hidden');
+      spawnSceneParticles(['🛡️', '💛', '✨', '⭐'], 8);
       speakText(quote);
-      launchConfetti(60);
+      launchConfetti(70);
 
       const row = document.getElementById('choices-row');
       row.className = 'grid grid-cols-1';
       row.innerHTML = `
-        <button type="button" onclick="advanceStory()" class="comic-btn bg-sunny hover:bg-amber-300 rounded-2xl py-3 font-title font-bold text-xl text-ink flex items-center justify-center gap-2">
-          <span>⭐</span> ¡Siguiente aventura! ➜
+        <button type="button" onclick="advanceStory()" class="comic-btn btn-spring bg-sunny hover:bg-amber-300 rounded-2xl py-3 font-title font-bold text-xl text-ink flex items-center justify-center gap-2">
+          <span class="icon-float">⭐</span> ¡Siguiente aventura! ➜
         </button>
       `;
     }
@@ -868,7 +1046,7 @@
         renderStep();
       } else {
         completedEpisodes++;
-        updateStars();
+        updateStars(true);
         if (epIndex < EPISODES.length - 1) {
           epIndex++;
           stepIndex = 0;
@@ -880,12 +1058,13 @@
     }
 
     function showVictory() {
+      if (ambientFxTimer) clearInterval(ambientFxTimer);
       document.getElementById('screen-play').classList.add('hidden');
       document.getElementById('screen-play').classList.remove('grid');
       const v = document.getElementById('screen-victory');
       v.classList.remove('hidden');
       sfxShield();
-      launchConfetti(140);
+      launchConfetti(150);
       speakText('Enhorabuena, eres una súper capibara de la calma. Ya sabes usar el semáforo y el escudo del yo.');
     }
 
