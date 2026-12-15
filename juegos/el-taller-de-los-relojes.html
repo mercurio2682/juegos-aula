@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>El Taller de los Relojes</title>
+  <meta name="description" content="Aprende a leer el reloj de aguja y el reloj digital en 3 niveles: en punto, y media, y cuarto y menos cuarto." />
+  <meta name="asignatura" content="Matemáticas" />
+  <meta name="curso" content="2.º Primaria" />
+  <meta name="emoji" content="⏰" />
+
+  <!-- Google Fonts: Fredoka y Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            title: ['Fredoka', 'Nunito', 'sans-serif'],
+            body: ['Nunito', 'sans-serif'],
+          },
+          colors: {
+            ink: '#2D1B4E',
+            sunny: '#FFD93D',
+            coral: '#FF6B6B',
+            mint: '#4ECDC4',
+            berry: '#FF85A1',
+            skycartoon: '#3B82F6',
+            wood: '#D98A4E',
+            wooddark: '#B56932',
+            woodlight: '#F3BA7A',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --ink: #2D1B4E;
+      --hour-color: #EF4444;
+      --min-color: #2563EB;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      background-color: #FFF4D6;
+      color: var(--ink);
+    }
+
+    .cartoon-bg {
+      background-color: #FFF3D6;
+      background-image:
+        radial-gradient(#FFE099 2.5px, transparent 2.5px),
+        radial-gradient(#FFD1DC 2px, transparent 2px);
+      background-size: 36px 36px;
+      background-position: 0 0, 18px 18px;
+    }
+
+    .comic-panel {
+      border: 4px solid var(--ink);
+      box-shadow: 0 6px 0 var(--ink);
+    }
+
+    .comic-card {
+      border: 3.5px solid var(--ink);
+      box-shadow: 0 5px 0 var(--ink);
+    }
+
+    .comic-btn {
+      border: 3px solid var(--ink);
+      box-shadow: 0 4px 0 var(--ink);
+      transition: transform 0.09s ease, box-shadow 0.09s ease, background-color 0.15s ease;
+    }
+    .comic-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .workshop-wall {
+      background: repeating-linear-gradient(
+        90deg,
+        #FFF9EC 0px,
+        #FFF9EC 26px,
+        #FEF0C7 26px,
+        #FEF0C7 52px
+      );
+    }
+
+    .wood-shelf {
+      background: linear-gradient(180deg, #E8A565 0%, #D98A4E 55%, #C17339 100%);
+    }
+
+    .draggable-item {
+      touch-action: none;
+      cursor: grab;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
+    }
+    .draggable-item:active {
+      cursor: grabbing;
+    }
+    .draggable-item.selected {
+      outline: 4px solid #F59E0B;
+      outline-offset: 2px;
+      transform: translateY(-4px) scale(1.03);
+      background-color: #FEF9C3 !important;
+    }
+    .draggable-item.tried {
+      opacity: 0.45;
+      filter: grayscale(0.4);
+    }
+
+    .drop-zone {
+      border: 4px dashed var(--ink);
+      transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .drop-zone.hover-active {
+      background-color: #FEF08A !important;
+      border-color: #EA580C;
+      transform: scale(1.04);
+    }
+    .drop-zone.tap-ready {
+      animation: pulseSlot 1.1s ease-in-out infinite;
+      border-color: #EA580C;
+      background-color: #FEF9C3;
+    }
+    @keyframes pulseSlot {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.035); }
+    }
+
+    /* Mascota Don Tic-Tac */
+    @keyframes breathe {
+      0%, 100% { transform: translateY(0) scaleY(1); }
+      50% { transform: translateY(-2.5px) scaleY(1.02); }
+    }
+    @keyframes happyJump {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      35% { transform: translateY(-12px) rotate(-4deg); }
+      70% { transform: translateY(-6px) rotate(4deg); }
+    }
+    @keyframes shakeNo {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px) rotate(-3deg); }
+      40% { transform: translateX(7px) rotate(3deg); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .mascot-breathe { animation: breathe 2.8s ease-in-out infinite; transform-origin: bottom center; }
+    .mascot-happy { animation: happyJump 0.55s ease-in-out 2; transform-origin: bottom center; }
+    .mascot-confused { animation: shakeNo 0.45s ease-in-out; }
+
+    .digital-font {
+      font-family: 'Fredoka', monospace;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
+
+    .digit-slot {
+      border: 3px solid var(--ink);
+      background: #1E1B4B;
+      border-radius: 0.75rem;
+      display: grid;
+      place-items: center;
+      transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .digit-slot.active-slot {
+      border-color: #FFD93D;
+      box-shadow: 0 0 0 3px rgba(255, 217, 61, 0.75);
+      transform: scale(1.06);
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    .drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 80;
+      transform: translate(-50%, -50%) rotate(-4deg) scale(1.07);
+      filter: drop-shadow(0 12px 12px rgba(45, 27, 78, 0.28));
+    }
+
+    @media (max-width: 767px) {
+      html, body {
+        overflow-y: auto;
+        height: auto;
+        min-height: 100dvh;
+      }
+    }
+  </style>
+</head>
+<body class="cartoon-bg font-body flex flex-col">
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Barra Superior -->
+  <header class="w-full max-w-6xl mx-auto px-2.5 sm:px-4 pt-2.5 pb-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2">
+      <a href="../index.html" class="comic-btn bg-white hover:bg-amber-50 rounded-2xl px-2.5 py-1.5 font-title text-sm font-bold flex items-center gap-1" title="Volver al Portal">
+        <span>🏠</span><span class="hidden sm:inline">Portal</span>
+      </a>
+      <div class="flex items-center gap-2 bg-sunny comic-card rounded-2xl px-3 py-1">
+        <span class="text-xl sm:text-2xl">⏰</span>
+        <div>
+          <h1 class="font-title font-bold text-base sm:text-xl leading-tight">El Taller de los Relojes</h1>
+          <p class="text-[11px] font-extrabold text-ink/75 leading-none hidden sm:block">2.º de Primaria · Reloj de aguja y digital</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Selector de Niveles -->
+    <nav class="flex items-center gap-1.5" aria-label="Niveles">
+      <button id="lvl-btn-1" class="comic-btn rounded-xl px-2.5 py-1.5 font-title text-xs sm:text-sm font-bold bg-mint text-ink" onclick="selectLevel(1)">
+        N1 · En punto
+      </button>
+      <button id="lvl-btn-2" class="comic-btn rounded-xl px-2.5 py-1.5 font-title text-xs sm:text-sm font-bold bg-white text-ink" onclick="selectLevel(2)">
+        N2 · Y media
+      </button>
+      <button id="lvl-btn-3" class="comic-btn rounded-xl px-2.5 py-1.5 font-title text-xs sm:text-sm font-bold bg-white text-ink" onclick="selectLevel(3)">
+        N3 · Cuartos
+      </button>
+    </nav>
+
+    <!-- Botones Didácticos y Sonido -->
+    <div class="flex items-center gap-1.5">
+      <button id="btn-hint" class="comic-btn bg-amber-200 hover:bg-amber-300 rounded-xl px-2.5 py-1.5 font-title text-xs sm:text-sm font-bold" onclick="toggleHint()">
+        🔍 Pista
+      </button>
+      <button class="comic-btn bg-sky-200 hover:bg-sky-300 rounded-xl px-2.5 py-1.5 font-title text-xs sm:text-sm font-bold" onclick="openRuleModal()">
+        📓 Regla
+      </button>
+      <button id="btn-sound" class="comic-btn bg-white hover:bg-slate-50 rounded-xl px-2.5 py-1.5 font-title text-sm font-bold" onclick="toggleSound()" title="Activar o silenciar sonido">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- Barra de Fase y Progreso -->
+  <section class="w-full max-w-6xl mx-auto px-2.5 sm:px-4 pb-2 shrink-0">
+    <div class="bg-white/95 comic-card rounded-2xl px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span id="phase-badge" class="bg-berry text-white font-title font-bold text-xs sm:text-sm px-2.5 py-0.5 rounded-full border-2 border-ink">
+          Fase 1 de 3
+        </span>
+        <span id="phase-title" class="font-title font-semibold text-sm sm:text-base text-ink">
+          Pon la hora digital al lado del reloj
+        </span>
+      </div>
+      <div class="flex items-center gap-3">
+        <div id="round-stars" class="flex items-center gap-1 text-lg sm:text-xl" aria-label="Progreso de rondas"></div>
+        <span id="score-pill" class="bg-amber-100 border-2 border-ink rounded-full px-2.5 py-0.5 font-title font-bold text-xs sm:text-sm">
+          ⭐ 0
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Área Principal del Juego -->
+  <main class="w-full max-w-6xl mx-auto px-2.5 sm:px-4 pb-3 flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-3">
+    <!-- IZQUIERDA: Taller de Don Tic-Tac + Pareja de Relojes -->
+    <section class="md:col-span-7 comic-panel workshop-wall rounded-3xl flex flex-col justify-between relative overflow-hidden min-h-[340px]">
+      <!-- Banderines decorativos arriba -->
+      <div class="w-full h-7 flex justify-around items-start pointer-events-none shrink-0">
+        <svg viewBox="0 0 600 32" class="w-full h-7" preserveAspectRatio="none">
+          <path d="M0,4 Q300,20 600,4" fill="none" stroke="#2D1B4E" stroke-width="3"/>
+          <polygon points="30,6 70,9 50,28" fill="#FF6B6B" stroke="#2D1B4E" stroke-width="2.5"/>
+          <polygon points="105,10 145,12 125,30" fill="#FFD93D" stroke="#2D1B4E" stroke-width="2.5"/>
+          <polygon points="180,12 220,13 200,31" fill="#4ECDC4" stroke="#2D1B4E" stroke-width="2.5"/>
+          <polygon points="260,13 300,13 280,31" fill="#FF85A1" stroke="#2D1B4E" stroke-width="2.5"/>
+          <polygon points="340,13 380,12 360,31" fill="#54C6EB" stroke="#2D1B4E" stroke-width="2.5"/>
+          <polygon points="420,12 460,10 440,30" fill="#FFD93D" stroke="#2D1B4E" stroke-width="2.5"/>
+          <polygon points="495,9 535,6 515,28" fill="#FF6B6B" stroke="#2D1B4E" stroke-width="2.5"/>
+        </svg>
+      </div>
+
+      <!-- Mascota + Bocadillo -->
+      <div class="px-3 sm:px-4 pt-1 flex items-center gap-3 shrink-0">
+        <div id="mascot-wrap" class="w-16 h-16 sm:w-20 sm:h-20 shrink-0 mascot-breathe">
+          <!-- Don Tic-Tac SVG -->
+          <svg viewBox="0 0 110 110" class="w-full h-full">
+            <!-- Orejitas búho -->
+            <polygon points="25,32 34,12 46,27" fill="#D98A4E" stroke="#2D1B4E" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="85,32 76,12 64,27" fill="#D98A4E" stroke="#2D1B4E" stroke-width="4" stroke-linejoin="round"/>
+            <!-- Cuerpo -->
+            <ellipse cx="55" cy="60" rx="36" ry="38" fill="#E59858" stroke="#2D1B4E" stroke-width="4"/>
+            <!-- Barriga -->
+            <ellipse cx="55" cy="74" rx="22" ry="20" fill="#FFF3D6" stroke="#2D1B4E" stroke-width="3"/>
+            <!-- Alitas -->
+            <path d="M19,58 Q10,72 22,82" fill="#C9783A" stroke="#2D1B4E" stroke-width="4" stroke-linecap="round"/>
+            <path d="M91,58 Q100,72 88,82" fill="#C9783A" stroke="#2D1B4E" stroke-width="4" stroke-linecap="round"/>
+            <!-- Gafas de relojero -->
+            <circle cx="41" cy="48" r="13" fill="#FFFFFF" stroke="#2D1B4E" stroke-width="3.5"/>
+            <circle cx="69" cy="48" r="13" fill="#FFFFFF" stroke="#2D1B4E" stroke-width="3.5"/>
+            <line x1="54" y1="48" x2="56" y2="48" stroke="#2D1B4E" stroke-width="3.5"/>
+            <!-- Ojos normales -->
+            <g id="eyes-normal">
+              <circle cx="42" cy="48" r="5" fill="#2D1B4E"/>
+              <circle cx="44" cy="46" r="1.8" fill="#FFFFFF"/>
+              <circle cx="68" cy="48" r="5" fill="#2D1B4E"/>
+              <circle cx="70" cy="46" r="1.8" fill="#FFFFFF"/>
+            </g>
+            <!-- Ojos felices ^ ^ -->
+            <g id="eyes-happy" style="display:none;">
+              <path d="M35,50 Q41,42 47,50" fill="none" stroke="#2D1B4E" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M63,50 Q69,42 75,50" fill="none" stroke="#2D1B4E" stroke-width="3.5" stroke-linecap="round"/>
+            </g>
+            <!-- Ojos sorprendidos / duda -->
+            <g id="eyes-confused" style="display:none;">
+              <circle cx="41" cy="48" r="3" fill="#2D1B4E"/>
+              <circle cx="69" cy="48" r="6" fill="#2D1B4E"/>
+              <circle cx="71" cy="46" r="2" fill="#FFFFFF"/>
+              <!-- Gota de sudor -->
+              <path d="M92,32 Q98,42 92,46 Q86,42 92,32 Z" fill="#54C6EB" stroke="#2D1B4E" stroke-width="2.5"/>
+            </g>
+            <!-- Pico -->
+            <polygon points="50,55 60,55 55,64" fill="#FFD93D" stroke="#2D1B4E" stroke-width="3" stroke-linejoin="round"/>
+            <!-- Pajarita -->
+            <polygon points="55,70 43,64 43,76" fill="#FF6B6B" stroke="#2D1B4E" stroke-width="2.5" stroke-linejoin="round"/>
+            <polygon points="55,70 67,64 67,76" fill="#FF6B6B" stroke="#2D1B4E" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="55" cy="70" r="3.5" fill="#FFD93D" stroke="#2D1B4E" stroke-width="2"/>
+          </svg>
+        </div>
+
+        <div class="relative bg-white comic-card rounded-2xl px-3.5 py-2 flex-1">
+          <p id="mascot-speech" class="font-title font-semibold text-sm sm:text-base leading-snug text-ink">
+            ¡Hola! Soy Don Tic-Tac. Arrastra o toca la hora digital que marca este reloj.
+          </p>
+          <p id="hint-box" class="hidden mt-1 text-xs sm:text-sm font-extrabold text-amber-800 bg-amber-100 border-2 border-amber-400 rounded-xl px-2.5 py-1">
+          </p>
+        </div>
+      </div>
+
+      <!-- Mesa de trabajo con el reto (Reloj + Hueco al lado) -->
+      <div class="flex-1 flex items-center justify-center px-3 py-2 min-h-0">
+        <div id="stage-pair" class="w-full max-w-xl flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
+          <!-- Izquierda: Reloj objetivo -->
+          <div id="target-container" class="flex flex-col items-center justify-center"></div>
+
+          <!-- Flecha visual -->
+          <div class="font-title text-3xl sm:text-4xl text-ink/70 rotate-90 sm:rotate-0 select-none">➜</div>
+
+          <!-- Derecha: Hueco donde colocar o escribir -->
+          <div id="slot-container" class="flex flex-col items-center justify-center"></div>
+        </div>
+      </div>
+
+      <!-- Estante de madera inferior -->
+      <div class="wood-shelf h-6 border-t-4 border-ink shrink-0 flex items-center justify-center gap-6 text-[11px] font-extrabold text-white/95 tracking-wide">
+        <span>🔴 Aguja corta = HORAS</span>
+        <span>🔵 Aguja larga = MINUTOS</span>
+      </div>
+    </section>
+
+    <!-- DERECHA: Opciones arrastrables o Teclado Táctil -->
+    <section class="md:col-span-5 comic-panel bg-[#F8D8A8] rounded-3xl flex flex-col overflow-hidden min-h-[260px]">
+      <div class="wood-shelf px-4 py-2 border-b-4 border-ink flex items-center justify-between shrink-0">
+        <h2 id="panel-title" class="font-title font-bold text-white text-base sm:text-lg drop-shadow-sm">
+          🧰 Elige la hora digital
+        </h2>
+        <span id="panel-tip" class="bg-white/90 border-2 border-ink rounded-full px-2.5 py-0.5 text-xs font-extrabold text-ink">
+          Arrastra o toca
+        </span>
+      </div>
+
+      <div id="interaction-area" class="flex-1 p-3 sm:p-4 flex flex-col items-center justify-center overflow-y-auto">
+        <!-- Se rellena dinámicamente según Fase 1, 2 o 3 -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal La Regla del Reloj -->
+  <div id="rule-modal" class="fixed inset-0 bg-ink/65 hidden items-center justify-center p-3 z-50" role="dialog" aria-modal="true">
+    <div class="bg-white comic-panel rounded-3xl max-w-2xl w-full max-h-[90dvh] flex flex-col overflow-hidden">
+      <div class="bg-sunny px-5 py-3 border-b-4 border-ink flex items-center justify-between">
+        <h2 class="font-title font-bold text-xl sm:text-2xl">📓 La Regla del Reloj</h2>
+        <button class="comic-btn bg-white rounded-xl px-3 py-1 font-title font-bold" onclick="closeRuleModal()">✕</button>
+      </div>
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+        <div class="bg-amber-50 border-3 border-ink rounded-2xl p-3 flex flex-wrap justify-center gap-4 font-extrabold text-sm sm:text-base">
+          <span class="text-red-600">🔴 Aguja CORTA = marca las HORAS</span>
+          <span class="text-blue-600">🔵 Aguja LARGA = marca los MINUTOS</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="rule-clocks-grid"></div>
+
+        <div class="bg-rose-50 border-2 border-rose-400 rounded-2xl p-3 text-sm font-bold text-ink">
+          💡 <strong>¡Truco para «menos cuarto» (:45)!</strong> Cuando la aguja azul está en el <strong>9</strong>, la aguja roja casi toca el número siguiente, pero <strong>todavía pertenece a la hora anterior</strong>. Por ejemplo, <em>las 5 menos cuarto</em> se escribe <span class="text-red-600 font-black">04</span>:<span class="text-blue-600 font-black">45</span>.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Nivel Completado / Victoria -->
+  <div id="level-modal" class="fixed inset-0 bg-ink/70 hidden items-center justify-center p-4 z-50" role="dialog" aria-modal="true">
+    <div class="bg-white comic-panel rounded-3xl max-w-md w-full p-6 text-center">
+      <div id="modal-emoji" class="text-6xl mb-2">🎉</div>
+      <h2 id="modal-title" class="font-title font-bold text-2xl sm:text-3xl mb-1">¡Nivel superado!</h2>
+      <p id="modal-subtitle" class="text-sm sm:text-base font-bold text-ink/75 mb-4"></p>
+      <div class="text-4xl mb-5 tracking-widest">⭐⭐⭐</div>
+      <div class="flex flex-wrap justify-center gap-3">
+        <button class="comic-btn bg-white rounded-2xl px-4 py-2.5 font-title font-bold text-base" onclick="replayCurrentLevel()">
+          🔄 Repetir nivel
+        </button>
+        <button id="modal-next-btn" class="comic-btn bg-mint rounded-2xl px-5 py-2.5 font-title font-bold text-base" onclick="goNextLevel()">
+          Siguiente nivel ➜
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. AUDIO SINTETIZADO (Web Audio API — sin archivos externos)
+    // =========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.12, type = 'sine', gainVal = 0.16, delay = 0) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function sfxPick() { playTone(520, 0.08, 'triangle', 0.14); }
+    function sfxTap() { playTone(660, 0.06, 'sine', 0.12); }
+    function sfxError() {
+      playTone(260, 0.14, 'sawtooth', 0.11, 0);
+      playTone(195, 0.22, 'sawtooth', 0.11, 0.11);
+    }
+    function sfxSuccess() {
+      playTone(523.25, 0.12, 'triangle', 0.16, 0);
+      playTone(659.25, 0.12, 'triangle', 0.16, 0.09);
+      playTone(783.99, 0.22, 'triangle', 0.18, 0.18);
+    }
+    function sfxFanfare() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => playTone(n, 0.22, 'triangle', 0.18, i * 0.11));
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) sfxTap();
+    }
+
+    // =========================================================================
+    // 2. CONFETI LIGERO EN CANVAS
+    // =========================================================================
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function launchConfetti(count = 70) {
+      const colors = ['#FF6B6B', '#FFD93D', '#4ECDC4', '#FF85A1', '#54C6EB', '#A78BFA'];
+      for (let i = 0; i < count; i++) {
+        confettiParticles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: -10 - Math.random() * 80,
+          w: 8 + Math.random() * 7,
+          h: 6 + Math.random() * 5,
+          vx: (Math.random() - 0.5) * 5,
+          vy: 3 + Math.random() * 4.5,
+          rot: Math.random() * 360,
+          vrot: (Math.random() - 0.5) * 12,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1,
+        });
+      }
+      if (!confettiAnimId) animateConfetti();
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.08;
+        p.rot += p.vrot;
+        if (p.y > confettiCanvas.height + 20) p.life = 0;
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rot * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        cCtx.restore();
+      });
+      confettiParticles = confettiParticles.filter((p) => p.life > 0);
+      if (confettiParticles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+      }
+    }
+
+    // =========================================================================
+    // 3. GENERACIÓN DE RELOJES SVG Y TEXTO DIDÁCTICO EN ESPAÑOL
+    // =========================================================================
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function formatDigital(h, m) {
+      return `${pad2(h)}:${pad2(m)}`;
+    }
+
+    function formatDigitalColored(h, m, sizeClass = 'text-3xl sm:text-4xl') {
+      return `<span class="digital-font font-bold ${sizeClass} inline-flex items-center">
+        <span style="color:#FF6B6B">${pad2(h)}</span><span class="text-white mx-0.5">:</span><span style="color:#60A5FA">${pad2(m)}</span>
+      </span>`;
+    }
+
+    const HOUR_NAMES = {
+      1: 'la una', 2: 'las dos', 3: 'las tres', 4: 'las cuatro',
+      5: 'las cinco', 6: 'las seis', 7: 'las siete', 8: 'las ocho',
+      9: 'las nueve', 10: 'las diez', 11: 'las once', 12: 'las doce'
+    };
+
+    function spokenTime(h, m) {
+      const nextH = (h % 12) + 1;
+      if (m === 0) return `Son ${HOUR_NAMES[h]} en punto`;
+      if (m === 15) return `Son ${HOUR_NAMES[h]} y cuarto`;
+      if (m === 30) return `Son ${HOUR_NAMES[h]} y media`;
+      if (m === 45) return `Son ${HOUR_NAMES[nextH]} menos cuarto`;
+      return `Son las ${pad2(h)}:${pad2(m)}`;
+    }
+
+    function buildHintText(h, m) {
+      const nextH = (h % 12) + 1;
+      if (m === 0) {
+        return `💡 ${spokenTime(h, m)}. Aguja roja corta en el ${h} y aguja azul larga en el 12 (:00) → ${formatDigital(h, m)}.`;
+      }
+      if (m === 30) {
+        return `💡 ${spokenTime(h, m)}. La aguja roja pasó del ${h} (a mitad hacia el ${nextH}) y la azul está en el 6 (:30) → ${formatDigital(h, m)}.`;
+      }
+      if (m === 15) {
+        return `💡 ${spokenTime(h, m)}. La aguja roja señala un poquito después del ${h} y la azul está en el 3 (:15) → ${formatDigital(h, m)}.`;
+      }
+      if (m === 45) {
+        return `💡 ${spokenTime(h, m)}. ¡Ojo! La aguja roja casi llega al ${nextH} pero aún está en el ${h}, y la azul en el 9 son :45 → ${formatDigital(h, m)}.`;
+      }
+      return `💡 Hora: ${formatDigital(h, m)}.`;
+    }
+
+    function createAnalogClockSVG(h, m, size = 180, rimColor = '#FFD93D') {
+      const hourAngle = ((h % 12) + m / 60) * 30;
+      const minAngle = m * 6;
+
+      let ticks = '';
+      for (let i = 0; i < 60; i++) {
+        const angle = (i * 6 * Math.PI) / 180;
+        const isHour = i % 5 === 0;
+        const rOuter = 82;
+        const rInner = isHour ? 73 : 77;
+        const x1 = 100 + rInner * Math.sin(angle);
+        const y1 = 100 - rInner * Math.cos(angle);
+        const x2 = 100 + rOuter * Math.sin(angle);
+        const y2 = 100 - rOuter * Math.cos(angle);
+        ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#2D1B4E" stroke-width="${isHour ? 3.2 : 1.4}" stroke-linecap="round" opacity="${isHour ? 1 : 0.45}"/>`;
+      }
+
+      let nums = '';
+      for (let n = 1; n <= 12; n++) {
+        const angle = (n * 30 * Math.PI) / 180;
+        const rText = 60;
+        const x = 100 + rText * Math.sin(angle);
+        const y = 100 - rText * Math.cos(angle) + 5.5;
+        const isQuarter = n % 3 === 0;
+        nums += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="${isQuarter ? 17 : 14}" fill="#2D1B4E">${n}</text>`;
+      }
+
+      return `
+        <svg viewBox="0 0 200 200" width="${size}" height="${size}" class="drop-shadow-sm select-none">
+          <!-- Orejitas / campanillas decorativas si es grande -->
+          <circle cx="100" cy="100" r="93" fill="${rimColor}" stroke="#2D1B4E" stroke-width="6"/>
+          <circle cx="100" cy="100" r="83" fill="#FFFDF7" stroke="#2D1B4E" stroke-width="3.5"/>
+          ${ticks}
+          ${nums}
+          <!-- Aguja larga: MINUTOS (azul) -->
+          <g transform="rotate(${minAngle} 100 100)">
+            <line x1="100" y1="106" x2="100" y2="31" stroke="#2D1B4E" stroke-width="9" stroke-linecap="round"/>
+            <line x1="100" y1="106" x2="100" y2="33" stroke="#3B82F6" stroke-width="5" stroke-linecap="round"/>
+          </g>
+          <!-- Aguja corta: HORAS (roja) -->
+          <g transform="rotate(${hourAngle} 100 100)">
+            <line x1="100" y1="104" x2="100" y2="52" stroke="#2D1B4E" stroke-width="11" stroke-linecap="round"/>
+            <line x1="100" y1="104" x2="100" y2="54" stroke="#EF4444" stroke-width="6.5" stroke-linecap="round"/>
+          </g>
+          <!-- Centro -->
+          <circle cx="100" cy="100" r="8.5" fill="#FFD93D" stroke="#2D1B4E" stroke-width="3.5"/>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // 4. ESTADO DEL JUEGO Y GENERADOR DE RONDAS POR NIVEL Y FASE
+    // =========================================================================
+    const ROUNDS_PER_PHASE = 3;
+    const LEVEL_META = {
+      1: { name: 'Nivel 1: Horas en punto', minutes: [0], rim: '#4ECDC4' },
+      2: { name: 'Nivel 2: En punto e y media', minutes: [0, 30], rim: '#FFD93D' },
+      3: { name: 'Nivel 3: En punto, y media, y cuarto y menos cuarto', minutes: [0, 15, 30, 45], rim: '#FF85A1' },
+    };
+
+    const state = {
+      level: 1,
+      phase: 1, // 1 = Aguja -> Digital, 2 = Digital -> Aguja, 3 = Teclado táctil
+      roundIdx: 0,
+      rounds: [],
+      score: 0,
+      completedLevels: new Set(),
+      selectedOptionKey: null,
+      locked: false,
+      typedDigits: '',
+      hintVisible: false,
+    };
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function generatePhaseRounds(level) {
+      let minutePool = [];
+      if (level === 1) {
+        minutePool = [0, 0, 0];
+      } else if (level === 2) {
+        minutePool = shuffle([30, 30, 0]);
+      } else {
+        // Nivel 3: garantiza cuartos (:15 y :45) junto con :30 o :00
+        minutePool = shuffle([15, 45, Math.random() < 0.5 ? 30 : 0]);
+      }
+
+      const usedHours = new Set();
+      return minutePool.map((m) => {
+        let h = randInt(1, 12);
+        while (usedHours.has(h)) h = randInt(1, 12);
+        usedHours.add(h);
+        return { h, m };
+      });
+    }
+
+    function generateOptions(target, level) {
+      const key = (t) => `${t.h}:${t.m}`;
+      const options = [target];
+      const used = new Set([key(target)]);
+      const nextH = (target.h % 12) + 1;
+      const prevH = target.h === 1 ? 12 : target.h - 1;
+
+      const candidates = [];
+      if (level === 1) {
+        candidates.push({ h: nextH, m: 0 }, { h: prevH, m: 0 }, { h: ((target.h + 5) % 12) + 1, m: 0 });
+      } else if (level === 2) {
+        const otherM = target.m === 0 ? 30 : 0;
+        candidates.push(
+          { h: target.h, m: otherM },
+          { h: nextH, m: target.m },
+          { h: prevH, m: otherM },
+          { h: nextH, m: otherM }
+        );
+      } else {
+        // Distractores inteligentes para Nivel 3 (trampas típicas de y cuarto / menos cuarto)
+        if (target.m === 45) {
+          candidates.push({ h: nextH, m: 45 }, { h: target.h, m: 15 }, { h: nextH, m: 15 }, { h: target.h, m: 30 });
+        } else if (target.m === 15) {
+          candidates.push({ h: target.h, m: 45 }, { h: nextH, m: 15 }, { h: target.h, m: 30 }, { h: prevH, m: 15 });
+        } else if (target.m === 30) {
+          candidates.push({ h: nextH, m: 30 }, { h: target.h, m: 0 }, { h: target.h, m: 15 }, { h: target.h, m: 45 });
+        } else {
+          candidates.push({ h: target.h, m: 30 }, { h: nextH, m: 0 }, { h: target.h, m: 15 }, { h: prevH, m: 45 });
+        }
+      }
+
+      for (const c of candidates) {
+        if (options.length >= 4) break;
+        if (!used.has(key(c))) {
+          used.add(key(c));
+          options.push(c);
+        }
+      }
+
+      const allowedMins = LEVEL_META[level].minutes;
+      while (options.length < 4) {
+        const c = { h: randInt(1, 12), m: allowedMins[randInt(0, allowedMins.length - 1)] };
+        if (!used.has(key(c))) {
+          used.add(key(c));
+          options.push(c);
+        }
+      }
+
+      return shuffle(options);
+    }
+
+    // =========================================================================
+    // 5. MASCOTA DON TIC-TAC (Expresiones y mensajes)
+    // =========================================================================
+    function setMascotState(mood, message) {
+      const wrap = document.getElementById('mascot-wrap');
+      const eNorm = document.getElementById('eyes-normal');
+      const eHap = document.getElementById('eyes-happy');
+      const eConf = document.getElementById('eyes-confused');
+
+      wrap.classList.remove('mascot-breathe', 'mascot-happy', 'mascot-confused');
+      void wrap.offsetWidth;
+
+      eNorm.style.display = mood === 'normal' ? 'block' : 'none';
+      eHap.style.display = mood === 'happy' ? 'block' : 'none';
+      eConf.style.display = mood === 'confused' ? 'block' : 'none';
+
+      if (mood === 'happy') wrap.classList.add('mascot-happy');
+      else if (mood === 'confused') wrap.classList.add('mascot-confused');
+      else wrap.classList.add('mascot-breathe');
+
+      if (message) {
+        document.getElementById('mascot-speech').textContent = message;
+      }
+    }
+
+    // =========================================================================
+    // 6. RENDERIZADO DE CADA FASE
+    // =========================================================================
+    function updateHeaderUI() {
+      for (let i = 1; i <= 3; i++) {
+        const btn = document.getElementById(`lvl-btn-${i}`);
+        const doneMark = state.completedLevels.has(i) ? ' ✓' : '';
+        const labels = { 1: 'N1 · En punto', 2: 'N2 · Y media', 3: 'N3 · Cuartos' };
+        btn.textContent = labels[i] + doneMark;
+        if (i === state.level) {
+          btn.classList.remove('bg-white');
+          btn.classList.add('bg-mint');
+        } else {
+          btn.classList.remove('bg-mint');
+          btn.classList.add('bg-white');
+        }
+      }
+
+      document.getElementById('phase-badge').textContent = `Nivel ${state.level} · Fase ${state.phase}/3`;
+      const phaseNames = {
+        1: 'Relaciona el reloj de aguja con su hora digital',
+        2: 'Ahora al revés: elige el reloj de aguja correcto',
+        3: 'Escribe la hora con el teclado táctil',
+      };
+      document.getElementById('phase-title').textContent = phaseNames[state.phase];
+
+      const starsEl = document.getElementById('round-stars');
+      starsEl.innerHTML = '';
+      for (let i = 0; i < ROUNDS_PER_PHASE; i++) {
+        const span = document.createElement('span');
+        span.textContent = i < state.roundIdx ? '⭐' : '☆';
+        span.className = i < state.roundIdx ? 'scale-110 transition-transform' : 'opacity-40';
+        starsEl.appendChild(span);
+      }
+      document.getElementById('score-pill').textContent = `⭐ ${state.score}`;
+    }
+
+    function toggleHint() {
+      state.hintVisible = !state.hintVisible;
+      const hintBox = document.getElementById('hint-box');
+      if (state.hintVisible) {
+        const current = state.rounds[state.roundIdx];
+        hintBox.textContent = buildHintText(current.h, current.m);
+        hintBox.classList.remove('hidden');
+        sfxTap();
+      } else {
+        hintBox.classList.add('hidden');
+      }
+    }
+
+    function renderRound() {
+      state.selectedOptionKey = null;
+      state.locked = false;
+      state.typedDigits = '';
+      state.hintVisible = false;
+      document.getElementById('hint-box').classList.add('hidden');
+
+      updateHeaderUI();
+      const target = state.rounds[state.roundIdx];
+      const rim = LEVEL_META[state.level].rim;
+      const targetContainer = document.getElementById('target-container');
+      const slotContainer = document.getElementById('slot-container');
+      const interactionArea = document.getElementById('interaction-area');
+      const panelTitle = document.getElementById('panel-title');
+      const panelTip = document.getElementById('panel-tip');
+
+      if (state.phase === 1) {
+        // FASE 1: Reloj de aguja -> Arrastrar/tocar hora digital al lado
+        setMascotState('normal', 'Mira bien las agujas y pon al lado la hora digital correcta.');
+        panelTitle.textContent = '🔢 Relojes digitales';
+        panelTip.textContent = 'Arrastra o toca';
+
+        targetContainer.innerHTML = `
+          <div class="bg-white/80 comic-card rounded-3xl p-2.5">
+            ${createAnalogClockSVG(target.h, target.m, 185, rim)}
+          </div>
+        `;
+
+        slotContainer.innerHTML = `
+          <div id="drop-zone" class="drop-zone bg-white/75 rounded-3xl w-44 sm:w-48 h-28 flex flex-col items-center justify-center p-3 text-center cursor-pointer">
+            <span class="text-2xl mb-1">⌚</span>
+            <span class="font-title font-bold text-xs sm:text-sm text-ink/70 leading-tight">Pon aquí la hora digital</span>
+          </div>
+        `;
+
+        const options = generateOptions(target, state.level);
+        interactionArea.innerHTML = `<div class="grid grid-cols-2 gap-3 w-full max-w-sm" id="options-grid"></div>`;
+        const grid = document.getElementById('options-grid');
+
+        options.forEach((opt) => {
+          const card = document.createElement('div');
+          const optKey = `${opt.h}:${opt.m}`;
+          card.className = 'draggable-item comic-card bg-[#1E1B4B] rounded-2xl p-4 flex flex-col items-center justify-center min-h-[96px]';
+          card.dataset.h = opt.h;
+          card.dataset.m = opt.m;
+          card.dataset.key = optKey;
+          card.innerHTML = formatDigitalColored(opt.h, opt.m, 'text-3xl sm:text-4xl');
+          attachDragAndTap(card, opt);
+          grid.appendChild(card);
+        });
+
+        setupDropZoneTap();
+
+      } else if (state.phase === 2) {
+        // FASE 2: Hora digital -> Arrastrar/tocar reloj de aguja al lado
+        setMascotState('normal', '¡Ahora al revés! Lee esta hora digital y coloca al lado su reloj de aguja.');
+        panelTitle.textContent = '⏰ Relojes de aguja';
+        panelTip.textContent = 'Arrastra o toca';
+
+        targetContainer.innerHTML = `
+          <div class="comic-card bg-[#1E1B4B] rounded-3xl px-6 py-5 flex flex-col items-center justify-center min-w-[180px]">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-1">Hora digital</span>
+            ${formatDigitalColored(target.h, target.m, 'text-5xl')}
+          </div>
+        `;
+
+        slotContainer.innerHTML = `
+          <div id="drop-zone" class="drop-zone bg-white/75 rounded-full w-44 h-44 sm:w-48 sm:h-48 flex flex-col items-center justify-center p-4 text-center cursor-pointer">
+            <span class="text-3xl mb-1">🕰️</span>
+            <span class="font-title font-bold text-xs sm:text-sm text-ink/70 leading-tight">Pon aquí el reloj de aguja</span>
+          </div>
+        `;
+
+        const options = generateOptions(target, state.level);
+        interactionArea.innerHTML = `<div class="grid grid-cols-2 gap-3 w-full max-w-sm" id="options-grid"></div>`;
+        const grid = document.getElementById('options-grid');
+
+        options.forEach((opt) => {
+          const card = document.createElement('div');
+          const optKey = `${opt.h}:${opt.m}`;
+          card.className = 'draggable-item comic-card bg-white rounded-2xl p-2 flex items-center justify-center';
+          card.dataset.h = opt.h;
+          card.dataset.m = opt.m;
+          card.dataset.key = optKey;
+          card.innerHTML = createAnalogClockSVG(opt.h, opt.m, 118, rim);
+          attachDragAndTap(card, opt);
+          grid.appendChild(card);
+        });
+
+        setupDropZoneTap();
+
+      } else {
+        // FASE 3: Teclado táctil (y teclado físico)
+        setMascotState('normal', '¡Último reto! Mira el reloj y escribe la hora con el teclado táctil.');
+        panelTitle.textContent = '⌨️ Teclado del reloj';
+        panelTip.textContent = 'Toca o teclea';
+
+        targetContainer.innerHTML = `
+          <div class="bg-white/80 comic-card rounded-3xl p-2.5">
+            ${createAnalogClockSVG(target.h, target.m, 185, rim)}
+          </div>
+        `;
+
+        slotContainer.innerHTML = `
+          <div class="comic-card bg-[#2D1B4E] rounded-3xl p-3.5 flex flex-col items-center">
+            <span class="text-[11px] font-extrabold text-amber-300 uppercase tracking-wider mb-1.5">Tu reloj digital</span>
+            <div class="flex items-center gap-1.5" id="keypad-display">
+              <div class="digit-slot w-10 h-14 text-3xl digital-font font-bold" style="color:#FF6B6B" id="dslot-0">_</div>
+              <div class="digit-slot w-10 h-14 text-3xl digital-font font-bold" style="color:#FF6B6B" id="dslot-1">_</div>
+              <span class="text-white font-title font-bold text-3xl px-0.5">:</span>
+              <div class="digit-slot w-10 h-14 text-3xl digital-font font-bold" style="color:#60A5FA" id="dslot-2">_</div>
+              <div class="digit-slot w-10 h-14 text-3xl digital-font font-bold" style="color:#60A5FA" id="dslot-3">_</div>
+            </div>
+            <span class="text-[11px] font-bold text-white/75 mt-1.5">Ejemplo: 03:00 (o 300)</span>
+          </div>
+        `;
+
+        interactionArea.innerHTML = `
+          <div class="w-full max-w-xs space-y-2.5">
+            <div class="grid grid-cols-3 gap-2">
+              ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `
+                <button type="button" class="comic-btn bg-white hover:bg-amber-50 rounded-2xl py-3 font-title font-bold text-2xl text-ink" onclick="pressDigit('${n}')">${n}</button>
+              `).join('')}
+              <button type="button" class="comic-btn bg-rose-200 hover:bg-rose-300 rounded-2xl py-3 font-title font-bold text-xl text-ink" onclick="pressBackspace()" title="Borrar">⌫</button>
+              <button type="button" class="comic-btn bg-white hover:bg-amber-50 rounded-2xl py-3 font-title font-bold text-2xl text-ink" onclick="pressDigit('0')">0</button>
+              <button type="button" class="comic-btn bg-mint hover:bg-teal-300 rounded-2xl py-3 font-title font-bold text-lg text-ink" onclick="checkTypedTime()">✓ Listo</button>
+            </div>
+          </div>
+        `;
+        updateKeypadDisplay();
+      }
+    }
+
+    // =========================================================================
+    // 7. CONTROL HÍBRIDO: POINTER EVENTS DRAG + TAP-TO-PLACE
+    // =========================================================================
+    let activeDrag = null;
+
+    function attachDragAndTap(card, opt) {
+      card.addEventListener('pointerdown', (e) => {
+        if (state.locked) return;
+        e.preventDefault();
+        card.setPointerCapture(e.pointerId);
+
+        const startX = e.clientX;
+        const startY = e.clientY;
+        let moved = false;
+        let ghost = null;
+
+        const onMove = (ev) => {
+          const dx = ev.clientX - startX;
+          const dy = ev.clientY - startY;
+          if (!moved && Math.hypot(dx, dy) > 8) {
+            moved = true;
+            sfxPick();
+            clearSelection();
+            ghost = card.cloneNode(true);
+            ghost.classList.add('drag-ghost');
+            ghost.style.width = `${card.offsetWidth}px`;
+            ghost.style.left = `${ev.clientX}px`;
+            ghost.style.top = `${ev.clientY}px`;
+            document.body.appendChild(ghost);
+            card.style.opacity = '0.35';
+          }
+          if (moved && ghost) {
+            ghost.style.left = `${ev.clientX}px`;
+            ghost.style.top = `${ev.clientY}px`;
+            const tilt = Math.max(-12, Math.min(12, dx * 0.08));
+            ghost.style.transform = `translate(-50%, -50%) rotate(${tilt}deg) scale(1.06)`;
+            highlightDropZoneIfOver(ev.clientX, ev.clientY);
+          }
+        };
+
+        const onUp = (ev) => {
+          card.removeEventListener('pointermove', onMove);
+          card.removeEventListener('pointerup', onUp);
+          card.removeEventListener('pointercancel', onUp);
+          if (ghost) {
+            ghost.remove();
+            card.style.opacity = '';
+          }
+          const dz = document.getElementById('drop-zone');
+          if (dz) dz.classList.remove('hover-active');
+
+          if (moved) {
+            if (isOverDropZone(ev.clientX, ev.clientY)) {
+              evaluateChoice(opt, card);
+            }
+          } else {
+            // Fue un toque/clic: modo accesible tap-to-select + tap-to-drop
+            handleCardTap(card, opt);
+          }
+        };
+
+        card.addEventListener('pointermove', onMove);
+        card.addEventListener('pointerup', onUp);
+        card.addEventListener('pointercancel', onUp);
+      });
+    }
+
+    function isOverDropZone(x, y) {
+      const dz = document.getElementById('drop-zone');
+      if (!dz) return false;
+      const r = dz.getBoundingClientRect();
+      const pad = 24;
+      return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+    }
+
+    function highlightDropZoneIfOver(x, y) {
+      const dz = document.getElementById('drop-zone');
+      if (!dz) return;
+      if (isOverDropZone(x, y)) dz.classList.add('hover-active');
+      else dz.classList.remove('hover-active');
+    }
+
+    function clearSelection() {
+      state.selectedOptionKey = null;
+      document.querySelectorAll('.draggable-item.selected').forEach((el) => el.classList.remove('selected'));
+      const dz = document.getElementById('drop-zone');
+      if (dz) dz.classList.remove('tap-ready');
+    }
+
+    let selectedOptionObj = null;
+    let selectedCardEl = null;
+
+    function handleCardTap(card, opt) {
+      const key = `${opt.h}:${opt.m}`;
+      if (state.selectedOptionKey === key) {
+        // Segundo toque sobre la misma tarjeta la coloca directamente
+        evaluateChoice(opt, card);
+        return;
+      }
+      clearSelection();
+      sfxTap();
+      state.selectedOptionKey = key;
+      selectedOptionObj = opt;
+      selectedCardEl = card;
+      card.classList.add('selected');
+      const dz = document.getElementById('drop-zone');
+      if (dz) dz.classList.add('tap-ready');
+    }
+
+    function setupDropZoneTap() {
+      const dz = document.getElementById('drop-zone');
+      if (!dz) return;
+      dz.addEventListener('click', () => {
+        if (state.locked || !selectedOptionObj) return;
+        evaluateChoice(selectedOptionObj, selectedCardEl);
+      });
+    }
+
+    // =========================================================================
+    // 8. TECLADO TÁCTIL Y FÍSICO (FASE 3)
+    // =========================================================================
+    function updateKeypadDisplay() {
+      const digits = state.typedDigits;
+      for (let i = 0; i < 4; i++) {
+        const slot = document.getElementById(`dslot-${i}`);
+        if (!slot) continue;
+        slot.textContent = digits[i] !== undefined ? digits[i] : '_';
+        slot.classList.toggle('active-slot', i === digits.length && digits.length < 4);
+      }
+    }
+
+    function pressDigit(d) {
+      if (state.locked || state.phase !== 3) return;
+      if (state.typedDigits.length >= 4) return;
+      sfxTap();
+      state.typedDigits += d;
+      updateKeypadDisplay();
+    }
+
+    function pressBackspace() {
+      if (state.locked || state.phase !== 3) return;
+      if (!state.typedDigits.length) return;
+      sfxTap();
+      state.typedDigits = state.typedDigits.slice(0, -1);
+      updateKeypadDisplay();
+    }
+
+    function checkTypedTime() {
+      if (state.locked || state.phase !== 3) return;
+      const raw = state.typedDigits;
+      if (raw.length < 3) {
+        sfxError();
+        setMascotState('confused', 'Escribe primero la hora y los minutos (por ejemplo 03:00).');
+        return;
+      }
+      let h, m;
+      if (raw.length === 3) {
+        h = parseInt(raw.slice(0, 1), 10);
+        m = parseInt(raw.slice(1, 3), 10);
+      } else {
+        h = parseInt(raw.slice(0, 2), 10);
+        m = parseInt(raw.slice(2, 4), 10);
+      }
+      const target = state.rounds[state.roundIdx];
+      // Acepta formato 12h exacto (ej. 03:00) y también 24h equivalente (ej. 15:00)
+      const h12 = h === 0 ? 12 : (h > 12 ? h - 12 : h);
+      if (h12 === target.h && m === target.m) {
+        handleCorrectAnswer(target);
+      } else {
+        sfxError();
+        setMascotState('confused', `¡Casi! Has escrito ${pad2(h)}:${pad2(m)}. Fíjate bien en la aguja roja (horas) y la azul (minutos) o pulsa 🔍 Pista.`);
+        state.typedDigits = '';
+        updateKeypadDisplay();
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (state.phase !== 3 || state.locked) return;
+      if (document.getElementById('rule-modal').classList.contains('flex')) return;
+      if (document.getElementById('level-modal').classList.contains('flex')) return;
+      if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
+        pressDigit(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        pressBackspace();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        checkTypedTime();
+      }
+    });
+
+    // =========================================================================
+    // 9. EVALUACIÓN DE RESPUESTAS Y AVANCE DE FASES / NIVELES
+    // =========================================================================
+    function evaluateChoice(opt, cardEl) {
+      if (state.locked) return;
+      clearSelection();
+      const target = state.rounds[state.roundIdx];
+      if (opt.h === target.h && opt.m === target.m) {
+        // Coloca el resultado visualmente en el hueco
+        const dz = document.getElementById('drop-zone');
+        if (dz) {
+          dz.className = 'comic-card bg-emerald-100 rounded-3xl p-3 flex items-center justify-center border-emerald-600';
+          if (state.phase === 1) {
+            dz.innerHTML = `<div class="bg-[#1E1B4B] rounded-2xl px-5 py-3">${formatDigitalColored(target.h, target.m, 'text-4xl')}</div>`;
+          } else {
+            dz.innerHTML = createAnalogClockSVG(target.h, target.m, 165, '#4ECDC4');
+          }
+        }
+        handleCorrectAnswer(target);
+      } else {
+        sfxError();
+        if (cardEl) cardEl.classList.add('tried');
+        let msg = `¡Ups! Esa opción es ${formatDigital(opt.h, opt.m)}. `;
+        if (target.m === 45 && opt.h === ((target.h % 12) + 1)) {
+          msg += `Recuerda: en «menos cuarto» la aguja roja todavía está en la hora anterior.`;
+        } else if (opt.h === target.h && opt.m !== target.m) {
+          msg += `La hora está bien, ¡pero fíjate en la aguja azul de los minutos!`;
+        } else {
+          msg += `Fíjate en la aguja roja corta para saber la hora.`;
+        }
+        setMascotState('confused', msg);
+      }
+    }
+
+    function handleCorrectAnswer(target) {
+      state.locked = true;
+      state.score += 10;
+      sfxSuccess();
+      setMascotState('happy', `¡Genial! ${spokenTime(target.h, target.m)} (${formatDigital(target.h, target.m)}) 🎉`);
+      launchConfetti(35);
+
+      setTimeout(() => {
+        state.roundIdx++;
+        if (state.roundIdx < ROUNDS_PER_PHASE) {
+          renderRound();
+        } else if (state.phase < 3) {
+          state.phase++;
+          state.roundIdx = 0;
+          state.rounds = generatePhaseRounds(state.level);
+          renderRound();
+        } else {
+          // Nivel completo
+          state.completedLevels.add(state.level);
+          updateHeaderUI();
+          sfxFanfare();
+          launchConfetti(110);
+          showLevelCompleteModal();
+        }
+      }, 1350);
+    }
+
+    function showLevelCompleteModal() {
+      const modal = document.getElementById('level-modal');
+      const emoji = document.getElementById('modal-emoji');
+      const title = document.getElementById('modal-title');
+      const sub = document.getElementById('modal-subtitle');
+      const nextBtn = document.getElementById('modal-next-btn');
+
+      if (state.level < 3) {
+        emoji.textContent = '🎉';
+        title.textContent = `¡Nivel ${state.level} superado!`;
+        sub.textContent = `Has dominado las 3 fases de ${LEVEL_META[state.level].name}. ¿Listo para el siguiente reto?`;
+        nextBtn.textContent = `Ir al Nivel ${state.level + 1} ➜`;
+        nextBtn.style.display = 'inline-flex';
+      } else {
+        emoji.textContent = '🏆';
+        title.textContent = '¡Maestro Relojero!';
+        sub.textContent = '¡Increíble! Ya sabes leer en punto, y media, y cuarto y menos cuarto en cualquier reloj.';
+        nextBtn.textContent = 'Volver al Nivel 1';
+        nextBtn.style.display = 'inline-flex';
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLevelModal() {
+      const modal = document.getElementById('level-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function replayCurrentLevel() {
+      closeLevelModal();
+      selectLevel(state.level);
+    }
+
+    function goNextLevel() {
+      closeLevelModal();
+      selectLevel(state.level < 3 ? state.level + 1 : 1);
+    }
+
+    function selectLevel(lvl) {
+      state.level = lvl;
+      state.phase = 1;
+      state.roundIdx = 0;
+      state.rounds = generatePhaseRounds(lvl);
+      sfxTap();
+      renderRound();
+    }
+
+    // =========================================================================
+    // 10. MODAL LA REGLA DEL RELOJ
+    // =========================================================================
+    function buildRuleClocks() {
+      const examples = [
+        { h: 3, m: 0, label: 'En punto', sub: 'Azul en el 12 → :00', rim: '#4ECDC4' },
+        { h: 3, m: 15, label: 'Y cuarto', sub: 'Azul en el 3 → :15', rim: '#54C6EB' },
+        { h: 3, m: 30, label: 'Y media', sub: 'Azul en el 6 → :30', rim: '#FFD93D' },
+        { h: 3, m: 45, label: 'Menos cuarto', sub: 'Azul en el 9 → :45', rim: '#FF85A1' },
+      ];
+      const container = document.getElementById('rule-clocks-grid');
+      container.innerHTML = examples.map((ex) => `
+        <div class="comic-card bg-amber-50/70 rounded-2xl p-2.5 flex flex-col items-center text-center">
+          ${createAnalogClockSVG(ex.h, ex.m, 104, ex.rim)}
+          <div class="mt-1.5 bg-[#1E1B4B] rounded-xl px-2.5 py-0.5">
+            ${formatDigitalColored(ex.h, ex.m, 'text-lg')}
+          </div>
+          <strong class="font-title text-sm mt-1">${ex.label}</strong>
+          <span class="text-[11px] font-bold text-ink/70 leading-tight">${ex.sub}</span>
+        </div>
+      `).join('');
+    }
+
+    function openRuleModal() {
+      sfxTap();
+      const modal = document.getElementById('rule-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeRuleModal() {
+      const modal = document.getElementById('rule-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('rule-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'rule-modal') closeRuleModal();
+    });
+
+    // =========================================================================
+    // 11. ARRANQUE INICIAL
+    // =========================================================================
+    buildRuleClocks();
+    state.rounds = generatePhaseRounds(1);
+    renderRound();
+  </script>
+</body>
+</html>
