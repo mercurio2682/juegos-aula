@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>La Selva de los Posesivos - 5.º de Primaria</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --jungle-dark: #143627;
+      --jungle-mid: #1f513b;
+      --gold-accent: #f59e0b;
+      --parchment: #fef6e4;
+      --parchment-border: #d9a05b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Nunito', sans-serif;
+      background-color: var(--jungle-dark);
+      color: #1e293b;
+      overflow-x: hidden;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Estilo pergamino para el panel de preguntas */
+    .parchment-card {
+      background: linear-gradient(180deg, #fffaf0 0%, #faebd0 100%);
+      border: 4px solid #b47b38;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35), inset 0 0 18px rgba(180, 123, 56, 0.25);
+    }
+
+    /* Botones táctiles estilo aventura 3D */
+    .adventure-btn {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, background-color 0.15s ease;
+      box-shadow: 0 5px 0 #925c20;
+    }
+    .adventure-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #925c20;
+    }
+
+    .option-btn {
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      border: 3px solid #cbd5e1;
+      box-shadow: 0 5px 0 #94a3b8;
+      transition: all 0.14s ease;
+    }
+    .option-btn:hover:not(:disabled) {
+      border-color: #f59e0b;
+      background: #fffbeb;
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 #d97706;
+    }
+    .option-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #94a3b8;
+    }
+    .option-btn.correct {
+      background: linear-gradient(180deg, #4ade80 0%, #22c55e 100%) !important;
+      border-color: #15803d !important;
+      color: #ffffff !important;
+      box-shadow: 0 5px 0 #15803d !important;
+    }
+    .option-btn.wrong {
+      background: linear-gradient(180deg, #f87171 0%, #ef4444 100%) !important;
+      border-color: #b91c1c !important;
+      color: #ffffff !important;
+      box-shadow: 0 5px 0 #b91c1c !important;
+      animation: shake 0.4s ease-in-out;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    @keyframes pulseBlank {
+      0%, 100% { background-color: #fef08a; border-color: #eab308; }
+      50% { background-color: #fde047; border-color: #ca8a04; }
+    }
+
+    .blank-slot {
+      display: inline-block;
+      min-width: 90px;
+      padding: 0 12px;
+      margin: 0 4px;
+      border-bottom: 4px dashed #ca8a04;
+      border-radius: 8px;
+      background-color: #fef08a;
+      color: #854d0e;
+      font-weight: 800;
+      text-align: center;
+      animation: pulseBlank 2s infinite;
+    }
+    .blank-slot.filled-ok {
+      animation: none;
+      background-color: #bbf7d0;
+      border-bottom: 4px solid #16a34a;
+      color: #14532d;
+    }
+    .blank-slot.filled-err {
+      animation: none;
+      background-color: #fecaca;
+      border-bottom: 4px solid #dc2626;
+      color: #7f1d1d;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="bg-emerald-950 text-slate-800">
+
+  <!-- BARRA SUPERIOR (HUD) -->
+  <header class="w-full bg-emerald-900/95 border-b-4 border-emerald-700 px-3 py-2 sm:px-6 flex flex-wrap items-center justify-between gap-2 z-20 shadow-lg">
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div class="w-10 h-10 rounded-xl bg-amber-500 border-2 border-amber-200 flex items-center justify-center text-xl shadow">
+        🧭
+      </div>
+      <div>
+        <h1 class="text-white font-display text-lg sm:text-xl leading-tight tracking-wide">La Selva de los Posesivos</h1>
+        <p id="hud-level-label" class="text-emerald-200 text-xs font-bold">5.º Primaria · Selecciona dificultad</p>
+      </div>
+    </div>
+
+    <!-- Indicadores de partida activa -->
+    <div id="hud-stats" class="hidden flex items-center gap-2 sm:gap-4">
+      <!-- Vidas / Brújulas -->
+      <div id="hud-lives" class="flex items-center bg-emerald-950/80 px-2.5 py-1 rounded-xl border border-emerald-600" title="Vidas restantes">
+        <span class="text-lg sm:text-xl">❤️</span>
+        <span class="text-lg sm:text-xl">❤️</span>
+        <span class="text-lg sm:text-xl">❤️</span>
+      </div>
+
+      <!-- Progreso -->
+      <div class="bg-emerald-950/80 px-3 py-1 rounded-xl border border-emerald-600 text-center">
+        <span class="text-[10px] uppercase text-emerald-300 block font-bold leading-none">Tramo</span>
+        <span id="hud-progress" class="text-white font-display text-sm sm:text-base font-bold">1 / 10</span>
+      </div>
+
+      <!-- Racha -->
+      <div class="hidden sm:block bg-emerald-950/80 px-3 py-1 rounded-xl border border-emerald-600 text-center">
+        <span class="text-[10px] uppercase text-amber-300 block font-bold leading-none">Racha</span>
+        <span id="hud-streak" class="text-amber-400 font-display text-sm sm:text-base font-bold">🔥 0</span>
+      </div>
+
+      <!-- Puntos -->
+      <div class="bg-amber-500/20 px-3 py-1 rounded-xl border border-amber-400/60 text-center">
+        <span class="text-[10px] uppercase text-amber-200 block font-bold leading-none">Puntos</span>
+        <span id="hud-score" class="text-amber-300 font-display text-sm sm:text-base font-bold">0</span>
+      </div>
+    </div>
+
+    <!-- Controles globales: Cambiar nivel y Sonido -->
+    <div class="flex items-center gap-2">
+      <button id="btn-change-level" onclick="showMenuScreen()" class="hidden px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold border border-emerald-500 transition cursor-pointer">
+        ⚙️ Nivel
+      </button>
+      <button id="btn-sound" onclick="toggleSound()" aria-label="Activar o desactivar sonido" class="w-10 h-10 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white flex items-center justify-center border border-emerald-600 text-lg transition cursor-pointer">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="flex-1 flex flex-col max-w-5xl w-full mx-auto p-2 sm:p-4 gap-3 justify-between">
+
+    <!-- ESCENARIO CANVAS 2D (Siempre visible como fondo vivo o escenario activo) -->
+    <section class="relative w-full h-48 sm:h-64 md:h-72 rounded-2xl overflow-hidden border-4 border-emerald-800 shadow-2xl bg-sky-200">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Cartel flotante de obstáculo actual -->
+      <div id="obstacle-badge" class="hidden absolute top-3 left-3 bg-emerald-950/85 backdrop-blur-sm text-amber-300 px-3 py-1 rounded-full text-xs sm:text-sm font-bold border border-amber-500/50 flex items-center gap-1.5 shadow">
+        <span id="obstacle-icon">🌉</span>
+        <span id="obstacle-name">Puente roto</span>
+      </div>
+
+      <!-- Feedback flotante animado sobre el canvas -->
+      <div id="canvas-toast" class="pointer-events-none opacity-0 transition-opacity duration-300 absolute inset-0 flex items-center justify-center">
+        <div id="canvas-toast-text" class="px-6 py-2.5 rounded-2xl font-display text-xl sm:text-3xl font-bold text-white shadow-2xl border-2 border-white transform scale-95 transition-transform">
+          ¡Genial!
+        </div>
+      </div>
+    </section>
+
+    <!-- PANTALLA 1: MENÚ DE SELECCIÓN DE NIVEL -->
+    <section id="screen-menu" class="parchment-card rounded-3xl p-4 sm:p-7 flex-1 flex flex-col justify-center">
+      <div class="text-center max-w-2xl mx-auto mb-5">
+        <span class="inline-block bg-amber-200 text-amber-900 text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full mb-2 border border-amber-400">
+          Lengua Castellana · 5.º de Primaria
+        </span>
+        <h2 class="text-2xl sm:text-4xl font-display font-bold text-emerald-950 mb-2">
+          ¡Ayuda a Leo a cruzar la selva!
+        </h2>
+        <p class="text-slate-700 text-sm sm:text-base font-semibold">
+          Elige el posesivo correcto en cada oración para reparar puentes, esquivar cocodrilos y superar todas las trampas de la expedición.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+        <!-- Nivel 1 -->
+        <button onclick="startGame(1)" class="text-left p-4 rounded-2xl bg-white hover:bg-emerald-50 border-3 border-emerald-500 shadow-md hover:shadow-xl transition transform hover:-translate-y-1 flex flex-col justify-between cursor-pointer group">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-2xl">🌱</span>
+              <span class="bg-emerald-100 text-emerald-800 text-xs font-extrabold px-2.5 py-0.5 rounded-full">Nivel 1</span>
+            </div>
+            <h3 class="font-display text-xl font-bold text-emerald-950 group-hover:text-emerald-700">Explorador Novato</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
+              Posesivos básicos delante del sustantivo (<em>mi, mis, tu, tus, su, sus, nuestro/a, vuestro/a</em>) y concordancia.
+            </p>
+          </div>
+          <div class="mt-4 pt-2 border-t border-slate-100 flex items-center justify-between text-emerald-700 font-bold text-sm">
+            <span>10 desafíos</span>
+            <span>Jugar →</span>
+          </div>
+        </button>
+
+        <!-- Nivel 2 -->
+        <button onclick="startGame(2)" class="text-left p-4 rounded-2xl bg-white hover:bg-amber-50 border-3 border-amber-500 shadow-md hover:shadow-xl transition transform hover:-translate-y-1 flex flex-col justify-between cursor-pointer group">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-2xl">🧭</span>
+              <span class="bg-amber-100 text-amber-800 text-xs font-extrabold px-2.5 py-0.5 rounded-full">Nivel 2</span>
+            </div>
+            <h3 class="font-display text-xl font-bold text-amber-950 group-hover:text-amber-700">Aventurero Experto</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
+              Un poseedor frente a varios poseedores y formas plenas (<em>mío, tuyo, suyo, mía, tuya, suya</em>).
+            </p>
+          </div>
+          <div class="mt-4 pt-2 border-t border-slate-100 flex items-center justify-between text-amber-700 font-bold text-sm">
+            <span>10 desafíos</span>
+            <span>Jugar →</span>
+          </div>
+        </button>
+
+        <!-- Nivel 3 -->
+        <button onclick="startGame(3)" class="text-left p-4 rounded-2xl bg-white hover:bg-rose-50 border-3 border-rose-500 shadow-md hover:shadow-xl transition transform hover:-translate-y-1 flex flex-col justify-between cursor-pointer group">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-2xl">👑</span>
+              <span class="bg-rose-100 text-rose-800 text-xs font-extrabold px-2.5 py-0.5 rounded-full">Nivel 3</span>
+            </div>
+            <h3 class="font-display text-xl font-bold text-rose-950 group-hover:text-rose-700">Maestro de la Selva</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
+              Pronombres vs. determinantes, tilde diacrítica (<em>tu/tú, mi/mí</em>) y errores frecuentes de uso.
+            </p>
+          </div>
+          <div class="mt-4 pt-2 border-t border-slate-100 flex items-center justify-between text-rose-700 font-bold text-sm">
+            <span>10 desafíos</span>
+            <span>Jugar →</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- PANTALLA 2: JUEGO ACTIVO (ORACIÓN + 4 BOTONES TÁCTILES + EXPLICACIÓN) -->
+    <section id="screen-play" class="hidden parchment-card rounded-3xl p-4 sm:p-6 flex-1 flex flex-col justify-between gap-4">
+      <!-- Pista de contexto / poseedor -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="question-clue" class="inline-flex items-center gap-1.5 bg-amber-200/80 text-amber-950 text-xs sm:text-sm font-bold px-3 py-1 rounded-full border border-amber-400">
+          💡 Pista: Fíjate en quién posee el objeto
+        </span>
+        <span class="text-xs text-slate-500 font-bold hidden md:inline">
+          Teclado: pulsa 1, 2, 3 o 4
+        </span>
+      </div>
+
+      <!-- Oración principal con hueco -->
+      <div class="bg-white/90 rounded-2xl p-4 sm:p-6 border-2 border-amber-300 shadow-inner flex items-center justify-center min-h-[96px]">
+        <p id="sentence-display" class="text-lg sm:text-2xl md:text-[26px] font-bold text-slate-800 text-center leading-relaxed">
+          Cargando oración...
+        </p>
+      </div>
+
+      <!-- Panel de feedback pedagógico (aparece al responder) -->
+      <div id="feedback-box" class="hidden rounded-2xl p-3.5 sm:p-4 border-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <span id="feedback-icon" class="text-2xl sm:text-3xl mt-0.5">✅</span>
+          <div>
+            <h4 id="feedback-title" class="font-display font-bold text-base sm:text-lg">¡Respuesta correcta!</h4>
+            <p id="feedback-explanation" class="text-xs sm:text-sm font-semibold leading-snug"></p>
+          </div>
+        </div>
+        <button id="btn-next" onclick="nextQuestion()" class="w-full sm:w-auto shrink-0 px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-emerald-950 font-display font-bold text-base sm:text-lg adventure-btn cursor-pointer">
+          Continuar ➜
+        </button>
+      </div>
+
+      <!-- 4 Opciones táctiles grandes -->
+      <div id="options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+        <!-- Se rellena dinámicamente -->
+      </div>
+    </section>
+
+    <!-- PANTALLA 3: RESUMEN FINAL DE EXPEDICIÓN -->
+    <section id="screen-summary" class="hidden parchment-card rounded-3xl p-5 sm:p-8 flex-1 flex flex-col items-center justify-center text-center">
+      <div id="summary-medal" class="text-5xl sm:text-6xl mb-2">🏆</div>
+      <h2 id="summary-title" class="font-display text-2xl sm:text-4xl font-bold text-emerald-950 mb-1">
+        ¡Expedición Completada!
+      </h2>
+      <p id="summary-subtitle" class="text-slate-700 font-semibold text-sm sm:text-base max-w-lg mb-5">
+        Has demostrado un gran dominio de los posesivos en la selva.
+      </p>
+
+      <!-- Tarjetas de estadísticas -->
+      <div class="grid grid-cols-3 gap-3 sm:gap-4 w-full max-w-lg mb-6">
+        <div class="bg-white rounded-2xl p-3 border-2 border-amber-300 shadow">
+          <span class="text-xs font-bold text-slate-500 uppercase block">Puntos</span>
+          <span id="stat-score" class="font-display text-2xl sm:text-3xl font-bold text-amber-600">0</span>
+        </div>
+        <div class="bg-white rounded-2xl p-3 border-2 border-emerald-300 shadow">
+          <span class="text-xs font-bold text-slate-500 uppercase block">Aciertos</span>
+          <span id="stat-correct" class="font-display text-2xl sm:text-3xl font-bold text-emerald-600">0</span>
+        </div>
+        <div class="bg-white rounded-2xl p-3 border-2 border-rose-300 shadow">
+          <span class="text-xs font-bold text-slate-500 uppercase block">Fallos</span>
+          <span id="stat-wrong" class="font-display text-2xl sm:text-3xl font-bold text-rose-600">0</span>
+        </div>
+      </div>
+
+      <!-- Botones finales -->
+      <div class="flex flex-col sm:flex-row gap-3 w-full max-w-md">
+        <button onclick="restartCurrentLevel()" class="flex-1 py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-display font-bold text-lg shadow-lg border-b-4 border-emerald-800 active:translate-y-1 transition cursor-pointer">
+          🔄 Repetir Nivel
+        </button>
+        <button onclick="showMenuScreen()" class="flex-1 py-3.5 px-5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-emerald-950 font-display font-bold text-lg adventure-btn cursor-pointer">
+          🗺️ Elegir otro Nivel
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /* =========================================================================
+       1. BANCO PEDAGÓGICO DE PREGUNTAS (5.º DE EDUCACIÓN PRIMARIA)
+       36 oraciones divididas en 3 niveles (12 por nivel).
+       ========================================================================= */
+    const QUESTION_BANK = {
+      1: [
+        {
+          before: "Yo siempre guardo",
+          after: "brújula en el bolsillo derecho.",
+          correct: "mi",
+          options: ["mi", "mis", "mío", "tu"],
+          clue: "Poseedor: Yo (1.ª persona singular) + 'brújula' (singular)",
+          explanation: "Usamos 'mi' porque el poseedor soy yo (1.ª persona) y 'brújula' está en singular."
+        },
+        {
+          before: "Lucía, no olvides ponerte",
+          after: "botas de montaña antes de cruzar el río.",
+          correct: "tus",
+          options: ["tu", "tus", "tuyas", "sus"],
+          clue: "Poseedor: Tú (Lucía) + 'botas' (plural)",
+          explanation: "'Botas' está en plural y pertenecen a Lucía (tú), por eso corresponde el determinante 'tus'."
+        },
+        {
+          before: "Nosotros hemos montado",
+          after: "tienda de campaña junto a las palmeras.",
+          correct: "nuestra",
+          options: ["nuestro", "nuestra", "nuestros", "vuestra"],
+          clue: "Poseedores: Nosotros + 'tienda' (femenino singular)",
+          explanation: "El posesivo concuerda en género y número con 'tienda' (femenino singular): 'nuestra tienda'."
+        },
+        {
+          before: "El explorador perdió",
+          after: "prismáticos cuando saltó sobre el tronco.",
+          correct: "sus",
+          options: ["su", "sus", "suyos", "mis"],
+          clue: "Poseedor: Él (el explorador) + 'prismáticos' (plural)",
+          explanation: "Como 'prismáticos' es plural y pertenece al explorador (él), usamos 'sus'."
+        },
+        {
+          before: "Vosotros tenéis que preparar",
+          after: "mochilas antes de que anochezca.",
+          correct: "vuestras",
+          options: ["vuestros", "vuestras", "nuestras", "sus"],
+          clue: "Poseedores: Vosotros + 'mochilas' (femenino plural)",
+          explanation: "'Mochilas' es femenino plural y pertenece a vosotros, así que debe ser 'vuestras'."
+        },
+        {
+          before: "Ana y yo compartimos",
+          after: "cantimplora con agua fresca.",
+          correct: "nuestra",
+          options: ["nuestro", "nuestra", "nuestros", "su"],
+          clue: "Poseedores: Ana y yo (nosotros) + 'cantimplora' (femenino singular)",
+          explanation: "'Ana y yo' equivale a 'nosotros/as'. Como 'cantimplora' es femenino singular, usamos 'nuestra'."
+        },
+        {
+          before: "Marcos, ¿dónde has dejado",
+          after: "mapa del tesoro?",
+          correct: "tu",
+          options: ["tu", "tus", "tuyo", "mi"],
+          clue: "Poseedor: Tú (Marcos) + 'mapa' (masculino singular)",
+          explanation: "'Mapa' es un sustantivo singular (el mapa) que pertenece a Marcos (tú), por tanto usamos 'tu'."
+        },
+        {
+          before: "Mis primos trajeron",
+          after: "linternas para explorar la cueva oscura.",
+          correct: "sus",
+          options: ["su", "sus", "nuestras", "vuestras"],
+          clue: "Poseedores: Ellos (mis primos) + 'linternas' (plural)",
+          explanation: "El poseedor es 'ellos' (mis primos) y 'linternas' está en plural, así que el determinante es 'sus'."
+        },
+        {
+          before: "Yo llevo",
+          after: "cuadernos de campo llenos de dibujos de animales.",
+          correct: "mis",
+          options: ["mi", "mis", "míos", "tus"],
+          clue: "Poseedor: Yo + 'cuadernos' (plural)",
+          explanation: "Cuando el sustantivo que acompaña al posesivo de 1.ª persona está en plural ('cuadernos'), usamos 'mis'."
+        },
+        {
+          before: "Vosotras sois muy rápidas con",
+          after: "remo en la canoa.",
+          correct: "vuestro",
+          options: ["vuestro", "vuestra", "vuestros", "nuestro"],
+          clue: "Poseedores: Vosotras + 'remo' (masculino singular)",
+          explanation: "Aunque vosotras seáis chicas, el posesivo concuerda con el objeto poseído ('el remo', masculino singular): 'vuestro remo'."
+        },
+        {
+          before: "La exploradora sacó",
+          after: "cámara de fotos al ver un tucán.",
+          correct: "su",
+          options: ["su", "sus", "suya", "tu"],
+          clue: "Poseedor: Ella (la exploradora) + 'cámara' (singular)",
+          explanation: "'Cámara' está en singular y pertenece a ella (la exploradora), por eso empleamos 'su'."
+        },
+        {
+          before: "Nosotros cuidamos muy bien",
+          after: "plantas medicinales del campamento.",
+          correct: "nuestras",
+          options: ["nuestros", "nuestras", "nuestra", "vuestras"],
+          clue: "Poseedores: Nosotros + 'plantas' (femenino plural)",
+          explanation: "'Plantas' es femenino plural y los poseedores somos nosotros, así que corresponde 'nuestras'."
+        }
+      ],
+      2: [
+        {
+          before: "Ese sombrero de explorador no es tuyo, es",
+          after: ", se me cayó ayer.",
+          correct: "mío",
+          options: ["mi", "mío", "mía", "tuyo"],
+          clue: "Posesivo detrás del verbo (forma plena, masculino singular)",
+          explanation: "Detrás del verbo 'ser' no usamos la forma corta 'mi', sino la forma plena 'mío' (concordando con 'sombrero')."
+        },
+        {
+          before: "Los exploradores del norte olvidaron",
+          after: "cuerda de escalada en el barranco.",
+          correct: "su",
+          options: ["su", "sus", "suyos", "nuestra"],
+          clue: "Varios poseedores (ellos) + un solo objeto ('cuerda', singular)",
+          explanation: "Aunque sean varios exploradores (ellos), como solo tienen una 'cuerda' (singular), usamos 'su' y no 'sus'."
+        },
+        {
+          before: "Esta cantimplora azul es",
+          after: ", tiene mi nombre escrito en la tapa.",
+          correct: "mía",
+          options: ["mi", "mío", "mía", "suya"],
+          clue: "Forma plena + 'cantimplora' (femenino singular)",
+          explanation: "Al ir separado del sustantivo 'cantimplora' (femenino singular), usamos la forma plena 'mía'."
+        },
+        {
+          before: "Carlos y Sofía nos prestaron",
+          after: "prismáticos porque los nuestros se rompieron.",
+          correct: "sus",
+          options: ["su", "sus", "suyos", "vuestros"],
+          clue: "Varios poseedores (ellos) + objeto en plural ('prismáticos')",
+          explanation: "Carlos y Sofía son varios poseedores (3.ª persona plural) y 'prismáticos' es plural, por lo que usamos 'sus'."
+        },
+        {
+          before: "No cojas esa linterna roja porque no es",
+          after: ", es de Elena.",
+          correct: "tuya",
+          options: ["tu", "tuyo", "tuya", "suya"],
+          clue: "Forma plena de 2.ª persona + 'linterna' (femenino singular)",
+          explanation: "'Linterna' es femenino singular y va separado del posesivo, así que corresponde 'tuya'."
+        },
+        {
+          before: "Un amigo",
+          after: "nos enseñó un atajo secreto por la cascada.",
+          correct: "nuestro",
+          options: ["nuestro", "nuestra", "nos", "mío"],
+          clue: "Posesivo detrás del sustantivo 'amigo' (masculino singular)",
+          explanation: "Detrás del sustantivo 'amigo' (masculino singular), el posesivo de varios poseedores es 'nuestro'."
+        },
+        {
+          before: "Estas botas llenas de barro son",
+          after: ", ¿verdad, Pablo?",
+          correct: "tuyas",
+          options: ["tus", "tuyo", "tuyas", "suyas"],
+          clue: "Forma plena + 'botas' (femenino plural)",
+          explanation: "Como 'botas' es femenino plural y el posesivo va después del verbo, usamos 'tuyas'."
+        },
+        {
+          before: "Los guías locales conocen perfectamente",
+          after: "selva y sus caminos.",
+          correct: "su",
+          options: ["su", "sus", "suya", "nuestra"],
+          clue: "Varios poseedores (los guías) + 'selva' (singular)",
+          explanation: "'Selva' está en singular; por tanto, aunque pertenezca a varios guías, el determinante es 'su'."
+        },
+        {
+          before: "Perdimos nuestro mapa, pero Pedro nos dejó el",
+          after: ".",
+          correct: "suyo",
+          options: ["su", "suyo", "suya", "tuyo"],
+          clue: "Pronombre posesivo (sustituye a 'su mapa', masculino singular)",
+          explanation: "'El suyo' sustituye a 'su mapa' (masculino singular) para no repetir el sustantivo."
+        },
+        {
+          before: "Marta, aquí tienes tus gafas; las",
+          after: "están dentro de la mochila.",
+          correct: "mías",
+          options: ["mis", "mío", "mías", "tuyas"],
+          clue: "Pronombre posesivo (sustituye a 'mis gafas', femenino plural)",
+          explanation: "'Las mías' es un pronombre posesivo que sustituye a 'mis gafas' (femenino plural)."
+        },
+        {
+          before: "Vosotros ya tenéis",
+          after: "entradas para cruzar el puente colgante.",
+          correct: "vuestras",
+          options: ["vuestros", "vuestras", "vuestra", "nuestras"],
+          clue: "Varios poseedores (vosotros) + 'entradas' (femenino plural)",
+          explanation: "'Entradas' es femenino plural y los poseedores sois vosotros: 'vuestras entradas'."
+        },
+        {
+          before: "Esos cuadernos tan ordenados son",
+          after: ", los escribieron entre los dos.",
+          correct: "suyos",
+          options: ["sus", "suyo", "suyos", "nuestros"],
+          clue: "Forma plena + 'cuadernos' (masculino plural) + ellos",
+          explanation: "Al referirse a ellos y concordar con 'cuadernos' (masculino plural) tras el verbo, usamos 'suyos'."
+        }
+      ],
+      3: [
+        {
+          before: "Si",
+          after: "quieres cruzar el río, dame primero tu mochila.",
+          correct: "tú",
+          options: ["tu", "tú", "tuyo", "ti"],
+          clue: "Diferencia entre pronombre personal (con tilde) y posesivo (sin tilde)",
+          explanation: "Aquí 'tú' lleva tilde porque es un pronombre personal (la persona que realiza la acción), no un posesivo."
+        },
+        {
+          before: "A",
+          after: "me encanta observar las huellas de los jaguares.",
+          correct: "mí",
+          options: ["mi", "mí", "mío", "me"],
+          clue: "Pronombre personal después de preposición ('a') vs. determinante posesivo",
+          explanation: "'Mí' lleva tilde cuando es pronombre personal detrás de una preposición ('a mí'). 'Mi' sin tilde acompaña a un sustantivo."
+        },
+        {
+          before: "Nuestras brújulas funcionan bien, pero las",
+          after: "se han estropeado.",
+          correct: "vuestras",
+          options: ["vuestra", "vuestras", "vuestros", "suyos"],
+          clue: "Pronombre posesivo femenino plural (sustituye a 'vuestras brújulas')",
+          explanation: "'Las vuestras' es un pronombre posesivo porque sustituye al nombre 'brújulas' (femenino plural)."
+        },
+        {
+          before: "Los exploradores guardaron",
+          after: "herramientas antes de la tormenta.",
+          correct: "sus",
+          options: ["sus", "su de ellos", "suyos", "su"],
+          clue: "Evita redundancias incorrectas y cuida la concordancia plural",
+          explanation: "En español correcto decimos 'sus herramientas' (nunca 'su de ellos'). Concuerda en plural con 'herramientas'."
+        },
+        {
+          before: "Ponte",
+          after: "casco de seguridad antes de entrar en la gruta.",
+          correct: "tu",
+          options: ["tu", "tú", "tuyo", "ti"],
+          clue: "Determinante posesivo (sin tilde) delante del sustantivo 'casco'",
+          explanation: "'Tu' va sin tilde porque es un determinante posesivo que acompaña al sustantivo 'casco'."
+        },
+        {
+          before: "Esa cuerda no aguantará el peso; usa la",
+          after: ", que es más resistente.",
+          correct: "mía",
+          options: ["mi", "mí", "mía", "mío"],
+          clue: "Pronombre posesivo femenino singular (sustituye a 'mi cuerda')",
+          explanation: "'La mía' es un pronombre posesivo femenino singular que sustituye a 'mi cuerda'."
+        },
+        {
+          before: "Chicos, ¡no os dejéis",
+          after: "cantimploras encima de esa roca!",
+          correct: "vuestras",
+          options: ["vuestras", "sus", "vuestros", "suyas"],
+          clue: "Concordancia con 'os' (vosotros) + 'cantimploras' (femenino plural)",
+          explanation: "El verbo 'os dejéis' indica que hablamos con vosotros; por tanto, el posesivo debe ser 'vuestras' y no 'sus'."
+        },
+        {
+          before: "Este es",
+          after: "último aviso: ¡cuidado con el cocodrilo!",
+          correct: "mi",
+          options: ["mi", "mí", "mío", "mis"],
+          clue: "Determinante posesivo sin tilde delante de 'último aviso'",
+          explanation: "'Mi' no lleva tilde porque funciona como determinante posesivo delante del grupo nominal 'último aviso'."
+        },
+        {
+          before: "El equipo rojo perdió su bandera, pero nosotros conservamos la",
+          after: ".",
+          correct: "nuestra",
+          options: ["nuestro", "nuestra", "nuestros", "nosotras"],
+          clue: "Pronombre posesivo que sustituye a 'nuestra bandera'",
+          explanation: "'La nuestra' es un pronombre posesivo femenino singular que sustituye a 'nuestra bandera'."
+        },
+        {
+          before: "Juan y Ana trajeron",
+          after: "propia tienda de campaña para acampar.",
+          correct: "su",
+          options: ["su", "sus", "suya", "su de ellos"],
+          clue: "Varios poseedores (Juan y Ana) + un único objeto ('tienda', singular)",
+          explanation: "Aunque Juan y Ana son dos personas, solo hay una 'tienda' (singular), así que se usa 'su'."
+        },
+        {
+          before: "Dime si",
+          after: "hermano ya ha cruzado el puente de madera.",
+          correct: "tu",
+          options: ["tu", "tú", "tuyo", "suyo"],
+          clue: "Determinante posesivo delante del sustantivo 'hermano'",
+          explanation: "'Tu' es determinante posesivo (sin tilde) porque acompaña directamente al sustantivo 'hermano'."
+        },
+        {
+          before: "Esos prismáticos son de Sara y Lucas: son",
+          after: ".",
+          correct: "suyos",
+          options: ["sus", "suyo", "suyos", "de suyos"],
+          clue: "Pronombre posesivo masculino plural (prismáticos) de varios poseedores",
+          explanation: "Detrás del verbo 'ser' y refiriéndose a 'prismáticos' (masculino plural) de ellos, usamos 'suyos'."
+        }
+      ]
+    };
+
+    /* =========================================================================
+       2. OBSTÁCULOS DE LA SELVA Y CONFIGURACIÓN VISUAL
+       ========================================================================= */
+    const OBSTACLES = [
+      { id: "bridge", name: "Puente de madera roto", icon: "🌉", actionText: "¡Puente reparado!" },
+      { id: "croc",   name: "Cocodrilo hambriento",  icon: "🐊", actionText: "¡Salto acrobático!" },
+      { id: "pit",    name: "Foso con pinchos",      icon: "🕳️", actionText: "¡Trampa esquivada!" },
+      { id: "rock",   name: "Roca gigante",          icon: "🪨", actionText: "¡Camino despejado!" },
+      { id: "vine",   name: "Barranco con liana",    icon: "🌿", actionText: "¡Balanceo perfecto!" }
+    ];
+
+    /* =========================================================================
+       3. SINTETIZADOR DE SONIDO (WEB AUDIO API - SIN ARCHIVOS EXTERNOS)
+       ========================================================================= */
+    class SoundEngine {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            this.ctx = new AudioContext();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, type, duration, delay = 0, vol = 0.15) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      playCorrect() {
+        // Fanfarria alegre ascendente
+        this.playTone(523.25, 'triangle', 0.14, 0.00, 0.18); // Do5
+        this.playTone(659.25, 'triangle', 0.14, 0.10, 0.18); // Mi5
+        this.playTone(783.99, 'triangle', 0.14, 0.20, 0.18); // Sol5
+        this.playTone(1046.50, 'sine',    0.32, 0.30, 0.20); // Do6
+      }
+
+      playWrong() {
+        // Sonido suave de tropiezo (no estridente)
+        this.playTone(310, 'sawtooth', 0.18, 0.00, 0.11);
+        this.playTone(235, 'sawtooth', 0.28, 0.15, 0.11);
+      }
+
+      playClick() {
+        this.playTone(620, 'sine', 0.06, 0, 0.08);
+      }
+
+      playVictory() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+        const times = [0, 0.12, 0.24, 0.36, 0.52, 0.66];
+        notes.forEach((n, i) => this.playTone(n, 'triangle', 0.22, times[i], 0.18));
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    function toggleSound() {
+      sound.enabled = !sound.enabled;
+      const btn = document.getElementById('btn-sound');
+      btn.textContent = sound.enabled ? '🔊' : '🔇';
+      if (sound.enabled) sound.playClick();
+    }
+
+    /* =========================================================================
+       4. ESTADO DEL JUEGO Y LÓGICA PEDAGÓGICA
+       ========================================================================= */
+    const state = {
+      level: 1,
+      questions: [],
+      currentIndex: 0,
+      score: 0,
+      streak: 0,
+      lives: 3,
+      correctCount: 0,
+      wrongCount: 0,
+      answered: false,
+      currentObstacle: OBSTACLES[0]
+    };
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function showMenuScreen() {
+      sound.playClick();
+      document.getElementById('screen-menu').classList.remove('hidden');
+      document.getElementById('screen-play').classList.add('hidden');
+      document.getElementById('screen-summary').classList.add('hidden');
+      document.getElementById('hud-stats').classList.add('hidden');
+      document.getElementById('btn-change-level').classList.add('hidden');
+      document.getElementById('obstacle-badge').classList.add('hidden');
+      document.getElementById('hud-level-label').textContent = '5.º Primaria · Selecciona dificultad';
+
+      scene.mode = 'idle_walk';
+      scene.obstacleState = 'none';
+    }
+
+    function startGame(level) {
+      sound.playClick();
+      state.level = level;
+      // Seleccionar 10 preguntas aleatorias sin repetición del nivel elegido
+      state.questions = shuffleArray(QUESTION_BANK[level]).slice(0, 10);
+      state.currentIndex = 0;
+      state.score = 0;
+      state.streak = 0;
+      state.lives = 3;
+      state.correctCount = 0;
+      state.wrongCount = 0;
+      state.answered = false;
+
+      const levelNames = {
+        1: 'Nivel 1: Explorador Novato',
+        2: 'Nivel 2: Aventurero Experto',
+        3: 'Nivel 3: Maestro de la Selva'
+      };
+      document.getElementById('hud-level-label').textContent = levelNames[level];
+
+      document.getElementById('screen-menu').classList.add('hidden');
+      document.getElementById('screen-summary').classList.add('hidden');
+      document.getElementById('screen-play').classList.remove('hidden');
+      document.getElementById('hud-stats').classList.remove('hidden');
+      document.getElementById('btn-change-level').classList.remove('hidden');
+      document.getElementById('obstacle-badge').classList.remove('hidden');
+
+      updateHUD();
+      loadQuestion();
+    }
+
+    function restartCurrentLevel() {
+      startGame(state.level);
+    }
+
+    function updateHUD() {
+      // Vidas
+      const livesEl = document.getElementById('hud-lives');
+      let heartsHTML = '';
+      for (let i = 0; i < 3; i++) {
+        heartsHTML += `<span class="text-base sm:text-xl transition-opacity ${i < state.lives ? 'opacity-100' : 'opacity-25 grayscale'}">❤️</span>`;
+      }
+      livesEl.innerHTML = heartsHTML;
+
+      // Progreso, racha y puntos
+      document.getElementById('hud-progress').textContent = `${Math.min(state.currentIndex + 1, state.questions.length)} / ${state.questions.length}`;
+      document.getElementById('hud-streak').textContent = `🔥 ${state.streak}`;
+      document.getElementById('hud-score').textContent = state.score;
+    }
+
+    function loadQuestion() {
+      state.answered = false;
+      const q = state.questions[state.currentIndex];
+
+      // Elegir obstáculo variado (sin repetir inmediatamente el anterior)
+      const availableObstacles = OBSTACLES.filter(o => o.id !== state.currentObstacle.id);
+      state.currentObstacle = availableObstacles[Math.floor(Math.random() * availableObstacles.length)];
+
+      // Actualizar cartel de obstáculo
+      document.getElementById('obstacle-icon').textContent = state.currentObstacle.icon;
+      document.getElementById('obstacle-name').textContent = state.currentObstacle.name;
+
+      // Configurar escena Canvas: explorador se acerca y se detiene ante el obstáculo
+      scene.setObstacle(state.currentObstacle.id);
+
+      // Ocultar caja de feedback
+      const fbBox = document.getElementById('feedback-box');
+      fbBox.classList.add('hidden');
+
+      // Mostrar pista y oración con hueco
+      document.getElementById('question-clue').textContent = `💡 ${q.clue}`;
+      const sentenceEl = document.getElementById('sentence-display');
+      sentenceEl.innerHTML = `${q.before} <span id="blank-slot" class="blank-slot">_____</span> ${q.after}`;
+
+      // Renderizar 4 botones de opciones mezclados
+      const optionsGrid = document.getElementById('options-grid');
+      optionsGrid.innerHTML = '';
+      const shuffledOptions = shuffleArray(q.options);
+
+      shuffledOptions.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn w-full py-3.5 sm:py-4 px-4 rounded-2xl font-display font-bold text-lg sm:text-xl text-slate-800 flex items-center justify-between cursor-pointer';
+        btn.dataset.value = opt;
+        btn.innerHTML = `
+          <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 text-sm flex items-center justify-center border border-amber-300 font-extrabold">${idx + 1}</span>
+          <span class="flex-1 text-center">${opt}</span>
+          <span class="w-8"></span>
+        `;
+        btn.onclick = () => handleAnswer(opt, btn);
+        optionsGrid.appendChild(btn);
+      });
+
+      updateHUD();
+    }
+
+    function handleAnswer(selectedOption, clickedBtn) {
+      if (state.answered) return;
+      state.answered = true;
+
+      const q = state.questions[state.currentIndex];
+      const isCorrect = selectedOption === q.correct;
+      const blankSlot = document.getElementById('blank-slot');
+      const allButtons = document.querySelectorAll('#options-grid button');
+
+      // Desactivar botones y marcar correcto/incorrecto
+      allButtons.forEach(btn => {
+        btn.disabled = true;
+        if (btn.dataset.value === q.correct) {
+          btn.classList.add('correct');
+        }
+      });
+
+      const fbBox = document.getElementById('feedback-box');
+      const fbIcon = document.getElementById('feedback-icon');
+      const fbTitle = document.getElementById('feedback-title');
+      const fbExp = document.getElementById('feedback-explanation');
+
+      if (isCorrect) {
+        sound.playCorrect();
+        state.streak++;
+        state.correctCount++;
+        const bonus = (state.streak - 1) * 20;
+        state.score += 100 + bonus;
+
+        blankSlot.textContent = q.correct;
+        blankSlot.classList.add('filled-ok');
+
+        fbBox.className = 'rounded-2xl p-3.5 sm:p-4 border-2 bg-emerald-50 border-emerald-400 text-emerald-950 flex flex-col sm:flex-row items-center justify-between gap-3';
+        fbIcon.textContent = '🌟';
+        fbTitle.textContent = `¡Excelente! +${100 + bonus} puntos`;
+        fbExp.textContent = q.explanation;
+
+        // Animar superación del obstáculo en Canvas
+        scene.triggerSuccess();
+        showCanvasToast(state.currentObstacle.actionText, 'bg-emerald-600');
+      } else {
+        sound.playWrong();
+        clickedBtn.classList.add('wrong');
+        state.streak = 0;
+        state.wrongCount++;
+        state.lives = Math.max(0, state.lives - 1);
+
+        blankSlot.textContent = selectedOption;
+        blankSlot.classList.add('filled-err');
+
+        fbBox.className = 'rounded-2xl p-3.5 sm:p-4 border-2 bg-rose-50 border-rose-400 text-rose-950 flex flex-col sm:flex-row items-center justify-between gap-3';
+        fbIcon.textContent = '🧭';
+        fbTitle.textContent = `¡Casi! La respuesta correcta es "${q.correct}"`;
+        fbExp.textContent = q.explanation;
+
+        // Animar tropiezo amable en Canvas
+        scene.triggerFail();
+        showCanvasToast('¡Ups! Tropiezo en el camino', 'bg-rose-600');
+      }
+
+      fbBox.classList.remove('hidden');
+      updateHUD();
+
+      // Cambiar texto del botón continuar si se acabaron las vidas o las preguntas
+      const nextBtn = document.getElementById('btn-next');
+      if (state.lives === 0 || state.currentIndex >= state.questions.length - 1) {
+        nextBtn.textContent = 'Ver resultados 🏆';
+      } else {
+        nextBtn.textContent = 'Continuar ➜';
+      }
+    }
+
+    function nextQuestion() {
+      sound.playClick();
+      if (state.lives === 0 || state.currentIndex >= state.questions.length - 1) {
+        showSummaryScreen();
+      } else {
+        state.currentIndex++;
+        loadQuestion();
+      }
+    }
+
+    function showSummaryScreen() {
+      document.getElementById('screen-play').classList.add('hidden');
+      document.getElementById('obstacle-badge').classList.add('hidden');
+      document.getElementById('screen-summary').classList.remove('hidden');
+
+      document.getElementById('stat-score').textContent = state.score;
+      document.getElementById('stat-correct').textContent = state.correctCount;
+      document.getElementById('stat-wrong').textContent = state.wrongCount;
+
+      const medalEl = document.getElementById('summary-medal');
+      const titleEl = document.getElementById('summary-title');
+      const subEl = document.getElementById('summary-subtitle');
+
+      if (state.lives === 0) {
+        medalEl.textContent = '🏕️';
+        titleEl.textContent = '¡Fin de la expedición!';
+        subEl.textContent = 'Te has quedado sin brújulas de vida, ¡pero has aprendido mucho! Inténtalo de nuevo para cruzar toda la selva.';
+        scene.mode = 'idle_walk';
+      } else {
+        sound.playVictory();
+        scene.mode = 'celebrate';
+        if (state.wrongCount === 0) {
+          medalEl.textContent = '👑';
+          titleEl.textContent = '¡Expedición Perfecta!';
+          subEl.textContent = '¡Impresionante! Has superado todos los obstáculos sin ningún fallo.';
+        } else if (state.correctCount >= 7) {
+          medalEl.textContent = '🏆';
+          titleEl.textContent = '¡Gran Explorador!';
+          subEl.textContent = 'Has cruzado la selva con éxito demostrando un buen dominio de los posesivos.';
+        } else {
+          medalEl.textContent = '🥈';
+          titleEl.textContent = '¡Meta Alcanzada!';
+          subEl.textContent = 'Has llegado al final del recorrido. Repite el nivel para mejorar tu puntuación.';
+        }
+      }
+    }
+
+    function showCanvasToast(text, bgClass) {
+      const toast = document.getElementById('canvas-toast');
+      const inner = document.getElementById('canvas-toast-text');
+      inner.textContent = text;
+      inner.className = `px-5 py-2 rounded-2xl font-display text-lg sm:text-2xl font-bold text-white shadow-2xl border-2 border-white transform scale-100 transition-transform ${bgClass}`;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 1600);
+    }
+
+    // Soporte de teclado (teclas 1, 2, 3, 4 y Enter/Espacio para continuar)
+    window.addEventListener('keydown', (e) => {
+      if (document.getElementById('screen-play').classList.contains('hidden')) return;
+
+      if (!state.answered && ['1', '2', '3', '4'].includes(e.key)) {
+        const idx = parseInt(e.key, 10) - 1;
+        const buttons = document.querySelectorAll('#options-grid button');
+        if (buttons[idx]) buttons[idx].click();
+      } else if (state.answered && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        nextQuestion();
+      }
+    });
+
+    /* =========================================================================
+       5. MOTOR GRÁFICO CANVAS 2D: ESCENARIO DE LA SELVA Y ANIMACIONES
+       ========================================================================= */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const scene = {
+      width: 800,
+      height: 300,
+      time: 0,
+      scrollX: 0,
+      mode: 'idle_walk', // 'idle_walk' | 'approaching' | 'waiting' | 'crossing' | 'stumble' | 'celebrate'
+      obstacleType: 'bridge',
+      obstacleX: 520,
+      obstacleResolved: false,
+      hero: {
+        x: 140,
+        y: 0,
+        vy: 0,
+        walkCycle: 0,
+        jumpOffset: 0,
+        rotation: 0,
+        swingAngle: 0
+      },
+
+      setObstacle(type) {
+        this.obstacleType = type;
+        this.obstacleResolved = false;
+        this.mode = 'approaching';
+        this.hero.x = this.width * 0.14;
+        this.hero.jumpOffset = 0;
+        this.hero.rotation = 0;
+        this.hero.swingAngle = 0;
+        this.obstacleX = this.width * 0.54;
+      },
+
+      triggerSuccess() {
+        this.obstacleResolved = true;
+        this.mode = 'crossing';
+        this.hero.jumpOffset = 0;
+      },
+
+      triggerFail() {
+        this.mode = 'stumble';
+        this.hero.jumpOffset = 0;
+      }
+    };
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      scene.width = rect.width;
+      scene.height = rect.height;
+
+      if (scene.mode === 'waiting') {
+        scene.obstacleX = scene.width * 0.54;
+        scene.hero.x = scene.obstacleX - 75;
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function updateScene(dt) {
+      scene.time += dt;
+      const groundY = scene.height * 0.78;
+      const stopX = scene.obstacleX - 75;
+
+      if (scene.mode === 'idle_walk') {
+        scene.scrollX += 85 * dt;
+        scene.hero.x = scene.width * 0.28;
+        scene.hero.walkCycle += 10 * dt;
+        scene.hero.jumpOffset = 0;
+        scene.hero.rotation = 0;
+      } else if (scene.mode === 'approaching') {
+        scene.scrollX += 140 * dt;
+        scene.hero.walkCycle += 13 * dt;
+        scene.hero.x += 150 * dt;
+        if (scene.hero.x >= stopX) {
+          scene.hero.x = stopX;
+          scene.mode = 'waiting';
+        }
+      } else if (scene.mode === 'waiting') {
+        // Respiración suave esperando respuesta
+        scene.hero.walkCycle = 0;
+        scene.hero.jumpOffset = Math.sin(scene.time * 4) * 2;
+      } else if (scene.mode === 'crossing') {
+        // Animación específica según el obstáculo superado
+        scene.hero.x += 230 * dt;
+        scene.hero.walkCycle += 16 * dt;
+
+        const progress = Math.max(0, Math.min(1, (scene.hero.x - stopX) / 220));
+        if (scene.obstacleType === 'croc' || scene.obstacleType === 'pit') {
+          // Gran salto parabólico
+          scene.hero.jumpOffset = -Math.sin(progress * Math.PI) * 75;
+        } else if (scene.obstacleType === 'vine') {
+          // Balanceo con liana
+          scene.hero.jumpOffset = -Math.sin(progress * Math.PI) * 65;
+          scene.hero.rotation = Math.sin(progress * Math.PI * 2) * 0.25;
+        } else {
+          // Puente reparado o roca despejada: trote alegre
+          scene.hero.jumpOffset = -Math.abs(Math.sin(progress * Math.PI * 3)) * 14;
+        }
+
+        if (scene.hero.x > scene.width + 40) {
+          scene.hero.x = scene.width + 40;
+          scene.hero.rotation = 0;
+        }
+      } else if (scene.mode === 'stumble') {
+        // Retroceso y pequeño bote amable
+        if (scene.hero.x > stopX - 45) {
+          scene.hero.x -= 110 * dt;
+          scene.hero.rotation = -0.18;
+          scene.hero.jumpOffset = -Math.abs(Math.sin(scene.time * 14)) * 12;
+        } else {
+          scene.hero.rotation = 0;
+          scene.hero.jumpOffset = 0;
+        }
+      } else if (scene.mode === 'celebrate') {
+        scene.hero.x = scene.width * 0.5;
+        scene.hero.jumpOffset = -Math.abs(Math.sin(scene.time * 6)) * 35;
+        scene.hero.walkCycle += 12 * dt;
+      }
+
+      scene.hero.y = groundY;
+    }
+
+    function drawBackground() {
+      const w = scene.width;
+      const h = scene.height;
+      const groundY = h * 0.78;
+
+      // Cielo tropical degradado
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+      skyGrad.addColorStop(0, '#38bdf8');
+      skyGrad.addColorStop(0.6, '#bae6fd');
+      skyGrad.addColorStop(1, '#fef3c7');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, groundY);
+
+      // Sol cálido
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.85)';
+      ctx.beginPath();
+      ctx.arc(w * 0.84, h * 0.22, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Montañas lejanas (paralaje lento)
+      ctx.fillStyle = '#5eead4';
+      for (let i = -1; i < 5; i++) {
+        const mx = ((i * 260) - (scene.scrollX * 0.15) % 260);
+        ctx.beginPath();
+        ctx.moveTo(mx, groundY);
+        ctx.lineTo(mx + 130, groundY - 95);
+        ctx.lineTo(mx + 260, groundY);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Árboles y follaje de fondo (paralaje medio)
+      for (let i = -1; i < 8; i++) {
+        const tx = ((i * 150) - (scene.scrollX * 0.45) % 150);
+        // Tronco
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(tx + 22, groundY - 85, 14, 85);
+        // Copa frondosa
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.arc(tx + 29, groundY - 92, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.arc(tx + 18, groundY - 84, 24, 0, Math.PI * 2);
+        ctx.arc(tx + 40, groundY - 84, 24, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Suelo de tierra y hierba
+      ctx.fillStyle = '#65a30d';
+      ctx.fillRect(0, groundY, w, 12);
+      ctx.fillStyle = '#713f12';
+      ctx.fillRect(0, groundY + 12, w, h - groundY);
+
+      // Piedritas decorativas en el subsuelo
+      ctx.fillStyle = '#854d0e';
+      for (let i = -1; i < 12; i++) {
+        const sx = ((i * 95) - (scene.scrollX) % 95);
+        ctx.beginPath();
+        ctx.ellipse(sx + 20, groundY + 28, 10, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawObstacle() {
+      if (scene.mode === 'idle_walk' || scene.mode === 'celebrate') return;
+
+      const ox = scene.obstacleX;
+      const groundY = scene.height * 0.78;
+      const h = scene.height;
+
+      if (scene.obstacleType === 'bridge') {
+        // Río bajo el puente
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(ox - 10, groundY, 130, h - groundY);
+        // Ondas del agua
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 3; i++) {
+          const wy = groundY + 14 + i * 12;
+          ctx.beginPath();
+          ctx.moveTo(ox + 5, wy);
+          ctx.quadraticCurveTo(ox + 35, wy - 4, ox + 65, wy);
+          ctx.quadraticCurveTo(ox + 95, wy + 4, ox + 115, wy);
+          ctx.stroke();
+        }
+
+        // Postes del puente
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(ox - 12, groundY - 26, 8, 28);
+        ctx.fillRect(ox + 114, groundY - 26, 8, 28);
+
+        if (scene.obstacleResolved) {
+          // Puente reparado completo
+          ctx.fillStyle = '#b45309';
+          for (let p = 0; p < 6; p++) {
+            ctx.fillRect(ox - 4 + p * 20, groundY - 4, 17, 8);
+          }
+        } else {
+          // Puente roto (faltan tablas centrales)
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(ox - 4, groundY - 4, 18, 8);
+          ctx.save();
+          ctx.translate(ox + 20, groundY);
+          ctx.rotate(0.45);
+          ctx.fillRect(0, 0, 18, 8);
+          ctx.restore();
+
+          ctx.fillRect(ox + 96, groundY - 4, 18, 8);
+        }
+      }
+
+      else if (scene.obstacleType === 'croc') {
+        // Charca
+        ctx.fillStyle = '#0369a1';
+        ctx.beginPath();
+        ctx.ellipse(ox + 50, groundY + 6, 62, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cuerpo del cocodrilo
+        const bob = Math.sin(scene.time * 4) * 2;
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.ellipse(ox + 50, groundY - 8 + bob, 44, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Escamas del lomo
+        ctx.fillStyle = '#14532d';
+        for (let s = 0; s < 4; s++) {
+          ctx.beginPath();
+          ctx.moveTo(ox + 32 + s * 13, groundY - 19 + bob);
+          ctx.lineTo(ox + 38 + s * 13, groundY - 27 + bob);
+          ctx.lineTo(ox + 44 + s * 13, groundY - 19 + bob);
+          ctx.fill();
+        }
+
+        // Mandíbula abierta (si no está resuelto)
+        const jawAngle = scene.obstacleResolved ? 0.05 : 0.35 + Math.sin(scene.time * 5) * 0.1;
+        ctx.save();
+        ctx.translate(ox + 18, groundY - 10 + bob);
+        ctx.rotate(jawAngle);
+        ctx.fillStyle = '#16a34a';
+        ctx.fillRect(-26, -8, 28, 9);
+        // Dientes blancos
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(-22, 1); ctx.lineTo(-19, 6); ctx.lineTo(-16, 1);
+        ctx.moveTo(-12, 1); ctx.lineTo(-9, 6);  ctx.lineTo(-6, 1);
+        ctx.fill();
+        ctx.restore();
+
+        // Ojo amarillo
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(ox + 22, groundY - 18 + bob, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#000';
+        ctx.fillRect(ox + 21, groundY - 21 + bob, 2, 6);
+      }
+
+      else if (scene.obstacleType === 'pit') {
+        // Foso oscuro
+        ctx.fillStyle = '#1c1917';
+        ctx.fillRect(ox, groundY, 95, h - groundY);
+
+        // Pinchos de madera/piedra
+        ctx.fillStyle = '#d6d3d1';
+        for (let k = 0; k < 5; k++) {
+          const px = ox + 8 + k * 18;
+          ctx.beginPath();
+          ctx.moveTo(px, groundY + 34);
+          ctx.lineTo(px + 7, groundY + 8);
+          ctx.lineTo(px + 14, groundY + 34);
+          ctx.fill();
+        }
+
+        // Si está resuelto, colocamos una pasarela de bambú encima
+        if (scene.obstacleResolved) {
+          ctx.fillStyle = '#eab308';
+          ctx.fillRect(ox - 8, groundY - 5, 110, 8);
+        }
+      }
+
+      else if (scene.obstacleType === 'rock') {
+        if (!scene.obstacleResolved) {
+          // Roca gigante bloqueando el paso
+          ctx.fillStyle = '#57534e';
+          ctx.beginPath();
+          ctx.arc(ox + 42, groundY - 26, 36, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#78716c';
+          ctx.beginPath();
+          ctx.arc(ox + 34, groundY - 34, 22, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Roca apartada / fragmentada en piedritas pequeñas
+          ctx.fillStyle = '#78716c';
+          ctx.beginPath();
+          ctx.arc(ox + 20, groundY - 6, 9, 0, Math.PI * 2);
+          ctx.arc(ox + 65, groundY - 7, 11, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      else if (scene.obstacleType === 'vine') {
+        // Barranco profundo
+        ctx.fillStyle = '#064e3b';
+        ctx.fillRect(ox, groundY, 115, h - groundY);
+
+        // Liana colgando desde arriba
+        const swing = Math.sin(scene.time * 3) * 14;
+        ctx.strokeStyle = '#16a34a';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(ox + 55, 0);
+        ctx.quadraticCurveTo(ox + 55 + swing * 0.5, groundY * 0.45, ox + 55 + swing, groundY - 28);
+        ctx.stroke();
+
+        // Hojas en la liana
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.ellipse(ox + 55 + swing * 0.6, groundY * 0.5, 10, 5, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawExplorer() {
+      const x = scene.hero.x;
+      const y = scene.hero.y + scene.hero.jumpOffset;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(scene.hero.rotation);
+
+      // Sombra en el suelo
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(0, -scene.hero.jumpOffset + 2, 18, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const legSwing = Math.sin(scene.hero.walkCycle) * 8;
+
+      // Piernas y botas
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      // Pierna trasera
+      ctx.beginPath();
+      ctx.moveTo(-4, -18);
+      ctx.lineTo(-4 - legSwing, -3);
+      ctx.stroke();
+      // Pierna delantera
+      ctx.beginPath();
+      ctx.moveTo(4, -18);
+      ctx.lineTo(4 + legSwing, -3);
+      ctx.stroke();
+
+      // Mochila de expedición
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.roundRect(-18, -42, 12, 22, 5);
+      ctx.fill();
+
+      // Torso (camisa caqui de explorador)
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.roundRect(-10, -44, 20, 26, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Pañuelo rojo al cuello
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(-8, -43);
+      ctx.lineTo(8, -43);
+      ctx.lineTo(0, -35);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cabeza
+      ctx.fillStyle = '#fed7aa';
+      ctx.beginPath();
+      ctx.arc(0, -55, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ojo y sonrisa
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(5, -56, 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      if (scene.mode === 'stumble') {
+        // Expresión de sorpresa
+        ctx.arc(5, -50, 2.5, 0, Math.PI * 2);
+      } else {
+        // Sonrisa entusiasta
+        ctx.arc(3, -52, 4, 0.1 * Math.PI, 0.85 * Math.PI);
+      }
+      ctx.stroke();
+
+      // Sombrero de explorador (salacot / fedora aventura)
+      ctx.fillStyle = '#92400e';
+      // Ala del sombrero
+      ctx.beginPath();
+      ctx.ellipse(0, -64, 19, 4.5, -0.08, 0, Math.PI * 2);
+      ctx.fill();
+      // Copa del sombrero
+      ctx.beginPath();
+      ctx.arc(0, -65, 11, Math.PI, 0);
+      ctx.fill();
+      // Cinta del sombrero
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(-10, -67, 20, 3);
+
+      // Brazo delantero
+      ctx.strokeStyle = '#fed7aa';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(2, -39);
+      if (scene.mode === 'celebrate' || scene.mode === 'crossing') {
+        ctx.lineTo(14, -54); // Brazo en alto celebrando
+      } else {
+        ctx.lineTo(4 - legSwing * 0.7, -24);
+      }
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    let lastTimestamp = 0;
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = timestamp;
+
+      updateScene(dt);
+
+      ctx.clearRect(0, 0, scene.width, scene.height);
+      drawBackground();
+      drawObstacle();
+      drawExplorer();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      resizeCanvas();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>El Detective de las Palabras - Misión Abecedario</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Quicksand:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --font-fun: 'Fredoka', cursive, sans-serif;
+      --font-body: 'Quicksand', sans-serif;
+    }
+
+    * {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background: radial-gradient(circle at 50% 20%, #eff6ff 0%, #dbeafe 45%, #bfdbfe 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .badge-font {
+      font-family: var(--font-fun);
+    }
+
+    /* Sombras y relieves estilo juguete/arcade */
+    .tactile-btn {
+      position: relative;
+      transition: all 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 8px 0 rgba(0, 0, 0, 0.16), 0 12px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .tactile-btn:active {
+      transform: translateY(6px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16), 0 4px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .tile-letter {
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.12), 0 8px 12px rgba(0, 0, 0, 0.05);
+      transition: all 0.15s ease;
+    }
+
+    .tile-letter:active {
+      transform: translateY(4px) scale(0.97);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-12px); }
+      40%, 80% { transform: translateX(12px); }
+    }
+
+    .animate-shake {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    @keyframes bounce-fun {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+
+    .animate-bounce-fun {
+      animation: bounce-fun 0.5s ease-in-out;
+    }
+
+    /* Scrollbars invisibles pero deslizables para iPad */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen text-slate-800">
+
+  <!-- Canvas de Confeti superpuesto -->
+  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50 w-full h-full"></canvas>
+
+  <!-- Barra de Navegación Superior -->
+  <header class="w-full bg-white/80 backdrop-blur-md border-b-4 border-sky-200 px-4 py-3 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+      
+      <!-- Logotipo & Título -->
+      <div class="flex items-center gap-2 cursor-pointer" onclick="game.showAlphabetView()">
+        <span class="text-3xl filter drop-shadow">🔍</span>
+        <div>
+          <h1 class="text-xl md:text-2xl font-bold text-sky-800 tracking-wide leading-none">Detective Ortográfico</h1>
+          <p class="text-xs font-bold text-amber-600 uppercase tracking-wider flex items-center gap-1">
+            <span class="inline-block w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+            Nivel 2: Reto Experto 3.º Primaria
+          </p>
+        </div>
+      </div>
+
+      <!-- Indicador de estrellas y sonido -->
+      <div class="flex items-center gap-3">
+        <div class="bg-amber-100 border-2 border-amber-300 px-3.5 py-1.5 rounded-2xl flex items-center gap-1.5 shadow-inner">
+          <span class="text-xl text-amber-500">⭐</span>
+          <span id="starCounter" class="text-lg font-black text-amber-700">0 / 27</span>
+        </div>
+
+        <button id="audioToggleBtn" onclick="sound.toggle()" class="w-12 h-12 rounded-2xl bg-white border-2 border-sky-300 text-sky-600 flex items-center justify-center text-xl shadow active:scale-95 transition-transform" aria-label="Activar/Desactivar Sonido">
+          🔊
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Barra de progreso general -->
+    <div class="max-w-5xl mx-auto mt-2">
+      <div class="w-full bg-slate-200 rounded-full h-3.5 overflow-hidden border border-slate-300 p-0.5">
+        <div id="progressBar" class="bg-gradient-to-r from-emerald-400 to-teal-500 h-full rounded-full transition-all duration-500 w-0"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenedor Principal de Vistas -->
+  <main class="flex-1 max-w-5xl w-full mx-auto p-4 md:p-6 flex flex-col justify-center">
+
+    <!-- VISTA 1: Selector del Abecedario -->
+    <section id="alphabetView" class="w-full flex flex-col items-center">
+      <div class="text-center mb-6">
+        <span class="inline-block bg-sky-100 text-sky-800 font-bold px-4 py-1 rounded-full text-sm mb-2 border border-sky-200">
+          💡 Toca una letra para resolver su misterio
+        </span>
+        <h2 class="text-2xl md:text-3xl font-bold text-slate-800">¿Qué letra quieres investigar hoy?</h2>
+      </div>
+
+      <!-- Cuadrícula táctil amigable de 60px+ por ficha -->
+      <div id="letterGrid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-7 lg:grid-cols-9 gap-3 md:gap-4 w-full">
+        <!-- Renderizado dinámico desde JS -->
+      </div>
+
+      <div class="mt-8 flex justify-center gap-4">
+        <button onclick="game.resetProgress()" class="text-sm font-bold text-slate-400 hover:text-slate-600 underline py-2 px-4">
+          Reiniciar Progreso de las Letras
+        </button>
+      </div>
+    </section>
+
+    <!-- VISTA 2: Desafío de Ortografía -->
+    <section id="challengeView" class="hidden w-full max-w-2xl mx-auto flex-col items-center">
+      
+      <!-- Botón Volver -->
+      <div class="w-full flex justify-between items-center mb-4">
+        <button onclick="game.showAlphabetView()" class="tactile-btn bg-white hover:bg-slate-50 text-slate-700 font-bold px-4 py-2.5 rounded-2xl border-2 border-slate-300 flex items-center gap-2">
+          <span>⬅️</span>
+          <span>Volver al Abecedario</span>
+        </button>
+        <div id="letterBadge" class="bg-indigo-600 text-white font-extrabold text-lg px-4 py-1.5 rounded-2xl shadow">
+          Letra A
+        </div>
+      </div>
+
+      <!-- Tarjeta del Reto -->
+      <div class="w-full bg-white rounded-3xl p-6 md:p-8 border-4 border-sky-100 shadow-xl relative overflow-hidden text-center">
+        
+        <!-- Ilustración / Emoticono de la palabra -->
+        <div id="challengeEmoji" class="text-7xl md:text-8xl my-2 drop-shadow-sm select-none transition-transform hover:scale-105">
+          🕷️
+        </div>
+
+        <!-- Pregunta motivadora con botón de escuchar -->
+        <div class="flex items-center justify-center gap-2 mt-2 mb-6">
+          <h3 class="text-xl md:text-2xl font-bold text-slate-800">
+            ¿Cómo se escribe correctamente?
+          </h3>
+          <button onclick="game.speakWord()" class="bg-sky-100 border border-sky-300 text-sky-700 p-2 rounded-xl text-lg active:scale-90 transition-transform" title="Escuchar pronunciación">
+            🗣️
+          </button>
+        </div>
+
+        <!-- Opciones de respuesta táctiles grandes -->
+        <div id="optionsContainer" class="flex flex-col gap-3.5 w-full">
+          <!-- Opciones inyectadas dinámicamente -->
+        </div>
+
+        <!-- Caja de retroalimentación pedagógica -->
+        <div id="feedbackBox" class="mt-6 p-4 rounded-2xl border-2 hidden text-left transition-all">
+          <div class="flex items-start gap-3">
+            <span id="feedbackIcon" class="text-3xl">🎉</span>
+            <div>
+              <p id="feedbackTitle" class="font-bold text-lg leading-tight"></p>
+              <p id="feedbackText" class="text-sm font-semibold mt-1"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botones de Acción Post-Respuesta -->
+        <div id="actionButtons" class="mt-6 hidden flex-col sm:flex-row gap-3 justify-center">
+          <button id="nextLetterBtn" onclick="game.goToNextLetter()" class="tactile-btn bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-lg px-6 py-4 rounded-2xl w-full sm:w-auto shadow-emerald-700">
+            Siguiente Letra ➡️
+          </button>
+          <button onclick="game.showAlphabetView()" class="tactile-btn bg-sky-500 hover:bg-sky-600 text-white font-bold text-lg px-6 py-4 rounded-2xl w-full sm:w-auto shadow-sky-700">
+            Elegir otra letra 🔤
+          </button>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- Modal Gran Felicitación (Al completar todo el abecedario) -->
+    <div id="celebrationModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl p-6 md:p-8 max-w-lg w-full text-center border-4 border-amber-300 shadow-2xl animate-bounce-fun">
+        <div class="text-6xl mb-2">🏆</div>
+        <div class="inline-block bg-amber-100 text-amber-800 font-extrabold px-3 py-1 rounded-full text-xs uppercase tracking-wider mb-2">
+          Diploma Oficial de Ortografía
+        </div>
+        <h2 class="text-2xl md:text-3xl font-extrabold text-amber-600 mb-2">¡Gran Detective de 3.º!</h2>
+        <p class="text-slate-600 font-medium text-sm md:text-base mb-4">
+          ¡Has dominado el Nivel 2! Resolviste con éxito las reglas de <b>B/V, C/Z/QU, G/J, diéresis con GÜ, H intercalada, LL/Y y acentuación básica</b>.
+        </p>
+
+        <!-- Tarjeta de Diploma Interactiva -->
+        <div class="bg-gradient-to-br from-amber-50 via-yellow-50 to-orange-50 border-2 border-dashed border-amber-300 rounded-2xl p-4 mb-5 text-left shadow-inner">
+          <div class="flex items-center justify-between text-xs text-amber-800 font-bold mb-2">
+            <span>CURSO: 3.º DE PRIMARIA</span>
+            <span>RANGO: SUPERDETECTIVE 🏅</span>
+          </div>
+          <p class="text-xs text-slate-600 font-semibold leading-relaxed">
+            Certificado honorífico concedido al alumno por demostrar máxima agudeza ortográfica en todas las letras del abecedario.
+          </p>
+          <div class="mt-3 flex justify-between items-end border-t border-amber-200 pt-2 text-xs font-black text-amber-900">
+            <span>27 / 27 Letras Resueltas ⭐</span>
+            <span>100% Ortografía Correcta ✅</span>
+          </div>
+        </div>
+
+        <button onclick="game.closeCelebration()" class="tactile-btn w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3.5 rounded-2xl text-lg shadow-amber-700">
+          ¡Guardar Diploma y Continuar! 🌟
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="w-full text-center py-3 text-xs font-semibold text-slate-500">
+    Diseñado para el aprendizaje ortográfico activo en Primaria • Adaptado para iPad & Tablets
+  </footer>
+
+  <script>
+    /* =====================================================================
+       1. MOTOR DE SONIDO CON WEB AUDIO API (Sintetizador libre de archivos)
+       ===================================================================== */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      initContext() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            this.ctx = new AudioContext();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        const btn = document.getElementById('audioToggleBtn');
+        btn.innerHTML = this.enabled ? '🔊' : '🔇';
+      }
+
+      playClick() {
+        if (!this.enabled) return;
+        this.initContext();
+        if (!this.ctx) return;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(450, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(800, this.ctx.currentTime + 0.05);
+
+        gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.05);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.05);
+      }
+
+      playSuccess() {
+        if (!this.enabled) return;
+        this.initContext();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        // Acorde alegre arpegiado (Do - Mi - Sol - Do)
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+
+          gain.gain.setValueAtTime(0, now + idx * 0.08);
+          gain.gain.linearRampToValueAtTime(0.25, now + idx * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.35);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.35);
+        });
+      }
+
+      playError() {
+        if (!this.enabled) return;
+        this.initContext();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        // Tono suave tipo "boing/curva descendente" pedagógica y no agresiva
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.25);
+
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+
+      playFanfare() {
+        if (!this.enabled) return;
+        this.initContext();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const melody = [
+          { freq: 523.25, time: 0.00, dur: 0.12 }, // C5
+          { freq: 523.25, time: 0.14, dur: 0.12 }, // C5
+          { freq: 523.25, time: 0.28, dur: 0.12 }, // C5
+          { freq: 659.25, time: 0.42, dur: 0.35 }, // E5
+          { freq: 783.99, time: 0.80, dur: 0.18 }, // G5
+          { freq: 1046.50, time: 1.02, dur: 0.55 } // C6
+        ];
+
+        melody.forEach(n => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n.freq, now + n.time);
+
+          gain.gain.setValueAtTime(0, now + n.time);
+          gain.gain.linearRampToValueAtTime(0.28, now + n.time + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + n.time + n.dur);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + n.time);
+          osc.stop(now + n.time + n.dur);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /* =====================================================================
+       2. EFECTO CONFETI EN CANVAS (Para celebración y aciertos)
+       ===================================================================== */
+    const canvas = document.getElementById('confettiCanvas');
+    const ctx = canvas.getContext('2d');
+    let confettiParticles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function launchConfetti(count = 70) {
+      const colors = ['#f59e0b', '#3b82f6', '#10b981', '#ec4899', '#8b5cf6', '#ef4444'];
+      for (let i = 0; i < count; i++) {
+        confettiParticles.push({
+          x: canvas.width / 2 + (Math.random() * 200 - 100),
+          y: canvas.height * 0.35,
+          vx: (Math.random() - 0.5) * 12,
+          vy: Math.random() * -10 - 4,
+          size: Math.random() * 10 + 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          rotationSpeed: (Math.random() - 0.5) * 10,
+          opacity: 1
+        });
+      }
+    }
+
+    function renderConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const p = confettiParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.3; // gravedad
+        p.rotation += p.rotationSpeed;
+        p.opacity -= 0.012;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(p.opacity, 0);
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+        ctx.restore();
+
+        if (p.opacity <= 0 || p.y > canvas.height) {
+          confettiParticles.splice(i, 1);
+        }
+      }
+      requestAnimationFrame(renderConfetti);
+    }
+    renderConfetti();
+
+    /* =====================================================================
+       3. BASE DE DATOS DEL ABECEDARIO CON PALABRAS DEL CUADERNO DEL ALUMNO
+       ===================================================================== */
+    const ALPHABET_DATA = [
+      {
+        letter: 'A',
+        word: 'Árbol',
+        emoji: '🌳',
+        options: ['Arbol', 'Árbol', 'Hárbol'],
+        correctIndex: 1,
+        tip: '¡Árbol es palabra llana que termina en L, por eso lleva tilde en la Á, y no lleva H!'
+      },
+      {
+        letter: 'B',
+        word: 'Biblioteca',
+        emoji: '📚',
+        options: ['Viblioteca', 'Biblioteca', 'Biblioteka'],
+        correctIndex: 1,
+        tip: '¡Regla de 3º: todas las palabras que empiezan por "biblio-" se escriben con B!'
+      },
+      {
+        letter: 'C',
+        word: 'Cigüeña',
+        emoji: '🪶',
+        options: ['Cigueña', 'Cigüeña', 'Zigüeña'],
+        correctIndex: 1,
+        tip: '¡Lleva diéresis (¨) sobre la Ü para que la U suene ("güe"), y se escribe con C delante de la I!'
+      },
+      {
+        letter: 'D',
+        word: 'Dibujo',
+        emoji: '🎨',
+        options: ['Dibujo', 'Divujo', 'Dibugo'],
+        correctIndex: 0,
+        tip: '¡Dibujo se escribe siempre con B alta y termina en -jo con J!'
+      },
+      {
+        letter: 'E',
+        word: 'Esdrújula',
+        emoji: '📖',
+        options: ['Esdrujula', 'Esdrújula', 'Ecdrújula'],
+        correctIndex: 1,
+        tip: '¡Regla de oro: todas las palabras esdrújulas llevan tilde siempre!'
+      },
+      {
+        letter: 'F',
+        word: 'Fantasma',
+        emoji: '👻',
+        options: ['Phantasma', 'Fantasna', 'Fantasma'],
+        correctIndex: 2,
+        tip: '¡En español no usamos "ph": fantasma va con F y termina en -ma!'
+      },
+      {
+        letter: 'G',
+        word: 'Guitarra',
+        emoji: '🎸',
+        options: ['Gitarra', 'Guitarra', 'Güitarra'],
+        correctIndex: 1,
+        tip: '¡Para que la G suene suave delante de la I, necesita una U muda en medio: "gui"!'
+      },
+      {
+        letter: 'H',
+        word: 'Huerto',
+        emoji: '🥕',
+        options: ['Uerto', 'Huerto', 'Huelto'],
+        correctIndex: 1,
+        tip: '¡Regla de 3º: todas las palabras que empiezan por el diptongo "hue-" llevan H!'
+      },
+      {
+        letter: 'I',
+        word: 'Invierno',
+        emoji: '🧤',
+        options: ['Imbierno', 'Inbierno', 'Invierno'],
+        correctIndex: 2,
+        tip: '¡Regla clave: siempre se escribe N antes de la V corta (nv), nunca "nb" ni "mb" aquí!'
+      },
+      {
+        letter: 'J',
+        word: 'Jirafa',
+        emoji: '🦒',
+        options: ['Girafa', 'Jirafa', 'Jiraphas'],
+        correctIndex: 1,
+        tip: '¡Jirafa se escribe con J delante de la I!'
+      },
+      {
+        letter: 'K',
+        word: 'Koala',
+        emoji: '🐨',
+        options: ['Coala', 'Koala', 'Quoala'],
+        correctIndex: 1,
+        tip: '¡Koala se escribe con la letra K!'
+      },
+      {
+        letter: 'L',
+        word: 'Lluvia',
+        emoji: '🌧️',
+        options: ['Yubia', 'Llubia', 'Lluvia'],
+        correctIndex: 2,
+        tip: '¡Lluvia empieza con doble LL y se escribe con V corta al final!'
+      },
+      {
+        letter: 'M',
+        word: 'Murciélago',
+        emoji: '🦇',
+        options: ['Mursiélago', 'Murciélago', 'Murcielago'],
+        correctIndex: 1,
+        tip: '¡Lleva C delante de la I y tilde en la É porque es palabra esdrújula!'
+      },
+      {
+        letter: 'N',
+        word: 'Niebla',
+        emoji: '🌫️',
+        options: ['Niebla', 'Nievla', 'Niepbla'],
+        correctIndex: 0,
+        tip: '¡Regla de 3º: delante de la L siempre se escribe B (bl), jamás V!'
+      },
+      {
+        letter: 'Ñ',
+        word: 'Ñandú',
+        emoji: '🪶',
+        options: ['Ñandu', 'Nyandú', 'Ñandú'],
+        correctIndex: 2,
+        tip: '¡Es palabra aguda terminada en vocal, por eso lleva tilde en la Ú!'
+      },
+      {
+        letter: 'O',
+        word: 'Orquídea',
+        emoji: '🌸',
+        options: ['Orcídea', 'Orquídea', 'Horquídea'],
+        correctIndex: 1,
+        tip: '¡El sonido fuerte "qui" se escribe con QU, lleva tilde en la Í (esdrújula) y no lleva H!'
+      },
+      {
+        letter: 'P',
+        word: 'Pingüino',
+        emoji: '🐧',
+        options: ['Pinguino', 'Pingüino', 'Pinwino'],
+        correctIndex: 1,
+        tip: '¡Atención detective! La diéresis (¨) es obligatoria sobre la Ü para que se pronuncie en "güi".'
+      },
+      {
+        letter: 'Q',
+        word: 'Química',
+        emoji: '🧪',
+        options: ['Química', 'Kímica', 'Quimica'],
+        correctIndex: 0,
+        tip: '¡Se escribe con QU para el sonido "qui" y lleva tilde en la primera Í por ser esdrújula!'
+      },
+      {
+        letter: 'R',
+        word: 'Reloj',
+        emoji: '⏰',
+        options: ['Rreloj', 'Reloj', 'Relox'],
+        correctIndex: 1,
+        tip: '¡Al principio de palabra la R suena fuerte pero NUNCA se escribe doble (RR)! Termina en J.'
+      },
+      {
+        letter: 'S',
+        word: 'Sombrilla',
+        emoji: '🏖️',
+        options: ['Sonbrilla', 'Sombrilla', 'Sombrila'],
+        correctIndex: 1,
+        tip: '¡Regla esencial de 3º: siempre se escribe M antes de B (mb)! Y termina en doble LL.'
+      },
+      {
+        letter: 'T',
+        word: 'Tambor',
+        emoji: '🥁',
+        options: ['Tanbor', 'Tambor', 'Tamborr'],
+        correctIndex: 1,
+        tip: '¡Siempre se escribe M antes de P y de B (mb)!'
+      },
+      {
+        letter: 'U',
+        word: 'Útil',
+        emoji: '🛠️',
+        options: ['Util', 'Hútil', 'Útil'],
+        correctIndex: 2,
+        tip: '¡Palabra llana terminada en L: lleva tilde en la Ú y no lleva H!'
+      },
+      {
+        letter: 'V',
+        word: 'Víbora',
+        emoji: '🐍',
+        options: ['Bíbora', 'Vívora', 'Víbora'],
+        correctIndex: 2,
+        tip: '¡Empieza con V, sigue con B intermedia y lleva tilde en la primera Í por ser esdrújula!'
+      },
+      {
+        letter: 'W',
+        word: 'Windsurf',
+        emoji: '🏄‍♂️',
+        options: ['Guindsurf', 'Windsurf', 'Uindsurf'],
+        correctIndex: 1,
+        tip: '¡Mantiene la letra W en esta palabra de origen internacional!'
+      },
+      {
+        letter: 'X',
+        word: 'Xilófono',
+        emoji: '🎼',
+        options: ['Silófono', 'Xilófono', 'Jilófono'],
+        correctIndex: 1,
+        tip: '¡Comienza con X y lleva tilde en la segunda Ó por ser palabra esdrújula!'
+      },
+      {
+        letter: 'Y',
+        word: 'Yate',
+        emoji: '🛥️',
+        options: ['Llate', 'Yate', 'Hllate'],
+        correctIndex: 1,
+        tip: '¡Yate se escribe con Y (ye), no con LL!'
+      },
+      {
+        letter: 'Z',
+        word: 'Zanahoria',
+        emoji: '🥕',
+        options: ['Sanahoria', 'Zanaoria', 'Zanahoria'],
+        correctIndex: 2,
+        tip: '¡Comienza con Z y tiene una H intercalada antes de la O!'
+      }
+    ];
+
+    /* =====================================================================
+       4. CONTROLADOR DEL JUEGO
+       ===================================================================== */
+    class GameController {
+      constructor() {
+        this.progress = JSON.parse(localStorage.getItem('detective_progress_lvl2') || '{}');
+        this.currentLetterIdx = 0;
+        this.canAnswer = true;
+      }
+
+      init() {
+        this.renderAlphabetGrid();
+        this.updateStats();
+      }
+
+      saveProgress() {
+        localStorage.setItem('detective_progress_lvl2', JSON.stringify(this.progress));
+        this.updateStats();
+      }
+
+      updateStats() {
+        const solvedCount = Object.values(this.progress).filter(Boolean).length;
+        const total = ALPHABET_DATA.length;
+        const percentage = Math.round((solvedCount / total) * 100);
+
+        document.getElementById('starCounter').innerText = `${solvedCount} / ${total}`;
+        document.getElementById('progressBar').style.width = `${percentage}%`;
+
+        if (solvedCount === total && total > 0) {
+          setTimeout(() => {
+            sound.playFanfare();
+            document.getElementById('celebrationModal').classList.remove('hidden');
+            launchConfetti(140);
+          }, 800);
+        }
+      }
+
+      renderAlphabetGrid() {
+        const grid = document.getElementById('letterGrid');
+        grid.innerHTML = '';
+
+        ALPHABET_DATA.forEach((item, index) => {
+          const isSolved = !!this.progress[item.letter];
+          const tile = document.createElement('button');
+          
+          // Estilo de tarjeta táctil con área mayor a 60px
+          tile.className = `tile-letter relative min-h-[72px] md:min-h-[84px] rounded-2xl flex flex-col items-center justify-center p-2 font-bold cursor-pointer transition-all border-2 ${
+            isSolved 
+              ? 'bg-amber-50 border-amber-300 text-amber-800' 
+              : 'bg-white border-sky-200 text-sky-800 hover:border-sky-300'
+          }`;
+
+          tile.innerHTML = `
+            <span class="text-2xl md:text-3xl font-black badge-font">${item.letter}</span>
+            <span class="text-xs md:text-sm mt-0.5 opacity-80">${item.emoji}</span>
+            ${isSolved ? '<span class="absolute -top-1.5 -right-1.5 text-base drop-shadow">⭐</span>' : ''}
+          `;
+
+          tile.onclick = () => {
+            sound.playClick();
+            this.openChallenge(index);
+          };
+
+          grid.appendChild(tile);
+        });
+      }
+
+      openChallenge(index) {
+        this.currentLetterIdx = index;
+        this.canAnswer = true;
+        const item = ALPHABET_DATA[index];
+
+        document.getElementById('alphabetView').classList.add('hidden');
+        document.getElementById('challengeView').classList.remove('hidden');
+        document.getElementById('challengeView').classList.add('flex');
+
+        document.getElementById('letterBadge').innerText = `Letra ${item.letter}`;
+        document.getElementById('challengeEmoji').innerText = item.emoji;
+
+        // Ocultar feedback y botones finales
+        const feedbackBox = document.getElementById('feedbackBox');
+        feedbackBox.classList.add('hidden');
+        document.getElementById('actionButtons').classList.add('hidden');
+
+        // Generar las 3 opciones de respuesta
+        const container = document.getElementById('optionsContainer');
+        container.innerHTML = '';
+
+        item.options.forEach((optText, optIndex) => {
+          const btn = document.createElement('button');
+          btn.className = `tactile-btn w-full min-h-[64px] py-4 px-6 rounded-2xl text-xl md:text-2xl font-bold bg-slate-50 hover:bg-slate-100 text-slate-800 border-2 border-slate-200 flex items-center justify-between transition-all`;
+          btn.innerHTML = `
+            <span class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-full bg-slate-200 text-slate-600 text-sm flex items-center justify-center font-black">${['A', 'B', 'C'][optIndex]}</span>
+              <span>${optText}</span>
+            </span>
+            <span class="text-2xl opacity-0 status-icon">✔️</span>
+          `;
+
+          btn.onclick = () => this.handleOptionSelection(btn, optIndex);
+          container.appendChild(btn);
+        });
+      }
+
+      handleOptionSelection(btnElement, selectedIndex) {
+        if (!this.canAnswer) return;
+
+        const item = ALPHABET_DATA[this.currentLetterIdx];
+        const isCorrect = selectedIndex === item.correctIndex;
+        const feedbackBox = document.getElementById('feedbackBox');
+        const feedbackIcon = document.getElementById('feedbackIcon');
+        const feedbackTitle = document.getElementById('feedbackTitle');
+        const feedbackText = document.getElementById('feedbackText');
+
+        if (isCorrect) {
+          this.canAnswer = false;
+          sound.playSuccess();
+          launchConfetti(45);
+
+          // Estilo de éxito para el botón pulsado
+          btnElement.classList.remove('bg-slate-50', 'border-slate-200', 'text-slate-800');
+          btnElement.classList.add('bg-emerald-100', 'border-emerald-400', 'text-emerald-900');
+          btnElement.querySelector('.status-icon').style.opacity = '1';
+          btnElement.querySelector('.status-icon').innerText = '🌟';
+
+          // Registrar en progreso
+          this.progress[item.letter] = true;
+          this.saveProgress();
+
+          // Mostrar mensaje de feedback positivo
+          feedbackBox.className = "mt-6 p-4 rounded-2xl border-2 border-emerald-300 bg-emerald-50 text-emerald-900 block";
+          feedbackIcon.innerText = "🏆";
+          feedbackTitle.innerText = "¡Excelente deducción, detective!";
+          feedbackText.innerText = `Has identificado correctamente "${item.word}". ${item.tip}`;
+
+          // Mostrar botones de acción
+          document.getElementById('actionButtons').classList.remove('hidden');
+          document.getElementById('actionButtons').classList.add('flex');
+
+        } else {
+          sound.playError();
+          btnElement.classList.add('animate-shake', 'bg-rose-50', 'border-rose-300', 'text-rose-900');
+          btnElement.querySelector('.status-icon').style.opacity = '1';
+          btnElement.querySelector('.status-icon').innerText = '❌';
+
+          // Quitar animación de shake para permitir volver a intentarlo
+          setTimeout(() => {
+            btnElement.classList.remove('animate-shake');
+          }, 450);
+
+          feedbackBox.className = "mt-6 p-4 rounded-2xl border-2 border-amber-300 bg-amber-50 text-amber-900 block";
+          feedbackIcon.innerText = "💡";
+          feedbackTitle.innerText = "¡Casi lo tienes!";
+          feedbackText.innerText = item.tip;
+        }
+      }
+
+      goToNextLetter() {
+        sound.playClick();
+        let nextIdx = (this.currentLetterIdx + 1) % ALPHABET_DATA.length;
+        this.openChallenge(nextIdx);
+      }
+
+      showAlphabetView() {
+        sound.playClick();
+        document.getElementById('challengeView').classList.add('hidden');
+        document.getElementById('challengeView').classList.remove('flex');
+        document.getElementById('alphabetView').classList.remove('hidden');
+        this.renderAlphabetGrid();
+      }
+
+      speakWord() {
+        if ('speechSynthesis' in window) {
+          const item = ALPHABET_DATA[this.currentLetterIdx];
+          const utter = new SpeechSynthesisUtterance(item.word);
+          utter.lang = 'es-ES';
+          utter.rate = 0.85; // Velocidad pausada para buena dicción pedagógica
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(utter);
+        }
+      }
+
+      resetProgress() {
+        if (Object.keys(this.progress).length === 0) return;
+        this.progress = {};
+        this.saveProgress();
+        this.renderAlphabetGrid();
+        sound.playClick();
+      }
+
+      closeCelebration() {
+        document.getElementById('celebrationModal').classList.add('hidden');
+        this.showAlphabetView();
+      }
+    }
+
+    // Instancia principal
+    let game;
+    window.onload = () => {
+      game = new GameController();
+      game.init();
+    };
+  </script>
+</body>
+</html>
