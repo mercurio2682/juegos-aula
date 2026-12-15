@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Capi y el Escudo del Yo</title>
+  <meta name="description" content="Aventura conversacional con Capi la capibara para aprender El Semáforo de las emociones y El Escudo del Yo en clase." />
+  <meta name="asignatura" content="Convivencia" />
+  <meta name="curso" content="2.º Primaria" />
+  <meta name="emoji" content="🦫" />
+
+  <!-- Google Fonts: Fredoka y Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            title: ['Fredoka', 'Nunito', 'sans-serif'],
+            body: ['Nunito', 'sans-serif'],
+          },
+          colors: {
+            ink: '#2D1B4E',
+            sunny: '#FFD93D',
+            coral: '#FF6B6B',
+            mint: '#4ECDC4',
+            berry: '#FF85A1',
+            skycartoon: '#54C6EB',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --ink: #2D1B4E;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      background-color: #FFF4D6;
+      color: var(--ink);
+    }
+
+    .cartoon-bg {
+      background-color: #FFF3D6;
+      background-image:
+        radial-gradient(#FFE099 2.5px, transparent 2.5px),
+        radial-gradient(#FFD1DC 2px, transparent 2px);
+      background-size: 36px 36px;
+      background-position: 0 0, 18px 18px;
+    }
+
+    .comic-panel {
+      border: 4px solid var(--ink);
+      box-shadow: 0 6px 0 var(--ink);
+    }
+
+    .comic-card {
+      border: 3.5px solid var(--ink);
+      box-shadow: 0 5px 0 var(--ink);
+    }
+
+    .comic-btn {
+      border: 3.5px solid var(--ink);
+      box-shadow: 0 5px 0 var(--ink);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+    }
+    .comic-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 var(--ink);
+    }
+    .comic-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    /* Animaciones de escena y efectos */
+    @keyframes scenePop {
+      0% { opacity: 0; transform: scale(0.96); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .scene-pop { animation: scenePop 0.35s ease-out; }
+
+    @keyframes gentleKenBurns {
+      0%, 100% { transform: scale(1.01); }
+      50% { transform: scale(1.045); }
+    }
+    .scene-motion { animation: gentleKenBurns 9s ease-in-out infinite; }
+
+    @keyframes shakeScene {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-1deg); }
+      40% { transform: translateX(8px) rotate(1deg); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .shake-now { animation: shakeScene 0.45s ease-in-out; }
+
+    @keyframes floatIcon {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-4px) scale(1.06); }
+    }
+    .icon-float { animation: floatIcon 2.2s ease-in-out infinite; display: inline-block; }
+
+    @keyframes shieldGlow {
+      0%, 100% { transform: scale(1) rotate(-2deg); filter: drop-shadow(0 0 8px rgba(255,217,61,0.7)); }
+      50% { transform: scale(1.08) rotate(2deg); filter: drop-shadow(0 0 18px rgba(78,205,196,0.95)); }
+    }
+    .shield-animate { animation: shieldGlow 1.8s ease-in-out infinite; }
+
+    @keyframes breathCircle {
+      0%, 100% { transform: scale(0.82); background-color: #BAE6FD; }
+      50% { transform: scale(1.22); background-color: #6EE7B7; }
+    }
+    .breath-bubble { animation: breathCircle 3s ease-in-out infinite; }
+
+    /* Semáforo luces */
+    .light-off { opacity: 0.22; filter: grayscale(0.6); }
+    .light-on {
+      opacity: 1;
+      transform: scale(1.1);
+      filter: drop-shadow(0 0 12px currentColor);
+      transition: all 0.25s ease;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    @media (max-width: 767px) {
+      html, body {
+        overflow-y: auto;
+        height: auto;
+        min-height: 100dvh;
+      }
+    }
+  </style>
+</head>
+<body class="cartoon-bg font-body flex flex-col">
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Barra Superior -->
+  <header class="w-full max-w-6xl mx-auto px-2.5 sm:px-4 pt-2.5 pb-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2">
+      <a href="../../index.html" class="comic-btn bg-white hover:bg-amber-50 rounded-2xl px-2.5 py-1.5 font-title text-sm font-bold flex items-center gap-1" title="Volver al Portal">
+        <span>🏠</span><span class="hidden sm:inline">Portal</span>
+      </a>
+      <div class="flex items-center gap-2 bg-sunny comic-card rounded-2xl px-3 py-1">
+        <span class="text-xl sm:text-2xl">🦫</span>
+        <div>
+          <h1 class="font-title font-bold text-base sm:text-xl leading-tight">Capi y el Escudo del Yo</h1>
+          <p class="text-[11px] font-extrabold text-ink/75 leading-none hidden sm:block">El Semáforo y el Escudo Protector · 2.º Primaria</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Estrellas de progreso -->
+    <div class="flex items-center gap-2 bg-white comic-card rounded-2xl px-3 py-1">
+      <span class="font-title text-xs sm:text-sm font-bold text-ink/75 hidden sm:inline">Misiones:</span>
+      <div id="stars-bar" class="flex items-center gap-1 text-lg sm:text-xl"></div>
+    </div>
+
+    <!-- Controles Voz, Sonido y Guía -->
+    <div class="flex items-center gap-1.5">
+      <button id="btn-voice" class="comic-btn bg-emerald-200 hover:bg-emerald-300 rounded-xl px-2.5 py-1.5 font-title text-xs sm:text-sm font-bold" onclick="toggleVoice()" title="Leer en voz alta automáticamente">
+        🗣️ Voz: SÍ
+      </button>
+      <button class="comic-btn bg-sky-200 hover:bg-sky-300 rounded-xl px-2.5 py-1.5 font-title text-xs sm:text-sm font-bold" onclick="openGuideModal()">
+        🛡️ Guía
+      </button>
+      <button id="btn-sound" class="comic-btn bg-white hover:bg-slate-50 rounded-xl px-2.5 py-1.5 font-title text-sm font-bold" onclick="toggleSound()" title="Sonidos">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="w-full max-w-6xl mx-auto px-2.5 sm:px-4 pb-3 flex-1 min-h-0 flex flex-col">
+
+    <!-- PANTALLA DE PORTADA -->
+    <section id="screen-cover" class="flex-1 comic-panel bg-white rounded-3xl overflow-hidden flex flex-col md:flex-row items-center justify-center p-4 sm:p-6 gap-5">
+      <div class="w-full md:w-3/5 rounded-3xl overflow-hidden comic-card bg-amber-50 aspect-video relative">
+        <img src="assets/portada.jpg" alt="Capi la capibara con el Escudo del Yo y el Semáforo" class="w-full h-full object-cover scene-motion" />
+      </div>
+      <div class="w-full md:w-2/5 flex flex-col items-center text-center gap-3.5">
+        <div class="bg-amber-100 border-3 border-ink rounded-full px-3.5 py-1 font-title font-bold text-sm">
+          🚦 Semáforo + 🛡️ Escudo del YO
+        </div>
+        <h2 class="font-title font-bold text-3xl sm:text-4xl leading-tight">¡Hola! Soy Capi 🦫</h2>
+        <p class="font-bold text-base sm:text-lg text-ink/80 leading-snug">
+          Ayúdame a usar mi <strong>Botón de Pausa</strong> y mi <strong>Escudo del YO</strong> en el cole.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-2.5 w-full justify-center mt-1">
+          <button class="comic-btn bg-mint hover:bg-teal-300 rounded-2xl px-7 py-3.5 font-title font-bold text-2xl text-ink flex items-center justify-center gap-2" onclick="startGame()">
+            <span class="icon-float">▶</span> ¡Empezar!
+          </button>
+        </div>
+        <button class="text-sm font-extrabold text-ink/70 hover:text-ink underline" onclick="speakText('Hola, soy Capi. Ayúdame a usar mi botón de pausa y mi escudo del yo en el cole. Pulsa empezar.')">
+          🔊 Escuchar presentación
+        </button>
+      </div>
+    </section>
+
+    <!-- PANTALLA DE JUEGO CONVERSACIONAL -->
+    <section id="screen-play" class="hidden flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-3">
+      <!-- IZQUIERDA (Viñeta ilustrada + Diálogo corto) -->
+      <div class="md:col-span-9 flex flex-col gap-2.5 min-h-0">
+        <!-- Viñeta de cómic -->
+        <div id="scene-frame" class="comic-panel bg-amber-100 rounded-3xl overflow-hidden relative flex-1 min-h-[210px] flex items-center justify-center">
+          <img id="scene-img" src="assets/escena_goma.jpg" alt="Escena de Capi" class="w-full h-full object-cover scene-motion" />
+
+          <!-- Etiqueta de episodio arriba izquierda -->
+          <div id="episode-pill" class="absolute top-3 left-3 bg-sunny comic-card rounded-full px-3.5 py-1 font-title font-bold text-xs sm:text-sm">
+            Episodio 1 · La goma
+          </div>
+
+          <!-- Overlay Escudo del YO cuando Capi lo activa -->
+          <div id="shield-overlay" class="hidden absolute inset-0 bg-ink/55 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center z-20">
+            <div class="shield-animate mb-2">
+              <svg viewBox="0 0 140 155" class="w-24 h-24 sm:w-28 sm:h-28">
+                <path d="M70,8 L128,28 L122,84 C118,118 96,138 70,148 C44,138 22,118 18,84 L12,28 Z" fill="#54C6EB" stroke="#2D1B4E" stroke-width="6" stroke-linejoin="round"/>
+                <path d="M70,20 L116,36 L111,82 C108,108 91,125 70,134 C49,125 32,108 29,82 L24,36 Z" fill="#FFD93D" stroke="#2D1B4E" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M70,108 C70,108 40,88 40,66 C40,54 50,46 60,48 C65,49 68,53 70,57 C72,53 75,49 80,48 C90,46 100,54 100,66 C100,88 70,108 70,108 Z" fill="#FF6B6B" stroke="#2D1B4E" stroke-width="4" stroke-linejoin="round"/>
+                <text x="70" y="81" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="22" fill="#FFFFFF">YO</text>
+              </svg>
+            </div>
+            <div class="bg-white comic-panel rounded-3xl px-5 py-3.5 max-w-lg">
+              <p class="font-title font-bold text-xs uppercase tracking-wider text-teal-700 mb-1">🛡️ Mensaje YO de Capi</p>
+              <p id="shield-quote" class="font-title font-bold text-lg sm:text-xl text-ink leading-snug"></p>
+            </div>
+          </div>
+
+          <!-- Overlay Botón de Pausa / Respiración (Hielo y Fuego) -->
+          <div id="breath-overlay" class="hidden absolute inset-0 bg-ink/60 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center z-20">
+            <div class="bg-white comic-panel rounded-3xl p-5 max-w-md w-full flex flex-col items-center gap-3">
+              <h3 class="font-title font-bold text-xl sm:text-2xl text-ink">⏸️ Botón de Pausa</h3>
+              <p id="breath-text" class="font-bold text-base text-ink/80">Toca la burbuja para respirar despacio</p>
+              <button id="breath-btn" type="button" onclick="doBreathStep()" class="breath-bubble comic-card rounded-full w-32 h-32 flex flex-col items-center justify-center cursor-pointer">
+                <span id="breath-emoji" class="text-4xl">🧊</span>
+                <span id="breath-label" class="font-title font-bold text-base text-ink mt-1">Respirar</span>
+              </button>
+              <div id="breath-dots" class="flex gap-2 text-2xl">⚪ ⚪ ⚪</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Caja de Diálogo + Decisiones visuales (máx 2-3 palabras) -->
+        <div class="comic-panel bg-white rounded-3xl p-3 sm:p-4 shrink-0 flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2.5 flex-1">
+              <span id="speaker-emoji" class="text-3xl sm:text-4xl shrink-0">🦫</span>
+              <div>
+                <p id="dialogue-text" class="font-title font-bold text-lg sm:text-2xl leading-snug text-ink"></p>
+                <p id="feedback-banner" class="hidden mt-1 text-sm sm:text-base font-extrabold px-3 py-1 rounded-xl border-2"></p>
+              </div>
+            </div>
+            <button type="button" onclick="repeatVoice()" class="comic-btn bg-amber-100 hover:bg-amber-200 rounded-2xl px-3 py-2 font-title font-bold text-lg shrink-0" title="Escuchar otra vez">
+              🔊
+            </button>
+          </div>
+
+          <!-- Botones de decisión (iconos grandes + 2 o 3 palabras máximo) -->
+          <div id="choices-row" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- DERECHA (Semáforo Interactivo + Escudo del YO) -->
+      <aside class="md:col-span-3 comic-panel bg-[#FFF9EC] rounded-3xl p-3 flex md:flex-col items-center justify-around gap-3 shrink-0">
+        <!-- Semáforo con caritas expresivas -->
+        <div class="flex flex-col items-center">
+          <span class="font-title font-bold text-sm mb-1.5">🚦 Semáforo</span>
+          <div class="bg-[#2D1B4E] rounded-3xl p-2.5 border-4 border-ink shadow-md flex md:flex-col items-center gap-2.5">
+            <!-- Rojo -->
+            <div id="light-red" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-red-500 border-3 border-white/80 flex items-center justify-center text-2xl light-off" style="color:#EF4444" title="Zona Roja: Explosión">
+              😠
+            </div>
+            <!-- Amarillo -->
+            <div id="light-yellow" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-amber-400 border-3 border-white/80 flex items-center justify-center text-2xl light-off" style="color:#F59E0B" title="Zona Amarilla: Alerta">
+              😬
+            </div>
+            <!-- Verde -->
+            <div id="light-green" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-emerald-400 border-3 border-white/80 flex items-center justify-center text-2xl light-on" style="color:#10B981" title="Zona Verde: Calma">
+              😊
+            </div>
+          </div>
+          <span id="zone-label" class="mt-2 font-title font-bold text-xs sm:text-sm px-3 py-0.5 rounded-full border-2 border-ink bg-emerald-200">
+            Zona Verde
+          </span>
+        </div>
+
+        <!-- Mini Escudo del YO -->
+        <div class="hidden md:flex flex-col items-center text-center bg-amber-50 border-3 border-ink rounded-2xl p-2.5 w-full">
+          <div class="text-3xl mb-0.5">🛡️</div>
+          <span class="font-title font-bold text-xs">Escudo del YO</span>
+          <span class="text-[11px] font-extrabold text-ink/70 leading-tight mt-0.5">
+            «No me gusta...<br/>me siento...<br/>Por favor...»
+          </span>
+        </div>
+      </aside>
+    </section>
+
+    <!-- PANTALLA FINAL DE VICTORIA -->
+    <section id="screen-victory" class="hidden flex-1 comic-panel bg-white rounded-3xl p-6 flex flex-col items-center justify-center text-center gap-4">
+      <div class="text-6xl sm:text-7xl icon-float">🏆</div>
+      <h2 class="font-title font-bold text-3xl sm:text-4xl text-ink">¡Súper Capibara de la Calma!</h2>
+      <p class="font-bold text-lg text-ink/80 max-w-lg">
+        ¡Lo hiciste genial! Ya sabes frenar en el <strong>Semáforo</strong>, usar el <strong>Escudo del YO</strong> y dar <strong>Espacio y Silencio</strong> a tus amigos.
+      </p>
+      <div class="text-4xl tracking-widest">⭐⭐⭐⭐⭐</div>
+      <div class="flex flex-wrap justify-center gap-3 mt-2">
+        <button class="comic-btn bg-mint hover:bg-teal-300 rounded-2xl px-6 py-3 font-title font-bold text-xl" onclick="startGame()">
+          🔄 Jugar otra vez
+        </button>
+        <a href="../../index.html" class="comic-btn bg-sunny hover:bg-amber-300 rounded-2xl px-6 py-3 font-title font-bold text-xl">
+          🏠 Volver al Portal
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Guía visual -->
+  <div id="guide-modal" class="fixed inset-0 bg-ink/65 hidden items-center justify-center p-3 z-50" role="dialog" aria-modal="true">
+    <div class="bg-white comic-panel rounded-3xl max-w-lg w-full overflow-hidden">
+      <div class="bg-sunny px-5 py-3 border-b-4 border-ink flex items-center justify-between">
+        <h2 class="font-title font-bold text-xl">🛡️ Nuestras 2 Herramientas</h2>
+        <button class="comic-btn bg-white rounded-xl px-3 py-1 font-title font-bold" onclick="closeGuideModal()">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-sm sm:text-base font-bold">
+        <div class="bg-amber-50 border-2 border-ink rounded-2xl p-3">
+          <h3 class="font-title text-lg mb-1">🚦 1. El Semáforo</h3>
+          <p>🟢 <strong>Verde:</strong> Estoy en calma.</p>
+          <p>🟡 <strong>Amarillo:</strong> Me empiezo a enfadar → <strong>⏸️ Botón de Pausa</strong>.</p>
+          <p>🔴 <strong>Rojo:</strong> Explosión → <strong>🤫 Rincón de la Calma</strong>.</p>
+        </div>
+        <div class="bg-sky-50 border-2 border-ink rounded-2xl p-3">
+          <h3 class="font-title text-lg mb-1">🛡️ 2. El Escudo del YO</h3>
+          <p>Sujeta el escudo con las dos manos y di con voz tranquila:</p>
+          <p class="mt-1 text-teal-800 font-extrabold">«No me gusta cuando... porque me siento... Por favor...»</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. AUDIO (Web Audio API) + VOZ EN ESPAÑOL (Web Speech API)
+    // =========================================================================
+    let soundOn = true;
+    let voiceOn = true;
+    let lastSpoken = '';
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, dur = 0.14, type = 'triangle', vol = 0.15, delay = 0) {
+      if (!soundOn) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+    }
+
+    function sfxClick() { playTone(560, 0.07, 'sine', 0.12); }
+    function sfxCalm() {
+      playTone(392, 0.25, 'sine', 0.14, 0);
+      playTone(523.25, 0.35, 'sine', 0.14, 0.18);
+    }
+    function sfxWarning() {
+      playTone(240, 0.14, 'sawtooth', 0.1, 0);
+      playTone(185, 0.22, 'sawtooth', 0.1, 0.12);
+    }
+    function sfxShield() {
+      playTone(523.25, 0.12, 'triangle', 0.16, 0);
+      playTone(659.25, 0.12, 'triangle', 0.16, 0.09);
+      playTone(783.99, 0.18, 'triangle', 0.17, 0.18);
+      playTone(1046.5, 0.28, 'triangle', 0.18, 0.28);
+    }
+
+    function speakText(text) {
+      lastSpoken = text;
+      if (!voiceOn || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'es-ES';
+        u.rate = 0.94;
+        u.pitch = 1.08;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    function repeatVoice() {
+      if (!lastSpoken) return;
+      const prev = voiceOn;
+      voiceOn = true;
+      speakText(lastSpoken);
+      voiceOn = prev;
+    }
+
+    function toggleVoice() {
+      voiceOn = !voiceOn;
+      const btn = document.getElementById('btn-voice');
+      btn.textContent = voiceOn ? '🗣️ Voz: SÍ' : '🗣️ Voz: NO';
+      btn.classList.toggle('bg-emerald-200', voiceOn);
+      btn.classList.toggle('bg-white', !voiceOn);
+      if (!voiceOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      sfxClick();
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('btn-sound').textContent = soundOn ? '🔊' : '🔇';
+      if (soundOn) sfxClick();
+    }
+
+    // =========================================================================
+    // 2. CONFETI
+    // =========================================================================
+    const cCanvas = document.getElementById('confetti-canvas');
+    const cCtx = cCanvas.getContext('2d');
+    let particles = [];
+    let animId = null;
+
+    function resizeC() { cCanvas.width = window.innerWidth; cCanvas.height = window.innerHeight; }
+    window.addEventListener('resize', resizeC);
+    resizeC();
+
+    function launchConfetti(n = 65) {
+      const cols = ['#FF6B6B', '#FFD93D', '#4ECDC4', '#FF85A1', '#54C6EB', '#A78BFA'];
+      for (let i = 0; i < n; i++) {
+        particles.push({
+          x: Math.random() * cCanvas.width,
+          y: -15 - Math.random() * 60,
+          w: 8 + Math.random() * 6,
+          h: 6 + Math.random() * 5,
+          vx: (Math.random() - 0.5) * 5,
+          vy: 3 + Math.random() * 4.5,
+          rot: Math.random() * 360,
+          vrot: (Math.random() - 0.5) * 12,
+          color: cols[Math.floor(Math.random() * cols.length)],
+          alive: true,
+        });
+      }
+      if (!animId) tickConfetti();
+    }
+
+    function tickConfetti() {
+      cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+      particles.forEach((p) => {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.rot += p.vrot;
+        if (p.y > cCanvas.height + 20) p.alive = false;
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rot * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        cCtx.restore();
+      });
+      particles = particles.filter((p) => p.alive);
+      animId = particles.length ? requestAnimationFrame(tickConfetti) : null;
+    }
+
+    // =========================================================================
+    // 3. GUION DE LOS 5 EPISODIOS (Basados en las sesiones reales de clase)
+    //    Cada botón tiene ICONO grande + MÁXIMO 2-3 PALABRAS
+    // =========================================================================
+    const EPISODES = [
+      {
+        title: 'Episodio 1 · La goma',
+        image: 'assets/escena_goma.jpg',
+        steps: [
+          {
+            zone: 'yellow',
+            speaker: '🐰',
+            text: '¡Ups! Un amigo coge la goma de Capi sin pedirla. ¡Semáforo amarillo!',
+            choices: [
+              { icon: '😡', label: 'Gritar', color: 'bg-rose-200', correct: false, tip: 'Si gritamos, el semáforo sube al rojo. ¡Frenemos primero!' },
+              { icon: '⏸️', label: 'Botón pausa', color: 'bg-amber-200', correct: true, action: 'breath' },
+              { icon: '💥', label: 'Empujar', color: 'bg-rose-200', correct: false, tip: 'Empujar hace daño. ¡Usa el botón de pausa!' }
+            ]
+          },
+          {
+            zone: 'green',
+            speaker: '🦫',
+            text: '¡Bien! Capi ya respira tranquilo. ¿Qué le dice ahora?',
+            choices: [
+              { icon: '🌵', label: 'Insultar', color: 'bg-rose-200', correct: false, tip: 'Las palabras que pinchan hacen daño y no se borran.' },
+              {
+                icon: '🛡️',
+                label: 'Usar escudo',
+                color: 'bg-mint',
+                correct: true,
+                action: 'shield',
+                shieldText: '«No me gusta que cojas mi goma sin preguntar porque me enfado. Por favor, pídemela antes.»'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        title: 'Episodio 2 · La fila',
+        image: 'assets/escena_fila.jpg',
+        steps: [
+          {
+            zone: 'yellow',
+            speaker: '🐶',
+            text: 'En la fila, un compañero empuja a Capi sin querer. ¡Cuidado!',
+            choices: [
+              { icon: '👊', label: 'Empujar más', color: 'bg-rose-200', correct: false, tip: 'Si empujamos también, nos hacemos daño. ¡Frena en amarillo!' },
+              { icon: '⏸️', label: 'Botón pausa', color: 'bg-amber-200', correct: true, action: 'breath' },
+              { icon: '😡', label: 'Gritar', color: 'bg-rose-200', correct: false, tip: 'Gritar enciende el fuego. ¡Prueba el botón de pausa!' }
+            ]
+          },
+          {
+            zone: 'green',
+            speaker: '🦫',
+            text: 'Capi está en calma. ¿Cómo protege su espacio?',
+            choices: [
+              {
+                icon: '🛡️',
+                label: 'Usar escudo',
+                color: 'bg-mint',
+                correct: true,
+                action: 'shield',
+                shieldText: '«No me gusta cuando me empujas en la fila porque me puedes hacer daño. Por favor, ten más cuidado.»'
+              },
+              { icon: '🌵', label: 'Insultar', color: 'bg-rose-200', correct: false, tip: '¡Cuidado con las palabras que pinchan! Usa el Escudo del YO.' }
+            ]
+          }
+        ]
+      },
+      {
+        title: 'Episodio 3 · Mi dibujo',
+        image: 'assets/escena_dibujo.jpg',
+        steps: [
+          {
+            zone: 'yellow',
+            speaker: '🦊',
+            text: 'Un compañero se ríe del dibujo de Capi. ¡Su corazón va rápido!',
+            choices: [
+              { icon: '📄', label: 'Romper papel', color: 'bg-rose-200', correct: false, tip: 'Tu dibujo es muy bonito. ¡No lo rompas! Respira primero.' },
+              { icon: '💨', label: 'Respirar', color: 'bg-sky-200', correct: true, action: 'breath' },
+              { icon: '😡', label: 'Gritar', color: 'bg-rose-200', correct: false, tip: 'Gritar sube al rojo. ¡Vamos a respirar como hielo!' }
+            ]
+          },
+          {
+            zone: 'green',
+            speaker: '🦫',
+            text: '¡Genial! Capi sujeta su Escudo del YO con las dos manos.',
+            choices: [
+              { icon: '🌵', label: 'Insultar', color: 'bg-rose-200', correct: false, tip: 'Devolver el insulto pincha y empeora el problema.' },
+              {
+                icon: '🛡️',
+                label: 'Usar escudo',
+                color: 'bg-mint',
+                correct: true,
+                action: 'shield',
+                shieldText: '«No me gusta cuando te ríes de mi dibujo porque me siento mal. Por favor, respeta mi trabajo.»'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        title: 'Episodio 4 · En el patio',
+        image: 'assets/escena_patio.jpg',
+        steps: [
+          {
+            zone: 'yellow',
+            speaker: '⚽',
+            text: 'En el patio no le pasan la pelota a Capi. ¡Zona amarilla!',
+            choices: [
+              { icon: '🏃', label: 'Escapar', color: 'bg-rose-200', correct: false, tip: 'Escapar puede ser peligroso. ¡Mejor frena y pide lo que necesitas!' },
+              { icon: '⏸️', label: 'Botón pausa', color: 'bg-amber-200', correct: true, action: 'breath' },
+              { icon: '😡', label: 'Gritar', color: 'bg-rose-200', correct: false, tip: 'Gritar hace que nadie escuche. ¡Usa el botón de pausa!' }
+            ]
+          },
+          {
+            zone: 'green',
+            speaker: '🦫',
+            text: 'Capi se acerca tranquilo a sus amigos. ¿Qué hace?',
+            choices: [
+              {
+                icon: '🛡️',
+                label: 'Usar escudo',
+                color: 'bg-mint',
+                correct: true,
+                action: 'shield',
+                shieldText: '«No me gusta cuando no me pasáis la pelota porque me siento apartado. Por favor, dejadme jugar también.»'
+              },
+              { icon: '🌵', label: 'Insultar', color: 'bg-rose-200', correct: false, tip: 'Si insultamos nos quedamos sin jugar. ¡Usa el Escudo del YO!' }
+            ]
+          }
+        ]
+      },
+      {
+        title: 'Episodio 5 · Amigo en Rojo',
+        image: 'assets/escena_calma.jpg',
+        steps: [
+          {
+            zone: 'red',
+            speaker: '🐻',
+            text: '¡Atención! El oso está en Zona Roja en el Rincón de la Calma. ¿Qué hace Capi?',
+            choices: [
+              { icon: '😂', label: 'Reírse', color: 'bg-rose-200', correct: false, tip: 'Reírse echa más fuego al rojo. ¡Ayudémosle con respeto!' },
+              { icon: '🤫', label: 'Dar espacio', color: 'bg-mint', correct: true, action: 'next', praise: '¡Muy bien! Espacio y silencio ayudan a volver al verde.' },
+              { icon: '🗣️', label: 'Discutir', color: 'bg-rose-200', correct: false, tip: 'En Zona Roja nadie puede pensar bien. ¡Mejor espacio y silencio!' }
+            ]
+          },
+          {
+            zone: 'green',
+            speaker: '🦫',
+            text: 'El oso ya volvió a Zona Verde. ¿Cómo le cuida Capi?',
+            choices: [
+              { icon: '😤', label: 'Regañar', color: 'bg-rose-200', correct: false, tip: 'Regañar no ayuda. ¡Usa una palabra que cuida!' },
+              {
+                icon: '🤝',
+                label: 'Palabra que cuida',
+                color: 'bg-sunny',
+                correct: true,
+                action: 'shield',
+                shieldText: '«Me alegro de que ya estés tranquilo. ¿Quieres jugar conmigo ahora?»'
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 4. ESTADO Y LÓGICA DEL JUEGO
+    // =========================================================================
+    let epIndex = 0;
+    let stepIndex = 0;
+    let completedEpisodes = 0;
+    let breathCount = 0;
+    let locked = false;
+
+    function updateStars() {
+      const bar = document.getElementById('stars-bar');
+      bar.innerHTML = '';
+      for (let i = 0; i < EPISODES.length; i++) {
+        const s = document.createElement('span');
+        s.textContent = i < completedEpisodes ? '⭐' : '☆';
+        s.className = i < completedEpisodes ? 'scale-110 transition-transform' : 'opacity-40';
+        bar.appendChild(s);
+      }
+    }
+
+    function setTrafficLight(zone) {
+      const lRed = document.getElementById('light-red');
+      const lYel = document.getElementById('light-yellow');
+      const lGrn = document.getElementById('light-green');
+      const lbl = document.getElementById('zone-label');
+
+      [lRed, lYel, lGrn].forEach((el) => {
+        el.classList.remove('light-on');
+        el.classList.add('light-off');
+      });
+
+      if (zone === 'red') {
+        lRed.classList.replace('light-off', 'light-on');
+        lbl.textContent = 'Zona Roja';
+        lbl.className = 'mt-2 font-title font-bold text-xs sm:text-sm px-3 py-0.5 rounded-full border-2 border-ink bg-rose-300';
+      } else if (zone === 'yellow') {
+        lYel.classList.replace('light-off', 'light-on');
+        lbl.textContent = 'Zona Amarilla';
+        lbl.className = 'mt-2 font-title font-bold text-xs sm:text-sm px-3 py-0.5 rounded-full border-2 border-ink bg-amber-200';
+      } else {
+        lGrn.classList.replace('light-off', 'light-on');
+        lbl.textContent = 'Zona Verde';
+        lbl.className = 'mt-2 font-title font-bold text-xs sm:text-sm px-3 py-0.5 rounded-full border-2 border-ink bg-emerald-200';
+      }
+    }
+
+    function startGame() {
+      sfxClick();
+      epIndex = 0;
+      stepIndex = 0;
+      completedEpisodes = 0;
+      document.getElementById('screen-cover').classList.add('hidden');
+      document.getElementById('screen-victory').classList.add('hidden');
+      const play = document.getElementById('screen-play');
+      play.classList.remove('hidden');
+      play.classList.add('grid');
+      updateStars();
+      renderStep();
+    }
+
+    function renderStep() {
+      locked = false;
+      const ep = EPISODES[epIndex];
+      const step = ep.steps[stepIndex];
+
+      document.getElementById('shield-overlay').classList.add('hidden');
+      document.getElementById('breath-overlay').classList.add('hidden');
+      document.getElementById('feedback-banner').classList.add('hidden');
+
+      const img = document.getElementById('scene-img');
+      if (!img.src.endsWith(ep.image)) {
+        img.src = ep.image;
+        const frame = document.getElementById('scene-frame');
+        frame.classList.remove('scene-pop');
+        void frame.offsetWidth;
+        frame.classList.add('scene-pop');
+      }
+
+      document.getElementById('episode-pill').textContent = ep.title;
+      document.getElementById('speaker-emoji').textContent = step.speaker;
+      document.getElementById('dialogue-text').textContent = step.text;
+      setTrafficLight(step.zone);
+      speakText(step.text);
+
+      const row = document.getElementById('choices-row');
+      row.innerHTML = '';
+      row.className = step.choices.length === 2
+        ? 'grid grid-cols-2 gap-3'
+        : 'grid grid-cols-3 gap-2.5';
+
+      step.choices.forEach((ch, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `comic-btn ${ch.color} rounded-2xl py-2.5 px-2 flex flex-col items-center justify-center gap-1 cursor-pointer`;
+        btn.innerHTML = `
+          <span class="text-3xl sm:text-4xl icon-float" style="animation-delay:${idx * 0.25}s">${ch.icon}</span>
+          <span class="font-title font-bold text-sm sm:text-lg leading-tight text-ink">${ch.label}</span>
+        `;
+        btn.addEventListener('click', () => handleChoice(ch, btn));
+        row.appendChild(btn);
+      });
+    }
+
+    function handleChoice(ch, btn) {
+      if (locked) return;
+      const fb = document.getElementById('feedback-banner');
+
+      if (!ch.correct) {
+        sfxWarning();
+        setTrafficLight('red');
+        const frame = document.getElementById('scene-frame');
+        frame.classList.remove('shake-now');
+        void frame.offsetWidth;
+        frame.classList.add('shake-now');
+        btn.classList.add('opacity-45');
+
+        fb.textContent = '🔴 ' + ch.tip;
+        fb.className = 'mt-1 text-sm sm:text-base font-extrabold px-3 py-1 rounded-xl border-2 bg-rose-100 border-rose-400 text-rose-900';
+        fb.classList.remove('hidden');
+        speakText(ch.tip);
+        return;
+      }
+
+      locked = true;
+      fb.classList.add('hidden');
+
+      if (ch.action === 'breath') {
+        sfxCalm();
+        openBreathExercise();
+      } else if (ch.action === 'shield') {
+        sfxShield();
+        setTrafficLight('green');
+        showShieldSuccess(ch.shieldText);
+      } else {
+        sfxShield();
+        setTrafficLight('green');
+        fb.textContent = '🟢 ' + (ch.praise || '¡Muy bien!');
+        fb.className = 'mt-1 text-sm sm:text-base font-extrabold px-3 py-1 rounded-xl border-2 bg-emerald-100 border-emerald-500 text-emerald-900';
+        fb.classList.remove('hidden');
+        speakText(ch.praise || 'Muy bien');
+        launchConfetti(35);
+        setTimeout(advanceStory, 1800);
+      }
+    }
+
+    // Mini-interacción: Botón de Pausa (3 respiraciones lentas)
+    function openBreathExercise() {
+      breathCount = 0;
+      document.getElementById('breath-dots').textContent = '⚪ ⚪ ⚪';
+      document.getElementById('breath-emoji').textContent = '🧊';
+      document.getElementById('breath-label').textContent = 'Respirar';
+      document.getElementById('breath-text').textContent = 'Toca la burbuja 3 veces para calmarte';
+      document.getElementById('breath-overlay').classList.remove('hidden');
+      speakText('Muy bien. Toca la burbuja tres veces para respirar despacio.');
+    }
+
+    function doBreathStep() {
+      if (breathCount >= 3) return;
+      breathCount++;
+      sfxCalm();
+      const dots = Array.from({ length: 3 }, (_, i) => (i < breathCount ? '🟢' : '⚪')).join(' ');
+      document.getElementById('breath-dots').textContent = dots;
+      const msgs = [
+        '1... Cojo aire despacio...',
+        '2... Suelto el aire suave...',
+        '3... ¡Cuerpo tranquilo como el hielo! 🧊'
+      ];
+      document.getElementById('breath-text').textContent = msgs[breathCount - 1];
+      if (breathCount === 3) {
+        setTrafficLight('green');
+        document.getElementById('breath-emoji').textContent = '😊';
+        document.getElementById('breath-label').textContent = '¡Calma!';
+        speakText('Cuerpo tranquilo como el hielo. ¡Genial!');
+        launchConfetti(30);
+        setTimeout(() => {
+          document.getElementById('breath-overlay').classList.add('hidden');
+          advanceStory();
+        }, 1250);
+      }
+    }
+
+    // Escudo del YO activado
+    function showShieldSuccess(quote) {
+      document.getElementById('shield-quote').textContent = quote;
+      document.getElementById('shield-overlay').classList.remove('hidden');
+      speakText(quote);
+      launchConfetti(60);
+
+      const row = document.getElementById('choices-row');
+      row.className = 'grid grid-cols-1';
+      row.innerHTML = `
+        <button type="button" onclick="advanceStory()" class="comic-btn bg-sunny hover:bg-amber-300 rounded-2xl py-3 font-title font-bold text-xl text-ink flex items-center justify-center gap-2">
+          <span>⭐</span> ¡Siguiente aventura! ➜
+        </button>
+      `;
+    }
+
+    function advanceStory() {
+      const ep = EPISODES[epIndex];
+      if (stepIndex < ep.steps.length - 1) {
+        stepIndex++;
+        renderStep();
+      } else {
+        completedEpisodes++;
+        updateStars();
+        if (epIndex < EPISODES.length - 1) {
+          epIndex++;
+          stepIndex = 0;
+          renderStep();
+        } else {
+          showVictory();
+        }
+      }
+    }
+
+    function showVictory() {
+      document.getElementById('screen-play').classList.add('hidden');
+      document.getElementById('screen-play').classList.remove('grid');
+      const v = document.getElementById('screen-victory');
+      v.classList.remove('hidden');
+      sfxShield();
+      launchConfetti(140);
+      speakText('Enhorabuena, eres una súper capibara de la calma. Ya sabes usar el semáforo y el escudo del yo.');
+    }
+
+    // Atajos de teclado (1, 2, 3) para PC y Chromebook
+    window.addEventListener('keydown', (e) => {
+      if (!document.getElementById('breath-overlay').classList.contains('hidden')) {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); doBreathStep(); }
+        return;
+      }
+      if (document.getElementById('screen-play').classList.contains('hidden')) return;
+      const btns = Array.from(document.querySelectorAll('#choices-row button'));
+      if (['1', '2', '3'].includes(e.key)) {
+        const idx = parseInt(e.key, 10) - 1;
+        if (btns[idx]) btns[idx].click();
+      } else if ((e.key === 'Enter' || e.key === ' ') && btns.length === 1) {
+        e.preventDefault();
+        btns[0].click();
+      }
+    });
+
+    function openGuideModal() {
+      sfxClick();
+      const m = document.getElementById('guide-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeGuideModal() {
+      const m = document.getElementById('guide-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    document.getElementById('guide-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'guide-modal') closeGuideModal();
+    });
+
+    updateStars();
+  </script>
+</body>
+</html>

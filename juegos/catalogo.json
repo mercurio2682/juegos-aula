@@ -1,4 +1,13 @@
 {
+  "capi-y-el-escudo-del-yo": {
+    "title": "Capi y el Escudo del Yo",
+    "description": "Aventura conversacional con Capi la capibara para practicar El Semáforo de las emociones y El Escudo del Yo en clase.",
+    "asignatura": "Convivencia",
+    "curso": "2.º Primaria",
+    "emoji": "🦫",
+    "color": "#10b981",
+    "enConstruccion": false
+  },
   "mision-convivencia": {
     "title": "Misión Convivencia",
     "description": "Novela visual interactiva para practicar la asertividad, la empatía y la resolución pacífica de conflictos en el colegio.",
