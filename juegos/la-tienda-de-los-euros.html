@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>La Tienda de los Euros</title>
+  <meta name="description" content="Aprende a pagar con monedas y billetes de euro con física real en 3 niveles (hasta 10 €, hasta 20 € y con 50 céntimos). Ideal para 2.º de Primaria." />
+  <meta name="asignatura" content="Matemáticas" />
+  <meta name="curso" content="2.º Primaria" />
+  <meta name="emoji" content="🪙" />
+
+  <!-- Google Fonts: Fredoka y Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS + Matter.js (Física 2D real ligera) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            title: ['Fredoka', 'Nunito', 'sans-serif'],
+            body: ['Nunito', 'sans-serif'],
+          },
+          colors: {
+            ink: '#2D1B4E',
+            sunny: '#FFD93D',
+            coral: '#FF6B6B',
+            mint: '#4ECDC4',
+            berry: '#FF85A1',
+            skycartoon: '#54C6EB',
+            wood: '#D98A4E',
+            wooddark: '#B56932',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root { --ink: #2D1B4E; }
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      box-sizing: border-box;
+    }
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      background-color: #FFF4D6;
+      color: var(--ink);
+    }
+
+    .shop-bg {
+      background-color: #FFF4D8;
+      background-image:
+        radial-gradient(#FFE19C 2.5px, transparent 2.5px),
+        radial-gradient(#C8F4EE 2px, transparent 2px);
+      background-size: 36px 36px;
+      background-position: 0 0, 18px 18px;
+    }
+
+    /* Toldo de tienda rayado */
+    .awning {
+      background: repeating-linear-gradient(
+        90deg,
+        #FF6B6B 0px,
+        #FF6B6B 28px,
+        #FFFDF7 28px,
+        #FFFDF7 56px
+      );
+      border-bottom: 4px solid var(--ink);
+      box-shadow: 0 4px 0 rgba(45, 27, 78, 0.18);
+    }
+
+    .comic-panel {
+      border: 4px solid var(--ink);
+      box-shadow: 0 6px 0 var(--ink);
+    }
+    .comic-card {
+      border: 3.5px solid var(--ink);
+      box-shadow: 0 5px 0 var(--ink);
+    }
+    .comic-btn {
+      border: 3px solid var(--ink);
+      box-shadow: 0 4px 0 var(--ink);
+      transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease;
+    }
+    .comic-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 6px 0 var(--ink);
+    }
+    .comic-btn:active {
+      transform: translateY(3px) scale(0.97);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .wood-counter {
+      background: linear-gradient(180deg, #EBA868 0%, #D98A4E 65%, #BA6C33 100%);
+    }
+
+    .felt-tray {
+      background:
+        radial-gradient(circle at 50% 35%, #226658 0%, #174B41 100%);
+      box-shadow: inset 0 6px 14px rgba(0,0,0,0.35);
+    }
+
+    #physics-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Animaciones de personaje y caja */
+    @keyframes custBreathe {
+      0%, 100% { transform: translateY(0) scaleY(1); }
+      50% { transform: translateY(-3px) scaleY(1.025); }
+    }
+    @keyframes custJump {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      35% { transform: translateY(-14px) rotate(-5deg); }
+      70% { transform: translateY(-6px) rotate(5deg); }
+    }
+    @keyframes custOops {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px) rotate(-3deg); }
+      50% { transform: translateX(7px) rotate(3deg); }
+      75% { transform: translateX(-4px); }
+    }
+    .cust-idle { animation: custBreathe 2.6s ease-in-out infinite; transform-origin: bottom center; }
+    .cust-happy { animation: custJump 0.55s ease-in-out 2; transform-origin: bottom center; }
+    .cust-oops { animation: custOops 0.42s ease-in-out; }
+
+    @keyframes itemPop {
+      0% { transform: scale(0.6) rotate(-10deg); opacity: 0; }
+      70% { transform: scale(1.1) rotate(3deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .item-pop { animation: itemPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+    .money-btn {
+      touch-action: none;
+      cursor: grab;
+    }
+    .money-btn:active { cursor: grabbing; }
+
+    .drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 85;
+      transform: translate(-50%, -50%) scale(1.14) rotate(-6deg);
+      filter: drop-shadow(0 10px 10px rgba(45, 27, 78, 0.32));
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    @media (max-width: 767px) {
+      html, body {
+        overflow-y: auto;
+        height: auto;
+        min-height: 100dvh;
+      }
+    }
+  </style>
+</head>
+<body class="shop-bg font-body flex flex-col">
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toldo superior decorativo -->
+  <div class="awning h-3.5 w-full shrink-0"></div>
+
+  <!-- Barra Superior -->
+  <header class="w-full max-w-6xl mx-auto px-2.5 sm:px-4 pt-2 pb-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2">
+      <a href="../index.html" class="comic-btn bg-white hover:bg-amber-50 rounded-2xl px-2.5 py-1.5 font-title text-sm font-bold flex items-center gap-1" title="Volver al Portal">
+        <span>🏠</span><span class="hidden sm:inline">Portal</span>
+      </a>
+      <div class="flex items-center gap-2 bg-sunny comic-card rounded-2xl px-3 py-1">
+        <span class="text-xl sm:text-2xl">🏪</span>
+        <div>
+          <h1 class="font-title font-bold text-base sm:text-xl leading-tight">La Tienda de los Euros</h1>
+          <p class="text-[11px] font-extrabold text-ink/75 leading-none hidden sm:block">2.º de Primaria · Monedas y billetes</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Selector de Niveles -->
+    <nav class="flex items-center gap-1.5" aria-label="Niveles">
+      <button id="lvl-1" class="comic-btn rounded-xl px-2.5 py-1.5 font-title text-xs sm:text-sm font-bold bg-mint" onclick="setLevel(1)">
+        N1 · Hasta 10 €
+      </button>
+      <button id="lvl-2" class="comic-btn rounded-xl px-2.5 py-1.5 font-title text-xs sm:text-sm font-bold bg-white" onclick="setLevel(2)">
+        N2 · Hasta 20 €
+      </button>
+      <button id="lvl-3" class="comic-btn rounded-xl px-2.5 py-1.5 font-title text-xs sm:text-sm font-bold bg-white" onclick="setLevel(3)">
+        N3 · Con 50 cént.
+      </button>
+    </nav>
+
+    <!-- Botones de utilidad -->
+    <div class="flex items-center gap-1.5">
+      <button id="btn-stickers" class="comic-btn bg-amber-200 hover:bg-amber-300 rounded-xl px-2.5 py-1.5 font-title text-xs sm:text-sm font-bold" onclick="openStickersModal()" title="Álbum de pegatinas">
+        🏆 <span id="sticker-count">0</span>
+      </button>
+      <button id="btn-total-toggle" class="comic-btn bg-emerald-200 hover:bg-emerald-300 rounded-xl px-2.5 py-1.5 font-title text-xs sm:text-sm font-bold" onclick="toggleShowTotal()" title="Mostrar u ocultar la suma en la caja">
+        👁️ Suma: SÍ
+      </button>
+      <button id="btn-voice" class="comic-btn bg-sky-200 hover:bg-sky-300 rounded-xl px-2.5 py-1.5 font-title text-xs sm:text-sm font-bold" onclick="toggleVoice()" title="Voz en español">
+        🗣️
+      </button>
+      <button id="btn-fs" class="comic-btn bg-white hover:bg-slate-50 rounded-xl px-2.5 py-1.5 font-title text-sm font-bold" onclick="toggleFullscreen()" title="Pantalla completa">
+        ⛶
+      </button>
+    </div>
+  </header>
+
+  <!-- ZONA PRINCIPAL -->
+  <main class="w-full max-w-6xl mx-auto px-2.5 sm:px-4 pb-3 flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-3">
+
+    <!-- IZQUIERDA (Cliente + Producto + Bandeja de Física 2D) -->
+    <section class="md:col-span-7 flex flex-col gap-2.5 min-h-0">
+      <!-- Mostrador del cliente y producto -->
+      <div class="comic-panel bg-[#FFFBF2] rounded-3xl p-3 flex items-center justify-between gap-3 shrink-0">
+        <!-- Cliente animado SVG -->
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <div id="customer-wrap" class="w-16 h-16 sm:w-20 sm:h-20 shrink-0 cust-idle"></div>
+          <div class="min-w-0">
+            <p id="customer-speech" class="font-title font-bold text-sm sm:text-lg leading-snug text-ink"></p>
+            <p id="feedback-line" class="hidden mt-1 text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-xl border-2 inline-block"></p>
+          </div>
+        </div>
+
+        <!-- Etiqueta de precio + producto -->
+        <div id="product-card" class="comic-card bg-amber-100 rounded-2xl px-3.5 py-2 flex flex-col items-center justify-center shrink-0 min-w-[110px] item-pop">
+          <span id="product-emoji" class="text-4xl sm:text-5xl leading-none">⚽</span>
+          <span id="product-name" class="text-[11px] font-extrabold text-ink/75 mt-0.5">Balón</span>
+          <div id="product-price" class="mt-1 bg-[#1E1B4B] text-sunny font-title font-bold text-lg sm:text-2xl px-2.5 py-0.5 rounded-xl border-2 border-ink">
+            7 €
+          </div>
+        </div>
+      </div>
+
+      <!-- Bandeja de pago con FÍSICA 2D REAL (Matter.js) -->
+      <div class="flex-1 min-h-[220px] comic-panel wood-counter rounded-3xl p-2.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between px-1.5 text-white">
+          <span class="font-title font-bold text-sm sm:text-base drop-shadow-sm">
+            🪙 Bandeja de pago <span class="text-xs font-extrabold opacity-85 hidden sm:inline">(toca una moneda para quitarla)</span>
+          </span>
+          <div id="tray-total-pill" class="bg-[#1E1B4B] text-mint border-2 border-white/80 rounded-xl px-3 py-0.5 font-title font-bold text-base sm:text-lg">
+            Total: 0 €
+          </div>
+        </div>
+
+        <div id="tray-box" class="flex-1 min-h-[160px] felt-tray rounded-2xl border-3 border-ink relative overflow-hidden">
+          <canvas id="physics-canvas"></canvas>
+          <div id="tray-empty-hint" class="absolute inset-0 pointer-events-none flex flex-col items-center justify-center text-white/65 text-center px-4">
+            <span class="text-3xl mb-1">⬇️</span>
+            <span class="font-title font-bold text-sm sm:text-base">Toca o arrastra monedas y billetes aquí</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DERECHA (Caja Registradora + Cajón de Monedas y Billetes) -->
+    <section class="md:col-span-5 comic-panel bg-[#F8D8A8] rounded-3xl flex flex-col overflow-hidden min-h-[260px]">
+      <!-- Cabecera Caja Registradora -->
+      <div class="wood-counter px-4 py-2 border-b-4 border-ink flex items-center justify-between shrink-0">
+        <h2 class="font-title font-bold text-white text-base sm:text-lg drop-shadow-sm">💰 Tu Monedero</h2>
+        <span id="streak-pill" class="bg-sunny border-2 border-ink rounded-full px-2.5 py-0.5 font-title font-bold text-xs sm:text-sm text-ink">
+          ⭐ 0 ventas
+        </span>
+      </div>
+
+      <!-- Botones de monedas y billetes (tocar o arrastrar) -->
+      <div id="wallet-grid" class="flex-1 p-3 grid grid-cols-2 gap-2.5 content-center">
+        <!-- Se genera dinámicamente según el nivel -->
+      </div>
+
+      <!-- Botonera inferior: Pista, Vaciar y ¡Cobrar! -->
+      <div class="p-3 pt-1 bg-[#F2C78A] border-t-4 border-ink flex flex-col gap-2 shrink-0">
+        <div class="flex gap-2">
+          <button type="button" class="comic-btn bg-amber-100 hover:bg-amber-200 rounded-2xl px-3 py-2 font-title font-bold text-sm flex-1" onclick="showHint()">
+            🔍 Pista
+          </button>
+          <button type="button" class="comic-btn bg-rose-200 hover:bg-rose-300 rounded-2xl px-3 py-2 font-title font-bold text-sm flex-1" onclick="clearTray()">
+            🧹 Vaciar
+          </button>
+        </div>
+        <button id="btn-pay" type="button" class="comic-btn bg-mint hover:bg-teal-300 rounded-2xl py-3 font-title font-bold text-xl sm:text-2xl text-ink flex items-center justify-center gap-2" onclick="checkPayment()">
+          <span>🛎️</span> ¡Cobrar!
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Álbum de Pegatinas -->
+  <div id="stickers-modal" class="fixed inset-0 bg-ink/65 hidden items-center justify-center p-3 z-50" role="dialog" aria-modal="true">
+    <div class="bg-white comic-panel rounded-3xl max-w-lg w-full max-h-[85dvh] flex flex-col overflow-hidden">
+      <div class="bg-sunny px-5 py-3 border-b-4 border-ink flex items-center justify-between">
+        <h2 class="font-title font-bold text-xl">🏆 Mi Álbum de Pegatinas</h2>
+        <button class="comic-btn bg-white rounded-xl px-3 py-1 font-title font-bold" onclick="closeStickersModal()">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto">
+        <p class="text-sm font-bold text-ink/75 mb-3">¡Atiende clientes con el precio exacto para coleccionar las 12 pegatinas de la tienda!</p>
+        <div id="stickers-grid" class="grid grid-cols-4 gap-2.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. AUDIO MUSICAL PROGRESIVO + KA-CHING + VOZ EN ESPAÑOL
+    // =========================================================================
+    let voiceOn = true;
+    let showTotal = true;
+    let audioCtx = null;
+    let coinPitchStep = 0;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, dur = 0.14, type = 'triangle', vol = 0.14, delay = 0) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+    }
+
+    const SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+    function sfxCoinDrop() {
+      const f = SCALE[coinPitchStep % SCALE.length];
+      coinPitchStep++;
+      playTone(f, 0.11, 'sine', 0.14, 0);
+      playTone(f * 2, 0.08, 'triangle', 0.07, 0.03);
+    }
+    function sfxCoinRemove() {
+      coinPitchStep = Math.max(0, coinPitchStep - 1);
+      playTone(360, 0.1, 'sine', 0.11);
+    }
+    function sfxKaChing() {
+      playTone(987.77, 0.12, 'triangle', 0.16, 0);
+      playTone(1318.5, 0.35, 'triangle', 0.18, 0.09);
+      playTone(1567.98, 0.35, 'sine', 0.14, 0.18);
+    }
+    function sfxOops() {
+      playTone(250, 0.15, 'sawtooth', 0.09, 0);
+      playTone(190, 0.22, 'sawtooth', 0.09, 0.12);
+    }
+
+    function speakText(text) {
+      if (!voiceOn || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'es-ES';
+        u.rate = 0.95;
+        u.pitch = 1.08;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    function toggleVoice() {
+      voiceOn = !voiceOn;
+      const btn = document.getElementById('btn-voice');
+      btn.textContent = voiceOn ? '🗣️' : '🔇';
+      btn.classList.toggle('bg-sky-200', voiceOn);
+      btn.classList.toggle('bg-white', !voiceOn);
+      if (!voiceOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function toggleShowTotal() {
+      showTotal = !showTotal;
+      const btn = document.getElementById('btn-total-toggle');
+      btn.textContent = showTotal ? '👁️ Suma: SÍ' : '👁️ Suma: NO';
+      btn.classList.toggle('bg-emerald-200', showTotal);
+      btn.classList.toggle('bg-white', !showTotal);
+      updateTrayTotalUI();
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    // =========================================================================
+    // 2. CONFETI
+    // =========================================================================
+    const confCanvas = document.getElementById('confetti-canvas');
+    const confCtx = confCanvas.getContext('2d');
+    let confParts = [];
+    let confAnim = null;
+
+    function resizeConf() {
+      confCanvas.width = window.innerWidth;
+      confCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConf);
+    resizeConf();
+
+    function launchConfetti(n = 80) {
+      const cols = ['#FF6B6B', '#FFD93D', '#4ECDC4', '#FF85A1', '#54C6EB', '#A78BFA'];
+      for (let i = 0; i < n; i++) {
+        confParts.push({
+          x: Math.random() * confCanvas.width,
+          y: -15 - Math.random() * 60,
+          w: 9 + Math.random() * 6,
+          h: 6 + Math.random() * 5,
+          vx: (Math.random() - 0.5) * 6,
+          vy: 3 + Math.random() * 4.5,
+          rot: Math.random() * 360,
+          vrot: (Math.random() - 0.5) * 14,
+          color: cols[Math.floor(Math.random() * cols.length)],
+          alive: true,
+        });
+      }
+      if (!confAnim) tickConf();
+    }
+
+    function tickConf() {
+      confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+      confParts.forEach((p) => {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.rot += p.vrot;
+        if (p.y > confCanvas.height + 20) p.alive = false;
+        confCtx.save();
+        confCtx.translate(p.x, p.y);
+        confCtx.rotate((p.rot * Math.PI) / 180);
+        confCtx.fillStyle = p.color;
+        confCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        confCtx.restore();
+      });
+      confParts = confParts.filter((p) => p.alive);
+      confAnim = confParts.length ? requestAnimationFrame(tickConf) : null;
+    }
+
+    // =========================================================================
+    // 3. FORMATO DE EUROS, PRODUCTOS, CLIENTES Y PEGATINAS (localStorage)
+    // =========================================================================
+    const STICKERS = ['🍎', '⚽', '🧸', '📚', '🎨', '🎒', '🦖', '🍦', '🛹', '🚲', '🎸', '👑'];
+    const STORAGE_KEY = 'tienda_euros_stickers_v1';
+    let unlockedStickers = new Set();
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (Array.isArray(saved)) unlockedStickers = new Set(saved);
+    } catch (_) {}
+
+    function saveStickers() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...unlockedStickers])); } catch (_) {}
+      document.getElementById('sticker-count').textContent = unlockedStickers.size;
+    }
+
+    function formatCents(cents) {
+      const euros = Math.floor(cents / 100);
+      const rem = cents % 100;
+      if (rem === 0) return `${euros} €`;
+      return `${euros},${String(rem).padStart(2, '0')} €`;
+    }
+
+    function spokenCents(cents) {
+      const euros = Math.floor(cents / 100);
+      const rem = cents % 100;
+      if (rem === 0) return euros === 1 ? 'un euro' : `${euros} euros`;
+      if (euros === 0) return `${rem} céntimos`;
+      return `${euros === 1 ? 'un euro' : euros + ' euros'} y ${rem} céntimos`;
+    }
+
+    const MONEY_DEFS = {
+      50:   { cents: 50,   type: 'coin', label: '50 cént.', short: '50c', r: 27, outer: '#FACC15', inner: '#FDE047', text: '#713F12' },
+      100:  { cents: 100,  type: 'coin', label: '1 €',      short: '1€',  r: 30, outer: '#E2E8F0', inner: '#FACC15', text: '#1E293B' },
+      200:  { cents: 200,  type: 'coin', label: '2 €',      short: '2€',  r: 33, outer: '#FACC15', inner: '#E2E8F0', text: '#1E293B' },
+      500:  { cents: 500,  type: 'bill', label: '5 €',      short: '5 €', w: 96, h: 52, bg: '#94A3B8', accent: '#E2E8F0', text: '#1E293B' },
+      1000: { cents: 1000, type: 'bill', label: '10 €',     short: '10 €', w: 104, h: 56, bg: '#FB7185', accent: '#FFE4E6', text: '#881337' },
+    };
+
+    const LEVEL_CONFIG = {
+      1: {
+        wallet: [100, 200, 500, 1000],
+        items: [
+          { emoji: '🍎', name: 'Manzanas', cents: 300 },
+          { emoji: '🍦', name: 'Helado', cents: 400 },
+          { emoji: '📚', name: 'Cuento', cents: 600 },
+          { emoji: '🧸', name: 'Osito', cents: 700 },
+          { emoji: '⚽', name: 'Balón', cents: 800 },
+          { emoji: '🎨', name: 'Acuarelas', cents: 900 },
+        ]
+      },
+      2: {
+        wallet: [100, 200, 500, 1000],
+        items: [
+          { emoji: '🎨', name: 'Maletín arte', cents: 1200 },
+          { emoji: '🎒', name: 'Mochila', cents: 1400 },
+          { emoji: '🦖', name: 'Dinosaurio', cents: 1600 },
+          { emoji: '🎸', name: 'Guitarra', cents: 1700 },
+          { emoji: '🛹', name: 'Monopatín', cents: 1800 },
+          { emoji: '🚲', name: 'Casco bici', cents: 1900 },
+        ]
+      },
+      3: {
+        wallet: [50, 100, 200, 500],
+        items: [
+          { emoji: '🍦', name: 'Helado', cents: 150 },
+          { emoji: '🍎', name: 'Cesta fruta', cents: 250 },
+          { emoji: '📚', name: 'Cómic', cents: 350 },
+          { emoji: '🧸', name: 'Peluche', cents: 450 },
+          { emoji: '⚽', name: 'Balón', cents: 650 },
+          { emoji: '👑', name: 'Corona', cents: 750 },
+        ]
+      }
+    };
+
+    const CUSTOMERS = [
+      { name: 'Capi', color: '#D99B52', ear: '#B57636', cheek: '#FF85A1' },
+      { name: 'Lola', color: '#F9A8D4', ear: '#F472B6', cheek: '#FB7185' },
+      { name: 'Toby', color: '#93C5FD', ear: '#60A5FA', cheek: '#F472B6' },
+      { name: 'Milo', color: '#86EFAC', ear: '#4ADE80', cheek: '#FB923C' },
+    ];
+
+    function renderCustomerSVG(cust, mood = 'idle') {
+      const eyes = mood === 'happy'
+        ? `<path d="M31,48 Q37,40 43,48" fill="none" stroke="#2D1B4E" stroke-width="3.8" stroke-linecap="round"/>
+           <path d="M57,48 Q63,40 69,48" fill="none" stroke="#2D1B4E" stroke-width="3.8" stroke-linecap="round"/>
+           <path d="M40,65 Q50,76 60,65" fill="none" stroke="#2D1B4E" stroke-width="3.8" stroke-linecap="round"/>`
+        : mood === 'oops'
+        ? `<circle cx="37" cy="48" r="5.5" fill="#FFF" stroke="#2D1B4E" stroke-width="3"/>
+           <circle cx="37" cy="48" r="2.2" fill="#2D1B4E"/>
+           <circle cx="63" cy="48" r="5.5" fill="#FFF" stroke="#2D1B4E" stroke-width="3"/>
+           <circle cx="63" cy="48" r="2.2" fill="#2D1B4E"/>
+           <circle cx="50" cy="68" r="4" fill="#FF6B6B" stroke="#2D1B4E" stroke-width="2.5"/>`
+        : `<circle cx="37" cy="48" r="4.5" fill="#2D1B4E"/>
+           <circle cx="38.5" cy="46.5" r="1.6" fill="#FFF"/>
+           <circle cx="63" cy="48" r="4.5" fill="#2D1B4E"/>
+           <circle cx="64.5" cy="46.5" r="1.6" fill="#FFF"/>
+           <path d="M43,66 Q50,72 57,66" fill="none" stroke="#2D1B4E" stroke-width="3.2" stroke-linecap="round"/>`;
+
+      return `
+        <svg viewBox="0 0 100 100" class="w-full h-full">
+          <circle cx="24" cy="25" r="14" fill="${cust.ear}" stroke="#2D1B4E" stroke-width="4"/>
+          <circle cx="76" cy="25" r="14" fill="${cust.ear}" stroke="#2D1B4E" stroke-width="4"/>
+          <circle cx="50" cy="54" r="34" fill="${cust.color}" stroke="#2D1B4E" stroke-width="4"/>
+          <ellipse cx="50" cy="63" rx="16" ry="11" fill="#FFF8EB" stroke="#2D1B4E" stroke-width="2.8"/>
+          <ellipse cx="50" cy="58" rx="5" ry="3.5" fill="#2D1B4E"/>
+          ${eyes}
+          <circle cx="26" cy="58" r="5" fill="${cust.cheek}" opacity="0.6"/>
+          <circle cx="74" cy="58" r="5" fill="${cust.cheek}" opacity="0.6"/>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // 4. MOTOR DE FÍSICA 2D REAL (Matter.js) PARA LA BANDEJA DE MONEDAS
+    // =========================================================================
+    const { Engine, World, Bodies, Body, Composite, Query } = Matter;
+    const engine = Engine.create({ gravity: { x: 0, y: 1.35 } });
+    const world = engine.world;
+    const pCanvas = document.getElementById('physics-canvas');
+    const pCtx = pCanvas.getContext('2d');
+
+    let trayW = 400;
+    let trayH = 220;
+    let walls = [];
+    let moneyBodies = [];
+
+    function resizePhysicsCanvas() {
+      const box = document.getElementById('tray-box');
+      const rect = box.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      trayW = Math.max(240, rect.width);
+      trayH = Math.max(150, rect.height);
+      pCanvas.width = Math.floor(trayW * dpr);
+      pCanvas.height = Math.floor(trayH * dpr);
+      pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Reconstruir paredes
+      if (walls.length) World.remove(world, walls);
+      const t = 40;
+      walls = [
+        Bodies.rectangle(trayW / 2, trayH + t / 2, trayW + 100, t, { isStatic: true, restitution: 0.35 }),
+        Bodies.rectangle(-t / 2, trayH / 2, t, trayH * 2, { isStatic: true }),
+        Bodies.rectangle(trayW + t / 2, trayH / 2, t, trayH * 2, { isStatic: true }),
+      ];
+      World.add(world, walls);
+    }
+
+    window.addEventListener('resize', resizePhysicsCanvas);
+
+    function spawnMoneyInTray(cents, dropX = null) {
+      if (moneyBodies.length >= 24) {
+        sfxOops();
+        return;
+      }
+      const def = MONEY_DEFS[cents];
+      const x = dropX !== null
+        ? Math.max(52, Math.min(trayW - 52, dropX))
+        : 65 + Math.random() * Math.max(40, trayW - 130);
+      const y = 26;
+
+      let body;
+      if (def.type === 'coin') {
+        body = Bodies.circle(x, y, def.r, {
+          restitution: 0.45,
+          friction: 0.35,
+          density: 0.004,
+        });
+      } else {
+        body = Bodies.rectangle(x, y, def.w, def.h, {
+          restitution: 0.25,
+          friction: 0.45,
+          density: 0.002,
+          chamfer: { radius: 8 },
+        });
+        Body.setAngle(body, (Math.random() - 0.5) * 0.22);
+      }
+      body.moneyDef = def;
+      moneyBodies.push(body);
+      World.add(world, body);
+      sfxCoinDrop();
+      updateTrayTotalUI();
+    }
+
+    function getTrayTotalCents() {
+      return moneyBodies.reduce((sum, b) => sum + b.moneyDef.cents, 0);
+    }
+
+    function updateTrayTotalUI() {
+      const total = getTrayTotalCents();
+      const pill = document.getElementById('tray-total-pill');
+      pill.textContent = showTotal ? `Total: ${formatCents(total)}` : `Total: ???`;
+      document.getElementById('tray-empty-hint').style.display = moneyBodies.length ? 'none' : 'flex';
+    }
+
+    function clearTray() {
+      if (!moneyBodies.length) return;
+      World.remove(world, moneyBodies);
+      moneyBodies = [];
+      coinPitchStep = 0;
+      sfxCoinRemove();
+      updateTrayTotalUI();
+    }
+
+    // Tocar una moneda o billete dentro de la bandeja para quitarlo
+    pCanvas.addEventListener('pointerdown', (e) => {
+      if (roundLocked) return;
+      const rect = pCanvas.getBoundingClientRect();
+      const pt = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      const hits = Query.point(moneyBodies, pt);
+      if (hits.length) {
+        const target = hits[hits.length - 1];
+        World.remove(world, target);
+        moneyBodies = moneyBodies.filter((b) => b !== target);
+        sfxCoinRemove();
+        updateTrayTotalUI();
+      }
+    });
+
+    function drawMoneyBody(b) {
+      const d = b.moneyDef;
+      pCtx.save();
+      pCtx.translate(b.position.x, b.position.y);
+      pCtx.rotate(b.angle);
+
+      if (d.type === 'coin') {
+        // Sombra sutil
+        pCtx.beginPath();
+        pCtx.arc(0, 3, d.r, 0, Math.PI * 2);
+        pCtx.fillStyle = 'rgba(0,0,0,0.22)';
+        pCtx.fill();
+
+        // Aro exterior
+        pCtx.beginPath();
+        pCtx.arc(0, 0, d.r, 0, Math.PI * 2);
+        pCtx.fillStyle = d.outer;
+        pCtx.fill();
+        pCtx.lineWidth = 3.5;
+        pCtx.strokeStyle = '#2D1B4E';
+        pCtx.stroke();
+
+        // Centro bimetálico
+        pCtx.beginPath();
+        pCtx.arc(0, 0, d.r * 0.68, 0, Math.PI * 2);
+        pCtx.fillStyle = d.inner;
+        pCtx.fill();
+        pCtx.lineWidth = 1.8;
+        pCtx.strokeStyle = 'rgba(45,27,78,0.35)';
+        pCtx.stroke();
+
+        // Brillo cartoon
+        pCtx.beginPath();
+        pCtx.arc(-d.r * 0.28, -d.r * 0.28, d.r * 0.16, 0, Math.PI * 2);
+        pCtx.fillStyle = 'rgba(255,255,255,0.55)';
+        pCtx.fill();
+
+        // Texto valor
+        pCtx.fillStyle = d.text;
+        pCtx.font = `700 ${d.cents === 50 ? 15 : 19}px Fredoka, sans-serif`;
+        pCtx.textAlign = 'center';
+        pCtx.textBaseline = 'middle';
+        pCtx.fillText(d.short, 0, 1);
+      } else {
+        const hw = d.w / 2;
+        const hh = d.h / 2;
+        // Sombra
+        pCtx.fillStyle = 'rgba(0,0,0,0.2)';
+        roundRect(pCtx, -hw, -hh + 3, d.w, d.h, 9);
+        pCtx.fill();
+
+        // Billete
+        pCtx.fillStyle = d.bg;
+        roundRect(pCtx, -hw, -hh, d.w, d.h, 9);
+        pCtx.fill();
+        pCtx.lineWidth = 3.5;
+        pCtx.strokeStyle = '#2D1B4E';
+        pCtx.stroke();
+
+        // Franja interior
+        pCtx.fillStyle = d.accent;
+        roundRect(pCtx, -hw + 8, -hh + 7, d.w - 16, d.h - 14, 5);
+        pCtx.fill();
+
+        // Valor
+        pCtx.fillStyle = d.text;
+        pCtx.font = '700 22px Fredoka, sans-serif';
+        pCtx.textAlign = 'center';
+        pCtx.textBaseline = 'middle';
+        pCtx.fillText(d.short, 0, 1);
+      }
+      pCtx.restore();
+    }
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    function physicsLoop() {
+      Engine.update(engine, 1000 / 60);
+      pCtx.clearRect(0, 0, trayW, trayH);
+      for (const b of moneyBodies) drawMoneyBody(b);
+      requestAnimationFrame(physicsLoop);
+    }
+
+    // =========================================================================
+    // 5. LÓGICA DEL JUEGO, MONEDERO HÍBRIDO (TOCAR O ARRASTRAR) Y CLIENTES
+    // =========================================================================
+    let currentLevel = 1;
+    let currentItem = null;
+    let currentCustomer = CUSTOMERS[0];
+    let salesCount = 0;
+    let roundLocked = false;
+    let lastItemName = '';
+
+    function createWalletButtonHTML(def) {
+      if (def.type === 'coin') {
+        return `
+          <div class="w-14 h-14 rounded-full border-4 border-ink flex items-center justify-center shadow-sm" style="background:${def.outer}">
+            <div class="w-9 h-9 rounded-full flex items-center justify-center font-title font-bold text-sm sm:text-base border border-ink/30" style="background:${def.inner};color:${def.text}">
+              ${def.short}
+            </div>
+          </div>
+          <span class="font-title font-bold text-sm text-ink mt-1">${def.label}</span>
+        `;
+      }
+      return `
+        <div class="w-24 h-12 rounded-xl border-4 border-ink flex items-center justify-center p-1 shadow-sm" style="background:${def.bg}">
+          <div class="w-full h-full rounded-md flex items-center justify-center font-title font-bold text-lg" style="background:${def.accent};color:${def.text}">
+            ${def.short}
+          </div>
+        </div>
+        <span class="font-title font-bold text-sm text-ink mt-1">Billete ${def.label}</span>
+      `;
+    }
+
+    function renderWallet() {
+      const grid = document.getElementById('wallet-grid');
+      grid.innerHTML = '';
+      const wallet = LEVEL_CONFIG[currentLevel].wallet;
+
+      wallet.forEach((cents) => {
+        const def = MONEY_DEFS[cents];
+        const btn = document.createElement('div');
+        btn.className = 'money-btn comic-btn bg-white hover:bg-amber-50 rounded-2xl p-2.5 flex flex-col items-center justify-center';
+        btn.innerHTML = createWalletButtonHTML(def);
+
+        // Híbrido: arrastrar hasta la bandeja O tocar directamente
+        btn.addEventListener('pointerdown', (e) => {
+          if (roundLocked) return;
+          e.preventDefault();
+          btn.setPointerCapture(e.pointerId);
+          const sx = e.clientX;
+          const sy = e.clientY;
+          let dragged = false;
+          let ghost = null;
+
+          const onMove = (ev) => {
+            if (!dragged && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 10) {
+              dragged = true;
+              ghost = btn.cloneNode(true);
+              ghost.classList.add('drag-ghost');
+              ghost.style.width = `${btn.offsetWidth}px`;
+              ghost.style.left = `${ev.clientX}px`;
+              ghost.style.top = `${ev.clientY}px`;
+              document.body.appendChild(ghost);
+            }
+            if (dragged && ghost) {
+              ghost.style.left = `${ev.clientX}px`;
+              ghost.style.top = `${ev.clientY}px`;
+            }
+          };
+
+          const onUp = (ev) => {
+            btn.removeEventListener('pointermove', onMove);
+            btn.removeEventListener('pointerup', onUp);
+            btn.removeEventListener('pointercancel', onUp);
+            if (ghost) ghost.remove();
+
+            const trayRect = document.getElementById('tray-box').getBoundingClientRect();
+            if (dragged) {
+              if (ev.clientX >= trayRect.left - 30 && ev.clientX <= trayRect.right + 30 &&
+                  ev.clientY >= trayRect.top - 30 && ev.clientY <= trayRect.bottom + 30) {
+                spawnMoneyInTray(cents, ev.clientX - trayRect.left);
+              }
+            } else {
+              // Toque rápido: cae directamente en la bandeja con física
+              spawnMoneyInTray(cents, null);
+            }
+          };
+
+          btn.addEventListener('pointermove', onMove);
+          btn.addEventListener('pointerup', onUp);
+          btn.addEventListener('pointercancel', onUp);
+        });
+
+        grid.appendChild(btn);
+      });
+    }
+
+    function setCustomerMood(mood, speech) {
+      const wrap = document.getElementById('customer-wrap');
+      wrap.innerHTML = renderCustomerSVG(currentCustomer, mood);
+      wrap.classList.remove('cust-idle', 'cust-happy', 'cust-oops');
+      void wrap.offsetWidth;
+      wrap.classList.add(mood === 'happy' ? 'cust-happy' : mood === 'oops' ? 'cust-oops' : 'cust-idle');
+      if (speech) document.getElementById('customer-speech').textContent = speech;
+    }
+
+    function nextCustomerRound() {
+      roundLocked = false;
+      clearTray();
+      document.getElementById('feedback-line').classList.add('hidden');
+
+      const items = LEVEL_CONFIG[currentLevel].items;
+      let picked = items[Math.floor(Math.random() * items.length)];
+      if (items.length > 1 && picked.name === lastItemName) {
+        picked = items[(items.indexOf(picked) + 1) % items.length];
+      }
+      lastItemName = picked.name;
+      currentItem = picked;
+      currentCustomer = CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)];
+
+      const pCard = document.getElementById('product-card');
+      pCard.classList.remove('item-pop');
+      void pCard.offsetWidth;
+      pCard.classList.add('item-pop');
+      document.getElementById('product-emoji').textContent = picked.emoji;
+      document.getElementById('product-name').textContent = picked.name;
+      document.getElementById('product-price').textContent = formatCents(picked.cents);
+
+      const greeting = `¡Hola! Quiero ${picked.name.toLowerCase()}. Cuesta ${formatCents(picked.cents)}.`;
+      setCustomerMood('idle', greeting);
+      speakText(`Hola, quiero ${picked.name}. Cuesta ${spokenCents(picked.cents)}.`);
+    }
+
+    function showHint() {
+      const target = currentItem.cents;
+      const total = getTrayTotalCents();
+      const fb = document.getElementById('feedback-line');
+      let msg = '';
+      if (currentLevel === 3) {
+        msg = `💡 Truco: dos monedas de 50 cént. hacen 1 €. `;
+      }
+      if (total < target) {
+        msg += `Te faltan ${formatCents(target - total)} para llegar a ${formatCents(target)}.`;
+      } else if (total > target) {
+        msg += `Te pasaste por ${formatCents(total - target)}. Toca una moneda de la bandeja para quitarla.`;
+      } else {
+        msg = '¡Tienes el dinero exacto! Pulsa 🛎️ ¡Cobrar!';
+      }
+      fb.textContent = msg;
+      fb.className = 'mt-1 text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-xl border-2 inline-block bg-amber-100 border-amber-400 text-amber-900';
+      fb.classList.remove('hidden');
+      speakText(msg.replace(/💡|🛎️/g, ''));
+    }
+
+    function checkPayment() {
+      if (roundLocked) return;
+      const total = getTrayTotalCents();
+      const target = currentItem.cents;
+      const fb = document.getElementById('feedback-line');
+
+      if (total === target) {
+        roundLocked = true;
+        salesCount++;
+        document.getElementById('streak-pill').textContent = `⭐ ${salesCount} venta${salesCount === 1 ? '' : 's'}`;
+
+        // Desbloquear pegatina
+        const locked = STICKERS.filter((s) => !unlockedStickers.has(s));
+        let stickerMsg = '¡Pago exacto! ¡Muchas gracias! 🎉';
+        if (locked.length) {
+          const newS = locked[0];
+          unlockedStickers.add(newS);
+          saveStickers();
+          stickerMsg = `¡Pago exacto! Nueva pegatina: ${newS} 🎉`;
+        }
+
+        // Impulso alegre a las monedas en la bandeja
+        moneyBodies.forEach((b) => Body.setVelocity(b, { x: (Math.random() - 0.5) * 6, y: -9 - Math.random() * 4 }));
+        sfxKaChing();
+        launchConfetti(90);
+        setCustomerMood('happy', stickerMsg);
+        fb.textContent = `✅ ¡Genial! ${formatCents(target)} exactos.`;
+        fb.className = 'mt-1 text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-xl border-2 inline-block bg-emerald-100 border-emerald-500 text-emerald-900';
+        fb.classList.remove('hidden');
+        speakText('¡Pago exacto! ¡Muchas gracias!');
+
+        setTimeout(nextCustomerRound, 2200);
+      } else {
+        sfxOops();
+        const diff = Math.abs(target - total);
+        const msg = total < target
+          ? `¡Falta un poquito! Faltan ${formatCents(diff)}.`
+          : `¡Hay demasiado dinero! Sobran ${formatCents(diff)} (toca monedas para sacarlas).`;
+        setCustomerMood('oops', total < target ? '¡Uy! Todavía falta dinero...' : '¡Uy! Me has dado de más...');
+        fb.textContent = `⚠️ ${msg}`;
+        fb.className = 'mt-1 text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-xl border-2 inline-block bg-rose-100 border-rose-400 text-rose-900';
+        fb.classList.remove('hidden');
+        speakText(total < target ? `Te faltan ${spokenCents(diff)}` : `Te sobran ${spokenCents(diff)}`);
+      }
+    }
+
+    function setLevel(lvl) {
+      currentLevel = lvl;
+      for (let i = 1; i <= 3; i++) {
+        const b = document.getElementById(`lvl-${i}`);
+        b.classList.toggle('bg-mint', i === lvl);
+        b.classList.toggle('bg-white', i !== lvl);
+      }
+      renderWallet();
+      nextCustomerRound();
+    }
+
+    function openStickersModal() {
+      const grid = document.getElementById('stickers-grid');
+      grid.innerHTML = STICKERS.map((s) => {
+        const has = unlockedStickers.has(s);
+        return `
+          <div class="comic-card rounded-2xl p-3 flex items-center justify-center text-4xl ${has ? 'bg-amber-100' : 'bg-slate-100 opacity-40 grayscale'}">
+            ${has ? s : '❓'}
+          </div>
+        `;
+      }).join('');
+      const m = document.getElementById('stickers-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeStickersModal() {
+      const m = document.getElementById('stickers-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    document.getElementById('stickers-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'stickers-modal') closeStickersModal();
+    });
+
+    // Arranque
+    saveStickers();
+    requestAnimationFrame(() => {
+      resizePhysicsCanvas();
+      renderWallet();
+      nextCustomerRound();
+      physicsLoop();
+    });
+  </script>
+</body>
+</html>
