@@ -137,40 +137,45 @@
           {
             gadget: 'inv_portal',
             title: 'Pistola de Portales',
-            prompt: 'Ordena las 3 sílabas para formar: PLANETA',
-            hint: 'Empieza por PLA... luego NE... y termina en TA.',
+            prompt: 'Escucha 🔊 y ordena las 3 sílabas de la palabra.',
+            spoken: 'Pistola de Portales. Escucha bien y ordena las sílabas de la palabra: PLANETA. Repito: PLANETA.',
+            hint: 'Escucha la primera sílaba: empieza por PLA...',
             targets: ['PLA', 'NE', 'TA'],
             distractors: ['PA', 'LO'],
           },
           {
             gadget: 'inv_robot',
             title: 'Robot Tostador',
-            prompt: 'Ordena las 3 sílabas para formar: ESTRELLA',
-            hint: 'Empieza por ES... luego TRE... y acaba en LLA.',
+            prompt: 'Escucha 🔊 y ordena las 3 sílabas de la palabra.',
+            spoken: 'Robot Tostador. Escucha bien y ordena las sílabas de la palabra: ESTRELLA. Repito: ESTRELLA.',
+            hint: 'Escucha el principio: empieza por ES...',
             targets: ['ES', 'TRE', 'LLA'],
             distractors: ['TE', 'LA'],
           },
           {
             gadget: 'inv_nave',
             title: 'Nave Espacial',
-            prompt: 'Ordena las 3 sílabas para formar: COHETE',
-            hint: 'Empieza por CO... luego HE (con h)... y termina en TE.',
+            prompt: 'Escucha 🔊 y ordena las 3 sílabas de la palabra.',
+            spoken: 'Nave Espacial. Escucha bien y ordena las sílabas de la palabra: COHETE. Repito: COHETE.',
+            hint: 'Empieza por CO y la segunda sílaba lleva H.',
             targets: ['CO', 'HE', 'TE'],
             distractors: ['CA', 'TO'],
           },
           {
             gadget: 'inv_ordenador',
             title: 'Ordenador Absurdo',
-            prompt: 'Ordena las 3 sílabas para formar: BRÚJULA',
-            hint: 'Empieza por BRÚ (con br)... luego JU... y acaba en LA.',
+            prompt: 'Escucha 🔊 y ordena las 3 sílabas de la palabra.',
+            spoken: 'Ordenador Absurdo. Escucha bien y ordena las sílabas de la palabra: BRÚJULA. Repito: BRÚJULA.',
+            hint: 'Empieza por la sílaba trabada BRÚ...',
             targets: ['BRÚ', 'JU', 'LA'],
             distractors: ['BU', 'RA'],
           },
           {
             gadget: 'inv_casco',
             title: 'Casco Telepático',
-            prompt: 'Ordena las 3 sílabas para formar: GALAXIA',
-            hint: 'Empieza por GA... sigue con LA... y termina en XIA.',
+            prompt: 'Escucha 🔊 y ordena las 3 sílabas de la palabra.',
+            spoken: 'Casco Telepático. Escucha bien y ordena las sílabas de la palabra: GALAXIA. Repito: GALAXIA.',
+            hint: 'Empieza por GA y termina en XIA.',
             targets: ['GA', 'LA', 'XIA'],
             distractors: ['CA', 'SA'],
           },
@@ -297,7 +302,7 @@
 
       preload() {
         this.load.image('lab_bg', 'assets/lab_bg.jpg');
-        this.load.image('prof', 'assets/profesor_chispas.png');
+        this.load.image('prof', 'assets/profesor_chispas.png?v=2');
         ALL_GADGETS.forEach((g) => this.load.image(g.key, `assets/${g.key}.png`));
       }
 
@@ -505,10 +510,13 @@
           color: '#BE123C',
         }).setDepth(13);
 
-        // Botón repetir voz
-        this.makePillBtn(816, 124, 44, 44, '🔊', 0xBEF264, '#0F172A', () => {
+        // Botón repetir voz bien visible
+        this.makePillBtn(786, 148, 108, 48, '🔊 Oír', 0xBEF264, '#0F172A', () => {
           const inv = PHASES[this.phase].inventions[this.invIndex];
-          speakText(inv.prompt);
+          const prev = voiceOn;
+          voiceOn = true;
+          speakText(inv.spoken || `${inv.title}. ${inv.prompt}`);
+          voiceOn = prev;
         }, 20).setDepth(14);
       }
 
@@ -716,7 +724,7 @@
 
         this.invTitleText.setText(`🧪 ${phaseObj.name} · Invento ${this.invIndex + 1} de 5 · ${inv.title}`);
         this.promptText.setText(inv.prompt);
-        speakText(`${inv.title}. ${inv.prompt}`);
+        speakText(inv.spoken || `${inv.title}. ${inv.prompt}`);
 
         // Reiniciar 3 ranuras
         this.slotBoxes.forEach((sb, idx) => {
