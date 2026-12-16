@@ -344,11 +344,11 @@
           ease: 'Sine.easeInOut',
         });
 
-        // 3. Profesor Chispas animado (izquierda)
-        this.profSprite = this.add.image(170, 315, 'prof').setScale(0.68).setDepth(8);
+        // 3. Profesor Chispas animado detrás de la mesa de trabajo (sin corte visible)
+        this.profSprite = this.add.image(162, 358, 'prof').setScale(0.74).setDepth(9);
         this.tweens.add({
           targets: this.profSprite,
-          y: 305,
+          y: 350,
           duration: 1300,
           yoyo: true,
           repeat: -1,
@@ -497,10 +497,10 @@
 
         this.promptText = this.add.text(332, 128, '', {
           fontFamily: 'Fredoka, sans-serif',
-          fontSize: '23px',
+          fontSize: '21px',
           fontStyle: 'bold',
           color: '#0F172A',
-          wordWrap: { width: 455 },
+          wordWrap: { width: 385 },
         }).setDepth(13);
 
         this.feedbackText = this.add.text(332, 182, '', {
@@ -510,8 +510,8 @@
           color: '#BE123C',
         }).setDepth(13);
 
-        // Botón repetir voz bien visible
-        this.makePillBtn(786, 148, 108, 48, '🔊 Oír', 0xBEF264, '#0F172A', () => {
+        // Botón repetir voz sin tapar el texto
+        this.makePillBtn(790, 148, 96, 48, '🔊 Oír', 0xBEF264, '#0F172A', () => {
           const inv = PHASES[this.phase].inventions[this.invIndex];
           const prev = voiceOn;
           voiceOn = true;
@@ -877,7 +877,7 @@
           this.updateEnergyBar(pct);
           this.gadgetSprite.setAlpha(0.55 + this.filledCount * 0.15);
 
-          this.tweens.add({ targets: this.profSprite, y: 285, duration: 150, yoyo: true });
+          this.tweens.add({ targets: this.profSprite, y: 342, duration: 150, yoyo: true });
           this.feedbackText.setColor('#047857').setText(`⚡ ¡Pieza «${word}» conectada! (${this.filledCount}/3)`);
 
           if (this.filledCount === 3) {
