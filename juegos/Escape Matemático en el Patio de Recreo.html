@@ -1,0 +1,1718 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Escape Matemático en el Patio de Recreo</title>
+
+  <!-- Tipografía infantil muy legible para aula y proyector -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bar-bg: #fffbeb;
+      --bar-border: #f59e0b;
+      --text-dark: #1e293b;
+      --c-red: #ef4444;
+      --c-blue: #3b82f6;
+      --c-green: #22c55e;
+      --c-yellow: #eab308;
+      --c-orange: #f97316;
+      --c-purple: #a855f7;
+      --font-main: 'Fredoka', 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: var(--font-main);
+      background: #0f172a;
+      color: var(--text-dark);
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      background: linear-gradient(180deg, #7dd3fc 0%, #dcfce7 100%);
+    }
+
+    /* =========================================
+       BARRA SUPERIOR PARA AULA / PROYECTOR
+       ========================================= */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 14px;
+      background: var(--bar-bg);
+      border-bottom: 4px solid var(--bar-border);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+      z-index: 20;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand-and-keys {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .game-title {
+      margin: 0;
+      font-size: clamp(0.95rem, 1.9vw, 1.3rem);
+      font-weight: 700;
+      color: #b45309;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    /* 6 ranuras de llaves de colores */
+    .keys-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: #ffffff;
+      border: 3px solid #fde68a;
+      border-radius: 999px;
+      padding: 3px 9px;
+    }
+
+    .key-slot {
+      width: clamp(28px, 3.3vw, 38px);
+      height: clamp(28px, 3.3vw, 38px);
+      border-radius: 50%;
+      background: #f1f5f9;
+      border: 2.5px dashed #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s ease;
+    }
+
+    .key-slot svg {
+      width: 76%;
+      height: 76%;
+      opacity: 0.22;
+      filter: grayscale(1);
+      transition: all 0.35s ease;
+    }
+
+    .key-slot.unlocked {
+      border-style: solid;
+      transform: scale(1.1);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16);
+    }
+
+    .key-slot.unlocked svg {
+      opacity: 1;
+      filter: none;
+    }
+
+    .key-slot.unlocked[data-color="red"]    { background: #fee2e2; border-color: var(--c-red); }
+    .key-slot.unlocked[data-color="blue"]   { background: #dbeafe; border-color: var(--c-blue); }
+    .key-slot.unlocked[data-color="green"]  { background: #dcfce7; border-color: var(--c-green); }
+    .key-slot.unlocked[data-color="yellow"] { background: #fef9c3; border-color: var(--c-yellow); }
+    .key-slot.unlocked[data-color="orange"] { background: #ffedd5; border-color: var(--c-orange); }
+    .key-slot.unlocked[data-color="purple"] { background: #f3e8ff; border-color: var(--c-purple); }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border-radius: 14px;
+      border: 3px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-dark);
+      font-family: var(--font-main);
+      font-size: clamp(0.82rem, 1.3vw, 0.98rem);
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #cbd5e1;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      min-height: 40px;
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #cbd5e1;
+    }
+
+    .ctrl-btn.btn-voice {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #166534;
+      box-shadow: 0 3px 0 #16a34a;
+    }
+
+    .ctrl-btn.btn-hint {
+      background: #fef9c3;
+      border-color: #eab308;
+      color: #854d0e;
+      box-shadow: 0 3px 0 #eab308;
+    }
+
+    .ctrl-btn.btn-fullscreen {
+      background: #e0f2fe;
+      border-color: #0284c7;
+      color: #0369a1;
+      box-shadow: 0 3px 0 #0284c7;
+    }
+
+    .ctrl-btn.muted {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #991b1b;
+      box-shadow: 0 3px 0 #ef4444;
+    }
+
+    /* =========================================
+       ESCENARIO SVG DEL PATIO DE RECREO
+       ========================================= */
+    .stage-wrapper {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 6px;
+      overflow: hidden;
+    }
+
+    #playground-svg {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
+      background: #7dd3fc;
+    }
+
+    /* Animaciones suaves de ambiente */
+    .cloud-drift-1 { animation: cloudMove 28s linear infinite; }
+    .cloud-drift-2 { animation: cloudMove 38s linear infinite reverse; }
+    .kite-float    { animation: gentleFloat 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .butterfly-fly { animation: gentleFloat 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+    @keyframes cloudMove {
+      0%   { transform: translateX(-30px); }
+      50%  { transform: translateX(45px); }
+      100% { transform: translateX(-30px); }
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50%      { transform: translateY(-10px) rotate(3deg); }
+    }
+
+    /* Zonas interactivas (retos y decorativos) */
+    .hotspot, .decor-item {
+      cursor: pointer;
+      transition: filter 0.2s ease;
+    }
+
+    .hotspot:hover {
+      filter: brightness(1.06) drop-shadow(0 0 8px rgba(250, 204, 21, 0.8));
+    }
+
+    .decor-item:hover {
+      filter: brightness(1.08);
+    }
+
+    .decor-bounce {
+      animation: decorPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    @keyframes decorPop {
+      0%   { transform: scale(1); }
+      45%  { transform: scale(1.14) rotate(-3deg); }
+      100% { transform: scale(1); }
+    }
+
+    /* Pista visual pulsante */
+    .hint-pulse {
+      animation: hotspotPulse 1.05s infinite ease-in-out;
+    }
+
+    @keyframes hotspotPulse {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.9)); }
+      50%      { filter: drop-shadow(0 0 24px rgba(250, 204, 21, 1)) brightness(1.12); }
+    }
+
+    /* Flecha indicadora de pista sobre el SVG */
+    #hint-arrow {
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .arrow-bob {
+      animation: arrowBob 0.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes arrowBob {
+      from { transform: translateY(0px); }
+      to   { transform: translateY(-12px); }
+    }
+
+    /* Cartel inferior de pista */
+    .clue-banner {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.96);
+      border: 4px solid #f59e0b;
+      border-radius: 999px;
+      padding: 8px 22px;
+      font-size: clamp(0.95rem, 1.85vw, 1.32rem);
+      font-weight: 600;
+      color: #1e293b;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      max-width: 92%;
+      text-align: center;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    /* Toast discreto para elementos decorativos */
+    .decor-toast {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(255, 251, 235, 0.96);
+      border: 3px solid #38bdf8;
+      border-radius: 999px;
+      padding: 6px 18px;
+      font-size: clamp(0.9rem, 1.6vw, 1.15rem);
+      font-weight: 600;
+      color: #0369a1;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 18;
+    }
+
+    .decor-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =========================================
+       MODALES (BIENVENIDA, RETOS, LLAVE, VICTORIA)
+       ========================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.26s ease;
+    }
+
+    .modal-backdrop.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: #fffdf7;
+      border: 6px solid #f59e0b;
+      border-radius: 34px;
+      padding: clamp(16px, 2.8vw, 30px);
+      width: 100%;
+      max-width: 840px;
+      max-height: 94dvh;
+      overflow-y: auto;
+      text-align: center;
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.36);
+      transform: scale(0.9);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .modal-backdrop.visible .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: clamp(1.4rem, 3vw, 2.15rem);
+      color: #b45309;
+      line-height: 1.2;
+    }
+
+    .modal-question {
+      margin: 0 0 14px;
+      font-size: clamp(1.15rem, 2.4vw, 1.65rem);
+      color: #1e293b;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    /* Ilustración grande del reto matemático */
+    .quiz-visual {
+      background: #f0f9ff;
+      border: 4px solid #bae6fd;
+      border-radius: 24px;
+      padding: 10px 14px;
+      margin: 0 auto 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: clamp(110px, 20vh, 175px);
+    }
+
+    .quiz-visual svg {
+      width: 100%;
+      max-width: 640px;
+      height: auto;
+      max-height: 165px;
+    }
+
+    /* 3 opciones gigantes */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(10px, 2vw, 20px);
+      margin-bottom: 14px;
+    }
+
+    .option-btn {
+      background: #ffffff;
+      border: 5px solid #cbd5e1;
+      border-radius: 24px;
+      padding: clamp(10px, 1.8vw, 18px);
+      min-height: clamp(112px, 19vh, 175px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 7px 0 #cbd5e1, 0 10px 18px rgba(0, 0, 0, 0.1);
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .option-btn:hover {
+      border-color: #38bdf8;
+      transform: translateY(-3px);
+    }
+
+    .option-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #cbd5e1;
+    }
+
+    .option-btn svg {
+      width: 100%;
+      max-width: 120px;
+      height: auto;
+      max-height: 105px;
+    }
+
+    .option-num {
+      font-size: clamp(2.2rem, 4.8vw, 3.4rem);
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1;
+    }
+
+    .option-label {
+      font-size: clamp(1rem, 1.9vw, 1.3rem);
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .option-btn.wrong {
+      animation: optionShake 0.45s ease-in-out;
+      border-color: #f59e0b;
+      background: #fef3c7;
+    }
+
+    .option-btn.correct {
+      border-color: #22c55e;
+      background: #dcfce7;
+      box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.3);
+      transform: scale(1.05);
+    }
+
+    @keyframes optionShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px) rotate(-2deg); }
+      40% { transform: translateX(10px) rotate(2deg); }
+      60% { transform: translateX(-7px) rotate(-1deg); }
+      80% { transform: translateX(7px) rotate(1deg); }
+    }
+
+    .modal-footer-btns {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    .big-action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      color: #ffffff;
+      border: 4px solid #14532d;
+      border-radius: 999px;
+      font-family: var(--font-main);
+      font-size: clamp(1.25rem, 2.8vw, 1.8rem);
+      font-weight: 700;
+      padding: 15px 40px;
+      cursor: pointer;
+      box-shadow: 0 7px 0 #14532d, 0 12px 24px rgba(20, 83, 45, 0.3);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      min-height: 64px;
+    }
+
+    .big-action-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 3px 0 #14532d;
+    }
+
+    /* Llave gigante animada */
+    .reward-key-wrap {
+      width: 136px;
+      height: 136px;
+      margin: 0 auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: #fef9c3;
+      border: 6px solid #f59e0b;
+      animation: keyBounce 0.85s ease-in-out infinite alternate;
+    }
+
+    @keyframes keyBounce {
+      from { transform: scale(1) rotate(-7deg); }
+      to   { transform: scale(1.1) rotate(7deg); }
+    }
+
+    /* Llave volando hacia la barra superior */
+    .flying-key {
+      position: fixed;
+      z-index: 250;
+      pointer-events: none;
+      transition: left 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                  top 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.75s ease,
+                  opacity 0.75s ease;
+    }
+
+    #celebration-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 200;
+    }
+
+    @media (max-width: 760px) {
+      .game-title span.hide-sm { display: none; }
+      .ctrl-btn span.btn-text { display: none; }
+      .ctrl-btn { padding: 7px 9px; }
+      .options-grid { gap: 8px; }
+      .option-btn { min-height: 100px; padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Canvas de confeti y globos -->
+  <canvas id="celebration-canvas"></canvas>
+
+  <div class="app-shell">
+    <!-- =========================================
+         BARRA SUPERIOR
+         ========================================= -->
+    <header class="top-bar">
+      <div class="brand-and-keys">
+        <h1 class="game-title">🌞 <span class="hide-sm">Escape Matemático en el</span> Patio</h1>
+        <div class="keys-bar" aria-label="Llaves conseguidas">
+          <div class="key-slot" id="slot-0" data-color="red" title="Llave Roja">
+            <svg viewBox="0 0 64 64"><circle cx="20" cy="32" r="13" fill="none" stroke="#ef4444" stroke-width="7"/><path d="M33 32 H58 M46 32 V43 M54 32 V40" stroke="#ef4444" stroke-width="7" stroke-linecap="round"/></svg>
+          </div>
+          <div class="key-slot" id="slot-1" data-color="blue" title="Llave Azul">
+            <svg viewBox="0 0 64 64"><circle cx="20" cy="32" r="13" fill="none" stroke="#3b82f6" stroke-width="7"/><path d="M33 32 H58 M46 32 V43 M54 32 V40" stroke="#3b82f6" stroke-width="7" stroke-linecap="round"/></svg>
+          </div>
+          <div class="key-slot" id="slot-2" data-color="green" title="Llave Verde">
+            <svg viewBox="0 0 64 64"><circle cx="20" cy="32" r="13" fill="none" stroke="#22c55e" stroke-width="7"/><path d="M33 32 H58 M46 32 V43 M54 32 V40" stroke="#22c55e" stroke-width="7" stroke-linecap="round"/></svg>
+          </div>
+          <div class="key-slot" id="slot-3" data-color="yellow" title="Llave Amarilla">
+            <svg viewBox="0 0 64 64"><circle cx="20" cy="32" r="13" fill="none" stroke="#eab308" stroke-width="7"/><path d="M33 32 H58 M46 32 V43 M54 32 V40" stroke="#eab308" stroke-width="7" stroke-linecap="round"/></svg>
+          </div>
+          <div class="key-slot" id="slot-4" data-color="orange" title="Llave Naranja">
+            <svg viewBox="0 0 64 64"><circle cx="20" cy="32" r="13" fill="none" stroke="#f97316" stroke-width="7"/><path d="M33 32 H58 M46 32 V43 M54 32 V40" stroke="#f97316" stroke-width="7" stroke-linecap="round"/></svg>
+          </div>
+          <div class="key-slot" id="slot-5" data-color="purple" title="Llave Morada">
+            <svg viewBox="0 0 64 64"><circle cx="20" cy="32" r="13" fill="none" stroke="#a855f7" stroke-width="7"/><path d="M33 32 H58 M46 32 V43 M54 32 V40" stroke="#a855f7" stroke-width="7" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="btn-voice" class="ctrl-btn btn-voice" type="button" title="Repetir indicación con voz">
+          🔊 <span class="btn-text">Repetir voz</span>
+        </button>
+        <button id="btn-hint" class="ctrl-btn btn-hint" type="button" title="Mostrar pista visual">
+          💡 <span class="btn-text">Pista</span>
+        </button>
+        <button id="btn-sound" class="ctrl-btn" type="button" title="Activar o silenciar sonido y voz">
+          🎵 <span class="btn-text">Sonido</span>
+        </button>
+        <button id="btn-fullscreen" class="ctrl-btn btn-fullscreen" type="button" title="Pantalla completa">
+          ⛶ <span class="btn-text" id="fs-label">Pantalla completa</span>
+        </button>
+        <button id="btn-reset" class="ctrl-btn" type="button" title="Reiniciar partida">
+          🔄 <span class="btn-text">Reiniciar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- =========================================
+         ESCENARIO SVG DEL PATIO DE RECREO
+         ========================================= -->
+    <main class="stage-wrapper">
+      <div id="decor-toast" class="decor-toast" role="status"></div>
+
+      <svg id="playground-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="65%" stop-color="#bae6fd"/>
+            <stop offset="100%" stop-color="#e0f2fe"/>
+          </linearGradient>
+          <linearGradient id="grassGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#4ade80"/>
+            <stop offset="100%" stop-color="#22c55e"/>
+          </linearGradient>
+          <linearGradient id="pathGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fde68a"/>
+            <stop offset="100%" stop-color="#fcd34d"/>
+          </linearGradient>
+        </defs>
+
+        <!-- 1. CIELO -->
+        <rect x="0" y="0" width="1280" height="340" fill="url(#skyGrad)"/>
+
+        <!-- Sol sonriente -->
+        <g class="decor-item" data-msg="¡El sol calienta mucho hoy! Aquí no está la pista.">
+          <g stroke="#facc15" stroke-width="6" stroke-linecap="round">
+            <line x1="95" y1="22" x2="95" y2="42"/>
+            <line x1="95" y1="128" x2="95" y2="148"/>
+            <line x1="32" y1="85" x2="52" y2="85"/>
+            <line x1="138" y1="85" x2="158" y2="85"/>
+            <line x1="50" y1="40" x2="64" y2="54"/>
+            <line x1="126" y1="116" x2="140" y2="130"/>
+            <line x1="140" y1="40" x2="126" y2="54"/>
+            <line x1="64" y1="116" x2="50" y2="130"/>
+          </g>
+          <circle cx="95" cy="85" r="38" fill="#fde047" stroke="#eab308" stroke-width="4"/>
+          <circle cx="83" cy="78" r="4" fill="#1e293b"/>
+          <circle cx="107" cy="78" r="4" fill="#1e293b"/>
+          <path d="M82 94 Q95 106 108 94" fill="none" stroke="#92400e" stroke-width="3.5" stroke-linecap="round"/>
+        </g>
+
+        <!-- Nubes en movimiento -->
+        <g class="cloud-drift-1 decor-item" data-msg="¡Qué nube tan blandita! Sigue buscando en el patio.">
+          <path d="M210 85 Q222 60 250 65 Q268 48 292 64 Q314 66 312 86 Q312 102 288 100 L224 100 Q202 100 210 85 Z" fill="#ffffff" opacity="0.95"/>
+        </g>
+        <g class="cloud-drift-2 decor-item" data-msg="¡Una nube paseando por el cielo!">
+          <path d="M840 72 Q854 48 882 54 Q902 36 926 54 Q948 58 944 76 Q942 90 920 88 L854 88 Q832 88 840 72 Z" fill="#ffffff" opacity="0.92"/>
+        </g>
+
+        <!-- Pájaros y avión de papel -->
+        <g stroke="#0369a1" stroke-width="3" fill="none" stroke-linecap="round">
+          <path d="M365 68 Q375 56 385 68 Q395 56 405 68"/>
+          <path d="M415 95 Q422 86 430 95 Q438 86 445 95"/>
+        </g>
+        <g class="decor-item" data-msg="¡Fiuuu! Un avión de papel volando por el recreo.">
+          <polygon points="710,72 768,54 736,88" fill="#ffffff" stroke="#64748b" stroke-width="2.5" stroke-linejoin="round"/>
+          <polygon points="736,88 768,54 745,98" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5" stroke-linejoin="round"/>
+        </g>
+
+        <!-- Cometa volando -->
+        <g class="kite-float decor-item" data-msg="¡Qué cometa tan bonita! Pero la pista está abajo en el patio.">
+          <path d="M1110 105 Q1090 145 1118 175 Q1135 200 1105 225" fill="none" stroke="#475569" stroke-width="2.5" stroke-dasharray="4 3"/>
+          <polygon points="1125,42 1158,76 1125,112 1092,76" fill="#f43f5e" stroke="#881337" stroke-width="3"/>
+          <polygon points="1125,42 1158,76 1125,76" fill="#facc15"/>
+          <polygon points="1125,76 1092,76 1125,112" fill="#38bdf8"/>
+          <line x1="1092" y1="76" x2="1158" y2="76" stroke="#881337" stroke-width="2"/>
+          <line x1="1125" y1="42" x2="1125" y2="112" stroke="#881337" stroke-width="2"/>
+        </g>
+
+        <!-- 2. FONDO: COLEGIO INFANTIL, ÁRBOLES Y VALLA DE COLORES -->
+        <g id="school-building">
+          <!-- Edificio principal -->
+          <rect x="445" y="138" width="370" height="175" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="4"/>
+          <polygon points="425,142 630,68 835,142" fill="#ef4444" stroke="#991b1b" stroke-width="4.5" stroke-linejoin="round"/>
+          <!-- Cartel COLE -->
+          <rect x="572" y="114" width="116" height="32" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="3"/>
+          <text x="630" y="136" text-anchor="middle" font-size="20" font-weight="700" fill="#b45309">MI COLE</text>
+          <!-- Ventanas y puerta -->
+          <rect x="480" y="170" width="56" height="52" rx="6" fill="#bae6fd" stroke="#0369a1" stroke-width="3.5"/>
+          <line x1="508" y1="170" x2="508" y2="222" stroke="#0369a1" stroke-width="2.5"/>
+          <line x1="480" y1="196" x2="536" y2="196" stroke="#0369a1" stroke-width="2.5"/>
+
+          <rect x="724" y="170" width="56" height="52" rx="6" fill="#bae6fd" stroke="#0369a1" stroke-width="3.5"/>
+          <line x1="752" y1="170" x2="752" y2="222" stroke="#0369a1" stroke-width="2.5"/>
+          <line x1="724" y1="196" x2="780" y2="196" stroke="#0369a1" stroke-width="2.5"/>
+
+          <rect x="598" y="218" width="64" height="92" rx="8" fill="#fb923c" stroke="#9a3412" stroke-width="3.5"/>
+          <circle cx="648" cy="266" r="4.5" fill="#fef08a"/>
+        </g>
+
+        <!-- Arbustos de fondo -->
+        <g fill="#22c55e" stroke="#15803d" stroke-width="3">
+          <circle cx="65" cy="312" r="36"/>
+          <circle cx="115" cy="304" r="42"/>
+          <circle cx="170" cy="314" r="34"/>
+          <circle cx="885" cy="312" r="38"/>
+          <circle cx="940" cy="305" r="44"/>
+          <circle cx="1220" cy="310" r="42"/>
+        </g>
+
+        <!-- Valla de colores -->
+        <g id="colorful-fence" stroke="#475569" stroke-width="2.5">
+          <rect x="0" y="305" width="1280" height="10" fill="#fde68a"/>
+          <rect x="0" y="332" width="1280" height="10" fill="#fde68a"/>
+          <!-- Estacas de colores -->
+          <rect x="20"  y="286" width="24" height="66" rx="8" fill="#ef4444"/>
+          <rect x="60"  y="286" width="24" height="66" rx="8" fill="#f97316"/>
+          <rect x="100" y="286" width="24" height="66" rx="8" fill="#facc15"/>
+          <rect x="140" y="286" width="24" height="66" rx="8" fill="#4ade80"/>
+          <rect x="180" y="286" width="24" height="66" rx="8" fill="#38bdf8"/>
+          <rect x="220" y="286" width="24" height="66" rx="8" fill="#a855f7"/>
+          <rect x="260" y="286" width="24" height="66" rx="8" fill="#f472b6"/>
+          <rect x="300" y="286" width="24" height="66" rx="8" fill="#ef4444"/>
+          <rect x="340" y="286" width="24" height="66" rx="8" fill="#f97316"/>
+          <rect x="380" y="286" width="24" height="66" rx="8" fill="#facc15"/>
+          <rect x="855" y="286" width="24" height="66" rx="8" fill="#4ade80"/>
+          <rect x="895" y="286" width="24" height="66" rx="8" fill="#38bdf8"/>
+          <rect x="935" y="286" width="24" height="66" rx="8" fill="#a855f7"/>
+          <rect x="975" y="286" width="24" height="66" rx="8" fill="#f472b6"/>
+          <rect x="1015" y="286" width="24" height="66" rx="8" fill="#ef4444"/>
+          <rect x="1055" y="286" width="24" height="66" rx="8" fill="#f97316"/>
+          <rect x="1095" y="286" width="24" height="66" rx="8" fill="#facc15"/>
+          <rect x="1135" y="286" width="24" height="66" rx="8" fill="#4ade80"/>
+          <rect x="1175" y="286" width="24" height="66" rx="8" fill="#38bdf8"/>
+          <rect x="1215" y="286" width="24" height="66" rx="8" fill="#a855f7"/>
+        </g>
+
+        <!-- Gatito asomando en la valla (decorativo interactivo) -->
+        <g class="decor-item" data-msg="¡Miau! Soy el gatito del barrio. ¡Sigue buscando la pista!">
+          <polygon points="894,282 900,264 912,276" fill="#fb923c" stroke="#9a3412" stroke-width="2.5"/>
+          <polygon points="934,282 928,264 916,276" fill="#fb923c" stroke="#9a3412" stroke-width="2.5"/>
+          <circle cx="914" cy="288" r="18" fill="#fdba74" stroke="#9a3412" stroke-width="3"/>
+          <circle cx="908" cy="285" r="2.8" fill="#1e293b"/>
+          <circle cx="920" cy="285" r="2.8" fill="#1e293b"/>
+          <polygon points="911,291 917,291 914,295" fill="#ec4899"/>
+        </g>
+
+        <!-- 3. SUELO: CÉSPED, CAMINO Y FLORES -->
+        <rect x="0" y="340" width="1280" height="380" fill="url(#grassGrad)"/>
+        <!-- Zona central de patio / camino -->
+        <path d="M220 720 Q340 520 520 470 Q700 420 960 460 Q1140 490 1280 560 L1280 720 Z" fill="url(#pathGrad)" stroke="#f59e0b" stroke-width="4" opacity="0.9"/>
+
+        <!-- Flores decorativas -->
+        <g>
+          <circle cx="38" cy="520" r="8" fill="#f43f5e"/><circle cx="38" cy="520" r="3.5" fill="#fde047"/>
+          <circle cx="62" cy="545" r="7" fill="#a855f7"/><circle cx="62" cy="545" r="3" fill="#fde047"/>
+          <circle cx="325" cy="498" r="7" fill="#ec4899"/><circle cx="325" cy="498" r="3" fill="#fde047"/>
+          <circle cx="1225" cy="472" r="8" fill="#38bdf8"/><circle cx="1225" cy="472" r="3.5" fill="#fde047"/>
+        </g>
+
+        <!-- =======================================================
+             ELEMENTOS DECORATIVOS EXTRA INTERACTIVOS
+             ======================================================= -->
+        <!-- Banco con mochila -->
+        <g class="decor-item" data-msg="Es el banco con una mochila. ¡Aquí descansamos, pero no está la pista!">
+          <rect x="425" y="346" width="110" height="16" rx="5" fill="#d97706" stroke="#78350f" stroke-width="3"/>
+          <rect x="425" y="366" width="110" height="14" rx="5" fill="#f59e0b" stroke="#78350f" stroke-width="3"/>
+          <rect x="438" y="380" width="10" height="26" fill="#78350f"/>
+          <rect x="512" y="380" width="10" height="26" fill="#78350f"/>
+          <!-- Mochila azul -->
+          <rect x="492" y="336" width="28" height="32" rx="8" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2.5"/>
+          <rect x="497" y="352" width="18" height="10" rx="3" fill="#93c5fd"/>
+        </g>
+
+        <!-- Fuente de agua -->
+        <g class="decor-item" data-msg="¡Glu, glu! Es la fuente de agua fresca. ¡Busca en otro lugar!">
+          <rect x="558" y="350" width="28" height="54" rx="6" fill="#94a3b8" stroke="#334155" stroke-width="3"/>
+          <ellipse cx="572" cy="350" rx="22" ry="8" fill="#cbd5e1" stroke="#334155" stroke-width="3"/>
+          <path d="M578 346 Q570 332 562 346" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+        </g>
+
+        <!-- Papelera -->
+        <g class="decor-item" data-msg="¡Qué bien! La papelera está limpia. Aquí no hay llaves.">
+          <polygon points="602,366 632,366 628,404 606,404" fill="#10b981" stroke="#065f46" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="598" y="358" width="38" height="9" rx="4" fill="#34d399" stroke="#065f46" stroke-width="2.5"/>
+        </g>
+
+        <!-- Balancín (subibaja) -->
+        <g class="decor-item" data-msg="¡Sube y baja el balancín! Qué divertido, pero sigue buscando.">
+          <polygon points="365,442 385,412 405,442" fill="#64748b" stroke="#1e293b" stroke-width="3"/>
+          <line x1="315" y1="428" x2="455" y2="396" stroke="#ef4444" stroke-width="11" stroke-linecap="round"/>
+          <circle cx="322" cy="418" r="7" fill="#fde047" stroke="#854d0e" stroke-width="2.5"/>
+          <circle cx="448" cy="388" r="7" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5"/>
+        </g>
+
+        <!-- Portería de fútbol pequeña -->
+        <g class="decor-item" data-msg="¡Gooool! Es la portería de fútbol. ¡La pista está en otro sitio!">
+          <rect x="920" y="356" width="94" height="58" fill="rgba(255,255,255,0.28)" stroke="#ffffff" stroke-width="5" rx="4"/>
+          <path d="M940 356 V414 M960 356 V414 M980 356 V414 M1000 356 V414 M920 375 H1014 M920 395 H1014" stroke="#e2e8f0" stroke-width="1.5"/>
+          <circle cx="955" cy="412" r="11" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+          <circle cx="955" cy="412" r="4" fill="#1e293b"/>
+        </g>
+
+        <!-- Triciclo rojo -->
+        <g class="decor-item" data-msg="¡Ring, ring! Suena el timbre del triciclo. ¡Sigue buscando!">
+          <circle cx="290" cy="638" r="16" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
+          <circle cx="342" cy="638" r="16" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
+          <path d="M290 638 L314 612 L342 638 M314 612 L308 594 H322" fill="none" stroke="#ef4444" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="304" y="604" width="18" height="8" rx="4" fill="#facc15"/>
+        </g>
+
+        <!-- Mariposa volando -->
+        <g class="butterfly-fly decor-item" data-msg="¡Una mariposa de colores! Qué bonita es.">
+          <ellipse cx="385" cy="472" rx="10" ry="7" fill="#ec4899" stroke="#831843" stroke-width="2" transform="rotate(-25 385 472)"/>
+          <ellipse cx="401" cy="472" rx="10" ry="7" fill="#f472b6" stroke="#831843" stroke-width="2" transform="rotate(25 401 472)"/>
+          <line x1="393" y1="466" x2="393" y2="480" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+        </g>
+
+        <!-- =======================================================
+             ZONA 1 (PASO 0 - LLAVE ROJA): EL ARENERO
+             ======================================================= -->
+        <g id="hotspot-0" class="hotspot" data-step="0" role="button" aria-label="El Arenero">
+          <!-- Marco de madera del arenero -->
+          <polygon points="50,555 245,555 268,668 28,668" fill="#d97706" stroke="#78350f" stroke-width="5" stroke-linejoin="round"/>
+          <!-- Arena -->
+          <polygon points="62,566 233,566 250,656 46,656" fill="#fde047" stroke="#ca8a04" stroke-width="3" stroke-linejoin="round"/>
+          <!-- Castillo de arena -->
+          <rect x="118" y="592" width="52" height="38" rx="4" fill="#f59e0b" stroke="#92400e" stroke-width="3"/>
+          <rect x="114" y="582" width="14" height="14" fill="#f59e0b" stroke="#92400e" stroke-width="2.5"/>
+          <rect x="137" y="582" width="14" height="14" fill="#f59e0b" stroke="#92400e" stroke-width="2.5"/>
+          <rect x="160" y="582" width="14" height="14" fill="#f59e0b" stroke="#92400e" stroke-width="2.5"/>
+          <path d="M137 630 V612 A7 7 0 0 1 151 612 V630 Z" fill="#78350f"/>
+          <!-- Cubo azul -->
+          <polygon points="72,606 98,606 94,634 76,634" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2.5"/>
+          <!-- Palas de colores clavadas -->
+          <line x1="186" y1="600" x2="196" y2="632" stroke="#ef4444" stroke-width="6" stroke-linecap="round"/>
+          <line x1="205" y1="604" x2="212" y2="636" stroke="#22c55e" stroke-width="6" stroke-linecap="round"/>
+          <line x1="224" y1="600" x2="226" y2="632" stroke="#a855f7" stroke-width="6" stroke-linecap="round"/>
+        </g>
+
+        <!-- =======================================================
+             ZONA 2 (PASO 1 - LLAVE AZUL): LOS COLUMPIOS CON BANDERINES
+             ======================================================= -->
+        <g id="hotspot-1" class="hotspot" data-step="1" role="button" aria-label="Los Columpios">
+          <!-- Estructura de columpios -->
+          <line x1="78"  y1="478" x2="112" y2="338" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>
+          <line x1="138" y1="478" x2="112" y2="338" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>
+          <line x1="252" y1="478" x2="282" y2="338" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>
+          <line x1="308" y1="478" x2="282" y2="338" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>
+          <line x1="106" y1="338" x2="288" y2="338" stroke="#b91c1c" stroke-width="11" stroke-linecap="round"/>
+          <!-- Guirnalda de banderines ABAB arriba -->
+          <polygon points="122,342 146,342 134,366" fill="#facc15" stroke="#854d0e" stroke-width="2"/>
+          <polygon points="152,342 176,342 164,366" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2"/>
+          <polygon points="182,342 206,342 194,366" fill="#facc15" stroke="#854d0e" stroke-width="2"/>
+          <polygon points="212,342 236,342 224,366" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2"/>
+          <polygon points="242,342 266,342 254,366" fill="#facc15" stroke="#854d0e" stroke-width="2"/>
+          <!-- Cuerdas y asientos -->
+          <line x1="152" y1="344" x2="152" y2="438" stroke="#475569" stroke-width="3.5"/>
+          <line x1="184" y1="344" x2="184" y2="438" stroke="#475569" stroke-width="3.5"/>
+          <rect x="144" y="436" width="48" height="12" rx="5" fill="#f59e0b" stroke="#78350f" stroke-width="2.5"/>
+
+          <line x1="212" y1="344" x2="212" y2="438" stroke="#475569" stroke-width="3.5"/>
+          <line x1="244" y1="344" x2="244" y2="438" stroke="#475569" stroke-width="3.5"/>
+          <rect x="204" y="436" width="48" height="12" rx="5" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5"/>
+        </g>
+
+        <!-- =======================================================
+             ZONA 3 (PASO 2 - LLAVE VERDE): LA RAYUELA (1 al 6, falta 4)
+             ======================================================= -->
+        <g id="hotspot-2" class="hotspot" data-step="2" role="button" aria-label="La Rayuela">
+          <g stroke="#ffffff" stroke-width="4" font-weight="700" font-size="24" text-anchor="middle">
+            <!-- Casilla 1 -->
+            <rect x="445" y="585" width="48" height="44" rx="6" fill="#f43f5e"/>
+            <text x="469" y="615" fill="#ffffff" stroke="none">1</text>
+            <!-- Casilla 2 -->
+            <rect x="498" y="562" width="48" height="44" rx="6" fill="#3b82f6"/>
+            <text x="522" y="592" fill="#ffffff" stroke="none">2</text>
+            <!-- Casilla 3 -->
+            <rect x="498" y="610" width="48" height="44" rx="6" fill="#22c55e"/>
+            <text x="522" y="640" fill="#ffffff" stroke="none">3</text>
+            <!-- Casilla ? (falta el 4) -->
+            <rect x="551" y="585" width="48" height="44" rx="6" fill="#facc15"/>
+            <text x="575" y="615" fill="#854d0e" stroke="none">?</text>
+            <!-- Casilla 5 -->
+            <rect x="604" y="562" width="48" height="44" rx="6" fill="#f97316"/>
+            <text x="628" y="592" fill="#ffffff" stroke="none">5</text>
+            <!-- Casilla 6 -->
+            <rect x="604" y="610" width="48" height="44" rx="6" fill="#a855f7"/>
+            <text x="628" y="640" fill="#ffffff" stroke="none">6</text>
+          </g>
+        </g>
+
+        <!-- =======================================================
+             ZONA 4 (PASO 3 - LLAVE AMARILLA): LA CASITA DE JUEGOS
+             ======================================================= -->
+        <g id="hotspot-3" class="hotspot" data-step="3" role="button" aria-label="La Casita de Juegos">
+          <!-- Paredes de madera -->
+          <rect x="666" y="344" width="136" height="106" rx="8" fill="#fbbf24" stroke="#92400e" stroke-width="4.5"/>
+          <!-- Tejado triangular rojo -->
+          <polygon points="650,348 734,274 818,348" fill="#ef4444" stroke="#991b1b" stroke-width="5" stroke-linejoin="round"/>
+          <!-- Puerta y ventana -->
+          <path d="M712 450 V392 A22 22 0 0 1 756 392 V450 Z" fill="#b45309" stroke="#78350f" stroke-width="3.5"/>
+          <circle cx="745" cy="422" r="4" fill="#fde047"/>
+          <rect x="678" y="366" width="26" height="26" rx="4" fill="#bae6fd" stroke="#0369a1" stroke-width="3"/>
+          <rect x="764" y="366" width="26" height="26" rx="4" fill="#bae6fd" stroke="#0369a1" stroke-width="3"/>
+        </g>
+
+        <!-- =======================================================
+             ZONA 5 (PASO 4 - LLAVE NARANJA): EL TOBOGÁN CON PELOTAS
+             ======================================================= -->
+        <g id="hotspot-4" class="hotspot" data-step="4" role="button" aria-label="El Tobogán con Pelotas">
+          <!-- Escalera -->
+          <line x1="870" y1="452" x2="870" y2="562" stroke="#1d4ed8" stroke-width="7" stroke-linecap="round"/>
+          <line x1="900" y1="452" x2="900" y2="562" stroke="#1d4ed8" stroke-width="7" stroke-linecap="round"/>
+          <line x1="870" y1="478" x2="900" y2="478" stroke="#93c5fd" stroke-width="5"/>
+          <line x1="870" y1="504" x2="900" y2="504" stroke="#93c5fd" stroke-width="5"/>
+          <line x1="870" y1="530" x2="900" y2="530" stroke="#93c5fd" stroke-width="5"/>
+          <!-- Plataforma y rampa del tobogán -->
+          <rect x="858" y="444" width="54" height="14" rx="5" fill="#2563eb" stroke="#1e3a8a" stroke-width="3"/>
+          <path d="M858 454 Q818 456 798 515 Q784 556 742 562" fill="none" stroke="#facc15" stroke-width="24" stroke-linecap="round"/>
+          <path d="M858 454 Q818 456 798 515 Q784 556 742 562" fill="none" stroke="#ca8a04" stroke-width="4" stroke-linecap="round"/>
+          <!-- Pelotas de colores abajo (3 + 2) -->
+          <circle cx="716" cy="576" r="14" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>
+          <circle cx="746" cy="586" r="14" fill="#3b82f6" stroke="#1e3a8a" stroke-width="3"/>
+          <circle cx="776" cy="576" r="14" fill="#22c55e" stroke="#14532d" stroke-width="3"/>
+          <circle cx="816" cy="586" r="14" fill="#f97316" stroke="#9a3412" stroke-width="3"/>
+          <circle cx="846" cy="578" r="14" fill="#a855f7" stroke="#581c87" stroke-width="3"/>
+        </g>
+
+        <!-- =======================================================
+             ZONA 6 (PASO 5 - LLAVE MORADA): ÁRBOL FRUTAL CON 3 CESTAS
+             ======================================================= -->
+        <g id="hotspot-5" class="hotspot" data-step="5" role="button" aria-label="El Árbol con Cestas de Manzanas">
+          <!-- Tronco -->
+          <path d="M1084 480 L1096 340 L1132 340 L1144 480 Z" fill="#92400e" stroke="#451a03" stroke-width="4"/>
+          <!-- Copa frondosa -->
+          <circle cx="1064" cy="310" r="56" fill="#22c55e" stroke="#15803d" stroke-width="4"/>
+          <circle cx="1162" cy="312" r="54" fill="#22c55e" stroke="#15803d" stroke-width="4"/>
+          <circle cx="1114" cy="264" r="64" fill="#4ade80" stroke="#15803d" stroke-width="4"/>
+          <!-- Manzanas en el árbol -->
+          <circle cx="1075" cy="292" r="9" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+          <circle cx="1125" cy="252" r="9" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+          <circle cx="1158" cy="306" r="9" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+          <!-- Tres cestas debajo -->
+          <g stroke="#78350f" stroke-width="3">
+            <!-- Cesta 1 -->
+            <polygon points="1028,478 1072,478 1066,506 1034,506" fill="#d97706"/>
+            <circle cx="1044" cy="474" r="7" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+            <circle cx="1058" cy="474" r="7" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+            <!-- Cesta 2 (llena) -->
+            <polygon points="1090,486 1138,486 1132,514 1096,514" fill="#d97706"/>
+            <circle cx="1102" cy="482" r="7" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+            <circle cx="1114" cy="482" r="7" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+            <circle cx="1126" cy="482" r="7" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+            <circle cx="1108" cy="472" r="7" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+            <circle cx="1120" cy="472" r="7" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+            <!-- Cesta 3 -->
+            <polygon points="1156,478 1200,478 1194,506 1162,506" fill="#d97706"/>
+            <circle cx="1170" cy="474" r="7" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+            <circle cx="1186" cy="474" r="7" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+          </g>
+        </g>
+
+        <!-- =======================================================
+             COFRE MÁGICO DEL RECREO (SE ABRE AL CONSEGUIR LAS 6 LLAVES)
+             ======================================================= -->
+        <g id="magic-chest" class="decor-item" data-msg="¡Es el Cofre del Tesoro del Recreo! Consigue las 6 llaves para abrirlo.">
+          <!-- Base del cofre -->
+          <rect x="1038" y="592" width="114" height="62" rx="10" fill="#b45309" stroke="#451a03" stroke-width="4.5"/>
+          <rect x="1038" y="616" width="114" height="12" fill="#facc15" stroke="#854d0e" stroke-width="2.5"/>
+          <!-- Tapa cerrada -->
+          <g id="chest-lid-closed">
+            <path d="M1034 596 Q1095 554 1156 596 Z" fill="#d97706" stroke="#451a03" stroke-width="4.5"/>
+            <rect x="1084" y="586" width="22" height="24" rx="5" fill="#fde047" stroke="#854d0e" stroke-width="3"/>
+            <circle cx="1095" cy="598" r="4" fill="#451a03"/>
+          </g>
+          <!-- Brillo de tesoro cuando se abre -->
+          <g id="chest-open-glow" opacity="0">
+            <polygon points="1050,592 1095,520 1140,592" fill="#fde047" opacity="0.65"/>
+            <circle cx="1075" cy="586" r="12" fill="#facc15" stroke="#854d0e" stroke-width="2.5"/>
+            <circle cx="1095" cy="578" r="14" fill="#fde047" stroke="#854d0e" stroke-width="2.5"/>
+            <circle cx="1115" cy="586" r="12" fill="#facc15" stroke="#854d0e" stroke-width="2.5"/>
+          </g>
+        </g>
+
+        <!-- FLECHA INDICADORA DE PISTA VISUAL -->
+        <g id="hint-arrow" opacity="0" transform="translate(150, 500)">
+          <g class="arrow-bob">
+            <polygon points="0,34 -22,0 -9,0 -9,-28 9,-28 9,0 22,0" fill="#facc15" stroke="#b45309" stroke-width="4" stroke-linejoin="round"/>
+          </g>
+        </g>
+      </svg>
+
+      <!-- Cartel inferior con la indicación actual -->
+      <div id="clue-banner" class="clue-banner" role="status" aria-live="polite">
+        Paso 1: Busca el arenero para encontrar la llave roja.
+      </div>
+    </main>
+  </div>
+
+  <!-- =========================================
+       MODAL 1: BIENVENIDA
+       ========================================= -->
+  <div id="modal-welcome" class="modal-backdrop visible">
+    <div class="modal-card">
+      <div style="font-size: 4rem; line-height: 1; margin-bottom: 10px;">🌞🔑🧮</div>
+      <h2 class="modal-title">¡Escape Matemático en el Patio!</h2>
+      <p class="modal-question">
+        Hemos escondido 6 llaves de colores por todo el patio de recreo. Resuelve los retos de matemáticas para abrir el Cofre del Tesoro.
+      </p>
+      <button id="btn-start" class="big-action-btn" type="button">▶ ¡A JUGAR!</button>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL 2: RETO MATEMÁTICO
+       ========================================= -->
+  <div id="modal-quiz" class="modal-backdrop">
+    <div class="modal-card">
+      <h2 class="modal-title" id="quiz-title">Reto</h2>
+      <p class="modal-question" id="quiz-question">Pregunta...</p>
+      <div class="quiz-visual" id="quiz-visual"></div>
+      <div class="options-grid" id="quiz-options"></div>
+      <div class="modal-footer-btns">
+        <button id="btn-quiz-repeat" class="ctrl-btn btn-voice" type="button">🔊 Escuchar pregunta</button>
+        <button id="btn-quiz-close" class="ctrl-btn" type="button">↩ Volver al patio</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL 3: LLAVE CONSEGUIDA
+       ========================================= -->
+  <div id="modal-reward" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="reward-key-wrap" id="reward-key-icon"></div>
+      <h2 class="modal-title" id="reward-title">¡Llave conseguida!</h2>
+      <p class="modal-question" id="reward-text">¡Genial!</p>
+      <button id="btn-reward-continue" class="big-action-btn" type="button">¡Seguir buscando! ➡</button>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL 4: VICTORIA FINAL
+       ========================================= -->
+  <div id="modal-win" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="font-size: 4.5rem; line-height: 1; margin-bottom: 10px;">🏆🎉🔑</div>
+      <h2 class="modal-title">¡Campeones de las Matemáticas!</h2>
+      <p class="modal-question">
+        ¡Habéis conseguido las 6 llaves y abierto el Cofre del Tesoro del Recreo! ¡Enhorabuena!
+      </p>
+      <button id="btn-play-again" class="big-action-btn" type="button">🔄 Volver a jugar</button>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+       1. UTILIDAD PARA PUNTITOS TIPO DADO (APOYO VISUAL 4-5 AÑOS)
+       ============================================================ */
+    function renderDiceDots(count) {
+      const layouts = {
+        2: [[30, 50], [70, 50]],
+        3: [[25, 50], [50, 50], [75, 50]],
+        4: [[32, 32], [68, 32], [32, 68], [68, 68]],
+        5: [[26, 28], [74, 28], [50, 50], [26, 72], [74, 72]],
+        6: [[28, 28], [50, 28], [72, 28], [28, 72], [50, 72], [72, 72]],
+        7: [[24, 28], [50, 28], [76, 28], [24, 72], [50, 72], [76, 72], [50, 50]]
+      };
+      const pts = layouts[count] || [];
+      const circles = pts.map(([cx, cy]) =>
+        `<circle cx="${cx}" cy="${cy}" r="8.5" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/>`
+      ).join("");
+      return `<svg viewBox="0 0 100 100" style="max-width:74px; max-height:66px;">${circles}</svg>`;
+    }
+
+    /* ============================================================
+       2. CONFIGURACIÓN DE LOS 6 RETOS MATEMÁTICOS
+       ============================================================ */
+    const STEPS = [
+      {
+        index: 0,
+        arrowPos: [148, 520],
+        title: "🏖️ Reto 1: El Arenero",
+        clueBanner: "Paso 1: Busca el arenero para encontrar la llave roja.",
+        clueVoice: "Paso 1: Busca el arenero para encontrar la llave roja.",
+        question: "¿Cuántas palas hay en el arenero?",
+        rewardTitle: "¡Tienes la Llave Roja!",
+        rewardColor: "#ef4444",
+        rewardVoice: "¡Muy bien! Hay cinco palas. Has conseguido la llave roja. Ahora busca los columpios.",
+        visualSvg: `
+          <svg viewBox="0 0 560 140">
+            <rect x="10" y="96" width="540" height="34" rx="14" fill="#fde047" stroke="#ca8a04" stroke-width="3"/>
+            ${[70, 175, 280, 385, 490].map((x, i) => {
+              const colors = ["#ef4444", "#3b82f6", "#22c55e", "#f97316", "#a855f7"];
+              return `
+                <g transform="translate(${x}, 18)">
+                  <rect x="-14" y="0" width="28" height="14" rx="6" fill="none" stroke="${colors[i]}" stroke-width="6"/>
+                  <line x1="0" y1="14" x2="0" y2="62" stroke="${colors[i]}" stroke-width="8" stroke-linecap="round"/>
+                  <path d="M-20 58 H20 L14 96 Q0 106 -14 96 Z" fill="${colors[i]}" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+                </g>`;
+            }).join("")}
+          </svg>`,
+        options: [
+          { num: 3, correct: false, extraHtml: renderDiceDots(3) },
+          { num: 5, correct: true,  extraHtml: renderDiceDots(5) },
+          { num: 7, correct: false, extraHtml: renderDiceDots(7) }
+        ]
+      },
+      {
+        index: 1,
+        arrowPos: [195, 305],
+        title: "🎠 Reto 2: Los Columpios",
+        clueBanner: "Paso 2: Busca los columpios para conseguir la llave azul.",
+        clueVoice: "Paso 2: Busca los columpios para conseguir la llave azul.",
+        question: "Mira los banderines de colores. ¿Qué color sigue en la serie?",
+        rewardTitle: "¡Tienes la Llave Azul!",
+        rewardColor: "#3b82f6",
+        rewardVoice: "¡Estupendo! Sigue el banderín azul. Has conseguido la llave azul. Ahora busca la rayuela en el suelo.",
+        visualSvg: `
+          <svg viewBox="0 0 580 130">
+            <line x1="20" y1="22" x2="560" y2="22" stroke="#78350f" stroke-width="6" stroke-linecap="round"/>
+            <polygon points="40,24 110,24 75,105"  fill="#facc15" stroke="#854d0e" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="128,24 198,24 163,105" fill="#3b82f6" stroke="#1e3a8a" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="216,24 286,24 251,105" fill="#facc15" stroke="#854d0e" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="304,24 374,24 339,105" fill="#3b82f6" stroke="#1e3a8a" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="392,24 462,24 427,105" fill="#facc15" stroke="#854d0e" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="480,24 550,24 515,105" fill="#ffffff" stroke="#64748b" stroke-width="4" stroke-dasharray="8 6" stroke-linejoin="round"/>
+            <text x="515" y="72" text-anchor="middle" font-size="38" font-weight="700" fill="#475569">?</text>
+          </svg>`,
+        options: [
+          {
+            label: "Azul",
+            correct: true,
+            svg: `<svg viewBox="0 0 100 100"><polygon points="15,15 85,15 50,90" fill="#3b82f6" stroke="#1e3a8a" stroke-width="5" stroke-linejoin="round"/></svg>`
+          },
+          {
+            label: "Amarillo",
+            correct: false,
+            svg: `<svg viewBox="0 0 100 100"><polygon points="15,15 85,15 50,90" fill="#facc15" stroke="#854d0e" stroke-width="5" stroke-linejoin="round"/></svg>`
+          },
+          {
+            label: "Verde",
+            correct: false,
+            svg: `<svg viewBox="0 0 100 100"><polygon points="15,15 85,15 50,90" fill="#22c55e" stroke="#14532d" stroke-width="5" stroke-linejoin="round"/></svg>`
+          }
+        ]
+      },
+      {
+        index: 2,
+        arrowPos: [555, 530],
+        title: "🔢 Reto 3: La Rayuela",
+        clueBanner: "Paso 3: Busca la rayuela pintada en el suelo para la llave verde.",
+        clueVoice: "Paso 3: Busca la rayuela pintada en el suelo para conseguir la llave verde.",
+        question: "¡Falta un número en la rayuela! ¿Cuál va entre el 3 y el 5?",
+        rewardTitle: "¡Tienes la Llave Verde!",
+        rewardColor: "#22c55e",
+        rewardVoice: "¡Genial! Faltaba el número cuatro. Has conseguido la llave verde. Ahora busca la casita de madera.",
+        visualSvg: `
+          <svg viewBox="0 0 600 120">
+            ${[
+              { t: "1", c: "#f43f5e", x: 18 },
+              { t: "2", c: "#3b82f6", x: 114 },
+              { t: "3", c: "#22c55e", x: 210 },
+              { t: "?", c: "#fef08a", x: 306, q: true },
+              { t: "5", c: "#f97316", x: 402 },
+              { t: "6", c: "#a855f7", x: 498 }
+            ].map(b => `
+              <rect x="${b.x}" y="18" width="84" height="84" rx="14" fill="${b.c}" stroke="${b.q ? '#ca8a04' : '#1e293b'}" stroke-width="4" ${b.q ? 'stroke-dasharray="8 5"' : ''}/>
+              <text x="${b.x + 42}" y="76" text-anchor="middle" font-size="48" font-weight="700" fill="${b.q ? '#854d0e' : '#ffffff'}">${b.t}</text>
+            `).join("")}
+          </svg>`,
+        options: [
+          { num: 2, correct: false, extraHtml: renderDiceDots(2) },
+          { num: 4, correct: true,  extraHtml: renderDiceDots(4) },
+          { num: 6, correct: false, extraHtml: renderDiceDots(6) }
+        ]
+      },
+      {
+        index: 3,
+        arrowPos: [734, 245],
+        title: "🏠 Reto 4: La Casita de Juegos",
+        clueBanner: "Paso 4: Busca la casita de madera para conseguir la llave amarilla.",
+        clueVoice: "Paso 4: Busca la casita de madera para conseguir la llave amarilla.",
+        question: "¿Qué forma tiene el tejado rojo de la casita?",
+        rewardTitle: "¡Tienes la Llave Amarilla!",
+        rewardColor: "#eab308",
+        rewardVoice: "¡Bravo! El tejado tiene forma de triángulo. Has conseguido la llave amarilla. Ahora busca el tobogán.",
+        visualSvg: `
+          <svg viewBox="0 0 360 150">
+            <rect x="112" y="76" width="136" height="66" rx="6" fill="#fde68a" stroke="#b45309" stroke-width="4" opacity="0.65"/>
+            <polygon points="88,80 180,12 272,80" fill="#ef4444" stroke="#7f1d1d" stroke-width="6" stroke-linejoin="round"/>
+          </svg>`,
+        options: [
+          {
+            label: "Círculo",
+            correct: false,
+            svg: `<svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="40" fill="#38bdf8" stroke="#0369a1" stroke-width="6"/></svg>`
+          },
+          {
+            label: "Triángulo",
+            correct: true,
+            svg: `<svg viewBox="0 0 110 110"><polygon points="55,14 98,92 12,92" fill="#ef4444" stroke="#7f1d1d" stroke-width="6" stroke-linejoin="round"/></svg>`
+          },
+          {
+            label: "Cuadrado",
+            correct: false,
+            svg: `<svg viewBox="0 0 110 110"><rect x="16" y="16" width="78" height="78" rx="8" fill="#a855f7" stroke="#581c87" stroke-width="6"/></svg>`
+          }
+        ]
+      },
+      {
+        index: 4,
+        arrowPos: [825, 415],
+        title: "🛝 Reto 5: El Tobogán",
+        clueBanner: "Paso 5: Busca el tobogán con pelotas para la llave naranja.",
+        clueVoice: "Paso 5: Busca el tobogán con pelotas para conseguir la llave naranja.",
+        question: "Hay 3 pelotas y llegan 2 más. ¿Cuántas pelotas hay en total?",
+        rewardTitle: "¡Tienes la Llave Naranja!",
+        rewardColor: "#f97316",
+        rewardVoice: "¡Fantástico! Tres más dos son cinco pelotas. Has conseguido la llave naranja. Ahora busca el árbol con cestas de manzanas.",
+        visualSvg: `
+          <svg viewBox="0 0 580 130">
+            <!-- Grupo de 3 pelotas -->
+            <rect x="18" y="18" width="235" height="94" rx="20" fill="#ffffff" stroke="#93c5fd" stroke-width="4"/>
+            <circle cx="72"  cy="65" r="28" fill="#ef4444" stroke="#7f1d1d" stroke-width="4"/>
+            <circle cx="136" cy="65" r="28" fill="#3b82f6" stroke="#1e3a8a" stroke-width="4"/>
+            <circle cx="200" cy="65" r="28" fill="#22c55e" stroke="#14532d" stroke-width="4"/>
+            <!-- Signo + -->
+            <text x="290" y="84" text-anchor="middle" font-size="64" font-weight="700" fill="#f59e0b">+</text>
+            <!-- Grupo de 2 pelotas -->
+            <rect x="328" y="18" width="230" height="94" rx="20" fill="#ffffff" stroke="#93c5fd" stroke-width="4"/>
+            <circle cx="404" cy="65" r="28" fill="#f97316" stroke="#9a3412" stroke-width="4"/>
+            <circle cx="482" cy="65" r="28" fill="#a855f7" stroke="#581c87" stroke-width="4"/>
+          </svg>`,
+        options: [
+          { num: 4, correct: false, extraHtml: renderDiceDots(4) },
+          { num: 5, correct: true,  extraHtml: renderDiceDots(5) },
+          { num: 6, correct: false, extraHtml: renderDiceDots(6) }
+        ]
+      },
+      {
+        index: 5,
+        arrowPos: [1114, 210],
+        title: "🍎 Reto 6: El Árbol y las Cestas",
+        clueBanner: "Paso 6: Busca el árbol con cestas de manzanas para la última llave.",
+        clueVoice: "Último paso: Busca el árbol con cestas de manzanas para conseguir la llave morada.",
+        question: "¿Qué cesta tiene MÁS manzanas?",
+        rewardTitle: "¡Tienes la Llave Morada!",
+        rewardColor: "#a855f7",
+        rewardVoice: "¡Lo conseguisteis! Habéis encontrado las seis llaves y abierto el Cofre del Tesoro del Recreo.",
+        visualSvg: `
+          <svg viewBox="0 0 420 110">
+            <text x="210" y="48" text-anchor="middle" font-size="30" font-weight="700" fill="#0369a1">Mira bien las 3 cestas de abajo</text>
+            <text x="210" y="86" text-anchor="middle" font-size="26" font-weight="600" fill="#b45309">¡Toca la que tiene MÁS manzanas! 🍎</text>
+          </svg>`,
+        options: [
+          {
+            label: "Cesta A",
+            correct: false,
+            svg: `<svg viewBox="0 0 120 105">
+              <circle cx="46" cy="48" r="12" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>
+              <circle cx="74" cy="48" r="12" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>
+              <polygon points="22,56 98,56 88,94 32,94" fill="#d97706" stroke="#78350f" stroke-width="4" stroke-linejoin="round"/>
+            </svg>`
+          },
+          {
+            label: "Cesta B",
+            correct: true,
+            svg: `<svg viewBox="0 0 120 105">
+              <circle cx="36" cy="48" r="11" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/>
+              <circle cx="60" cy="48" r="11" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/>
+              <circle cx="84" cy="48" r="11" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/>
+              <circle cx="46" cy="30" r="11" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/>
+              <circle cx="74" cy="30" r="11" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/>
+              <circle cx="60" cy="16" r="11" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/>
+              <polygon points="22,56 98,56 88,94 32,94" fill="#d97706" stroke="#78350f" stroke-width="4" stroke-linejoin="round"/>
+            </svg>`
+          },
+          {
+            label: "Cesta C",
+            correct: false,
+            svg: `<svg viewBox="0 0 120 105">
+              <circle cx="38" cy="48" r="11" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/>
+              <circle cx="60" cy="48" r="11" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/>
+              <circle cx="82" cy="48" r="11" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/>
+              <polygon points="22,56 98,56 88,94 32,94" fill="#d97706" stroke="#78350f" stroke-width="4" stroke-linejoin="round"/>
+            </svg>`
+          }
+        ]
+      }
+    ];
+
+    /* ============================================================
+       3. ESTADO DEL JUEGO Y REFERENCIAS DOM
+       ============================================================ */
+    let currentStep = 0;
+    let isFinished = false;
+    let soundOn = true;
+    let decorTimer = null;
+
+    const clueBanner   = document.getElementById("clue-banner");
+    const decorToast   = document.getElementById("decor-toast");
+    const hintArrow    = document.getElementById("hint-arrow");
+
+    const modalWelcome = document.getElementById("modal-welcome");
+    const modalQuiz    = document.getElementById("modal-quiz");
+    const modalReward  = document.getElementById("modal-reward");
+    const modalWin     = document.getElementById("modal-win");
+
+    const quizTitle    = document.getElementById("quiz-title");
+    const quizQuestion = document.getElementById("quiz-question");
+    const quizVisual   = document.getElementById("quiz-visual");
+    const quizOptions  = document.getElementById("quiz-options");
+
+    const rewardKeyIcon = document.getElementById("reward-key-icon");
+    const rewardTitle   = document.getElementById("reward-title");
+    const rewardText    = document.getElementById("reward-text");
+
+    const btnSound      = document.getElementById("btn-sound");
+    const btnFullscreen = document.getElementById("btn-fullscreen");
+    const fsLabel       = document.getElementById("fs-label");
+
+    /* ============================================================
+       4. AUDIO (WEB AUDIO API) Y VOZ (WEB SPEECH API)
+       ============================================================ */
+    let audioCtx = null;
+
+    function unlockAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, delay, duration, type = "triangle", vol = 0.22) {
+      if (!soundOn) return;
+      unlockAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function playMarimbaSuccess() {
+      playTone(523.25, 0.00, 0.24, "triangle", 0.24);
+      playTone(659.25, 0.09, 0.24, "triangle", 0.24);
+      playTone(783.99, 0.18, 0.26, "triangle", 0.24);
+      playTone(1046.5, 0.28, 0.44, "triangle", 0.26);
+    }
+
+    function playSoftWrong() {
+      playTone(260, 0.00, 0.18, "sine", 0.16);
+      playTone(210, 0.12, 0.22, "sine", 0.16);
+    }
+
+    function playDecorPop() {
+      playTone(440, 0.00, 0.10, "sine", 0.14);
+      playTone(620, 0.07, 0.12, "sine", 0.14);
+    }
+
+    function playVictoryFanfare() {
+      const notes = [
+        [523.25, 0.00, 0.16], [659.25, 0.15, 0.16], [783.99, 0.30, 0.16],
+        [1046.5, 0.46, 0.40], [783.99, 0.68, 0.15], [1046.5, 0.85, 0.65]
+      ];
+      notes.forEach(([f, t, d]) => playTone(f, t, d, "triangle", 0.25));
+    }
+
+    function speak(text) {
+      if (!soundOn || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "es-ES";
+        u.rate = 0.9;
+        u.pitch = 1.08;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    /* ============================================================
+       5. CONFETI Y LLAVE VOLANDO A LA BARRA SUPERIOR
+       ============================================================ */
+    const canvas = document.getElementById("celebration-canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let animId = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function launchConfetti(count = 50) {
+      const colors = ["#ef4444", "#3b82f6", "#22c55e", "#facc15", "#f97316", "#a855f7"];
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * 140,
+          vx: (Math.random() - 0.5) * 4.5,
+          vy: 2.8 + Math.random() * 4.5,
+          size: 8 + Math.random() * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 11
+        });
+      }
+      if (!animId) animateConfetti();
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter(p => p.y < canvas.height + 30);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vRot;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+      if (particles.length > 0) {
+        animId = requestAnimationFrame(animateConfetti);
+      } else {
+        animId = null;
+      }
+    }
+
+    function flyKeyToSlot(stepIdx, colorHex) {
+      const slot = document.getElementById(`slot-${stepIdx}`);
+      if (!slot) return;
+      const targetRect = slot.getBoundingClientRect();
+
+      const el = document.createElement("div");
+      el.className = "flying-key";
+      el.innerHTML = `<svg viewBox="0 0 64 64" width="68" height="68"><circle cx="20" cy="32" r="13" fill="none" stroke="${colorHex}" stroke-width="7"/><path d="M33 32 H58 M46 32 V43 M54 32 V40" stroke="${colorHex}" stroke-width="7" stroke-linecap="round"/></svg>`;
+      el.style.left = (window.innerWidth / 2 - 34) + "px";
+      el.style.top  = (window.innerHeight / 2 - 34) + "px";
+      document.body.appendChild(el);
+
+      requestAnimationFrame(() => {
+        el.style.left = (targetRect.left + targetRect.width / 2 - 34) + "px";
+        el.style.top  = (targetRect.top + targetRect.height / 2 - 34) + "px";
+        el.style.transform = "scale(0.45)";
+        el.style.opacity = "0.2";
+      });
+
+      setTimeout(() => {
+        el.remove();
+        slot.classList.add("unlocked");
+      }, 760);
+    }
+
+    /* ============================================================
+       6. LÓGICA DEL ESCAPE ROOM
+       ============================================================ */
+    function clearHints() {
+      document.querySelectorAll(".hotspot").forEach(h => h.classList.remove("hint-pulse"));
+      hintArrow.setAttribute("opacity", "0");
+    }
+
+    function showVisualHint() {
+      if (isFinished) return;
+      clearHints();
+      const target = document.getElementById(`hotspot-${currentStep}`);
+      if (target) target.classList.add("hint-pulse");
+      const [ax, ay] = STEPS[currentStep].arrowPos;
+      hintArrow.setAttribute("transform", `translate(${ax}, ${ay})`);
+      hintArrow.setAttribute("opacity", "1");
+    }
+
+    function showDecorMessage(msg) {
+      decorToast.textContent = msg;
+      decorToast.classList.add("show");
+      clearTimeout(decorTimer);
+      decorTimer = setTimeout(() => decorToast.classList.remove("show"), 2600);
+    }
+
+    function openQuiz(stepIdx) {
+      const step = STEPS[stepIdx];
+      quizTitle.textContent = step.title;
+      quizQuestion.textContent = step.question;
+      quizVisual.innerHTML = step.visualSvg;
+      quizOptions.innerHTML = "";
+
+      step.options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+
+        if (opt.num !== undefined) {
+          btn.innerHTML = `<span class="option-num">${opt.num}</span>${opt.extraHtml || ""}`;
+        } else {
+          btn.innerHTML = `${opt.svg || ""}<span class="option-label">${opt.label || ""}</span>`;
+        }
+
+        btn.addEventListener("click", () => {
+          if (btn.disabled) return;
+          if (opt.correct) {
+            quizOptions.querySelectorAll("button").forEach(b => (b.disabled = true));
+            btn.classList.add("correct");
+            playMarimbaSuccess();
+            launchConfetti(48);
+
+            setTimeout(() => {
+              modalQuiz.classList.remove("visible");
+              completeStep(stepIdx);
+            }, 620);
+          } else {
+            playSoftWrong();
+            btn.classList.remove("wrong");
+            void btn.offsetWidth;
+            btn.classList.add("wrong");
+            speak("¡Casi! Inténtalo otra vez.");
+          }
+        });
+
+        quizOptions.appendChild(btn);
+      });
+
+      modalQuiz.classList.add("visible");
+      speak(step.question);
+    }
+
+    function completeStep(stepIdx) {
+      const step = STEPS[stepIdx];
+      clearHints();
+      flyKeyToSlot(stepIdx, step.rewardColor);
+
+      if (stepIdx === STEPS.length - 1) {
+        // ¡VICTORIA FINAL! Abrir Cofre del Tesoro
+        isFinished = true;
+        document.getElementById("chest-lid-closed").setAttribute("opacity", "0");
+        document.getElementById("chest-open-glow").setAttribute("opacity", "1");
+        clueBanner.textContent = "¡LO CONSEGUISTEIS! ¡El Cofre del Tesoro está abierto!";
+        playVictoryFanfare();
+        launchConfetti(100);
+        speak(step.rewardVoice);
+        setTimeout(() => modalWin.classList.add("visible"), 850);
+        return;
+      }
+
+      currentStep = stepIdx + 1;
+      const nextStep = STEPS[currentStep];
+      clueBanner.textContent = nextStep.clueBanner;
+
+      rewardKeyIcon.innerHTML = `
+        <svg viewBox="0 0 64 64" width="90" height="90">
+          <circle cx="20" cy="32" r="13" fill="none" stroke="${step.rewardColor}" stroke-width="7"/>
+          <path d="M33 32 H58 M46 32 V43 M54 32 V40" stroke="${step.rewardColor}" stroke-width="7" stroke-linecap="round"/>
+        </svg>`;
+      rewardTitle.textContent = step.rewardTitle;
+      rewardText.textContent = nextStep.clueBanner;
+      modalReward.classList.add("visible");
+      speak(step.rewardVoice);
+    }
+
+    // Eventos de las 6 zonas de retos
+    document.querySelectorAll(".hotspot").forEach(hs => {
+      hs.addEventListener("click", () => {
+        if (isFinished) return;
+        unlockAudio();
+        const stepIdx = parseInt(hs.dataset.step, 10);
+
+        if (stepIdx === currentStep) {
+          clearHints();
+          openQuiz(stepIdx);
+        } else if (stepIdx < currentStep) {
+          playDecorPop();
+          showDecorMessage("¡Esa llave ya la conseguiste! Busca el siguiente lugar.");
+          speak("Esa llave ya la tienes. " + STEPS[currentStep].clueVoice);
+        } else {
+          playSoftWrong();
+          showDecorMessage("¡Todavía no! Sigue la pista de abajo.");
+          speak("Todavía no toca ahí. " + STEPS[currentStep].clueVoice);
+        }
+      });
+    });
+
+    // Eventos de los elementos decorativos interactivos
+    document.querySelectorAll(".decor-item").forEach(el => {
+      el.addEventListener("click", () => {
+        unlockAudio();
+        playDecorPop();
+        el.classList.remove("decor-bounce");
+        void el.offsetWidth;
+        el.classList.add("decor-bounce");
+        const msg = el.dataset.msg || "¡Sigue buscando en el patio!";
+        showDecorMessage(msg);
+      });
+    });
+
+    /* ============================================================
+       7. CONTROLES SUPERIORES Y PANTALLA COMPLETA
+       ============================================================ */
+    document.getElementById("btn-start").addEventListener("click", () => {
+      unlockAudio();
+      playMarimbaSuccess();
+      modalWelcome.classList.remove("visible");
+      clueBanner.textContent = STEPS[0].clueBanner;
+      speak(STEPS[0].clueVoice);
+    });
+
+    document.getElementById("btn-reward-continue").addEventListener("click", () => {
+      modalReward.classList.remove("visible");
+    });
+
+    document.getElementById("btn-quiz-repeat").addEventListener("click", () => {
+      speak(STEPS[currentStep].question);
+    });
+
+    document.getElementById("btn-quiz-close").addEventListener("click", () => {
+      modalQuiz.classList.remove("visible");
+    });
+
+    document.getElementById("btn-voice").addEventListener("click", () => {
+      unlockAudio();
+      if (modalQuiz.classList.contains("visible")) {
+        speak(STEPS[currentStep].question);
+      } else if (!isFinished) {
+        speak(STEPS[currentStep].clueVoice);
+      } else {
+        speak("¡Campeones de las Matemáticas! Habéis abierto el Cofre del Tesoro.");
+      }
+    });
+
+    document.getElementById("btn-hint").addEventListener("click", () => {
+      unlockAudio();
+      showVisualHint();
+      playTone(784, 0, 0.16, "triangle", 0.18);
+      if (!isFinished) speak(STEPS[currentStep].clueVoice);
+    });
+
+    btnSound.addEventListener("click", () => {
+      soundOn = !soundOn;
+      btnSound.classList.toggle("muted", !soundOn);
+      btnSound.innerHTML = soundOn
+        ? '🎵 <span class="btn-text">Sonido</span>'
+        : '🔇 <span class="btn-text">Silencio</span>';
+      if (!soundOn && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    });
+
+    function toggleFullscreen() {
+      const el = document.documentElement;
+      const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!isFs) {
+        if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    }
+
+    function updateFsLabel() {
+      const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+      fsLabel.textContent = isFs ? "Salir" : "Pantalla completa";
+    }
+
+    btnFullscreen.addEventListener("click", toggleFullscreen);
+    document.addEventListener("fullscreenchange", updateFsLabel);
+    document.addEventListener("webkitfullscreenchange", updateFsLabel);
+
+    function resetGame() {
+      currentStep = 0;
+      isFinished = false;
+      clearHints();
+      document.querySelectorAll(".key-slot").forEach(s => s.classList.remove("unlocked"));
+      document.getElementById("chest-lid-closed").setAttribute("opacity", "1");
+      document.getElementById("chest-open-glow").setAttribute("opacity", "0");
+      modalQuiz.classList.remove("visible");
+      modalReward.classList.remove("visible");
+      modalWin.classList.remove("visible");
+      clueBanner.textContent = STEPS[0].clueBanner;
+      speak(STEPS[0].clueVoice);
+    }
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      unlockAudio();
+      resetGame();
+    });
+
+    document.getElementById("btn-play-again").addEventListener("click", () => {
+      unlockAudio();
+      resetGame();
+    });
+  </script>
+</body>
+</html>
