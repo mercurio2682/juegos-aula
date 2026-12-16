@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Escape de la Clase de los Disparates</title>
+
+  <!-- Google Fonts: Fredoka (redondeada, muy legible para Infantil y proyectores) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-top: #fef3c7;
+      --bar-bg: #fffbeb;
+      --bar-border: #f59e0b;
+      --text-dark: #1e293b;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --purple: #8b5cf6;
+      --font-main: 'Fredoka', 'Comic Sans MS', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: var(--font-main);
+      background: #1e293b;
+      color: var(--text-dark);
+    }
+
+    /* Contenedor principal 100% pantalla sin scroll */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      background: linear-gradient(180deg, #e0f2fe 0%, #fef9c3 100%);
+    }
+
+    /* =========================================
+       BARRA SUPERIOR PARA EL DOCENTE
+       ========================================= */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--bar-bg);
+      border-bottom: 4px solid var(--bar-border);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+      z-index: 20;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand-and-keys {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .game-title {
+      margin: 0;
+      font-size: clamp(1rem, 2vw, 1.35rem);
+      font-weight: 700;
+      color: #b45309;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    /* Barra de progreso con las 5 llaves/pasos */
+    .keys-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 3px solid #fde68a;
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+
+    .key-slot {
+      width: clamp(32px, 3.8vw, 42px);
+      height: clamp(32px, 3.8vw, 42px);
+      border-radius: 50%;
+      background: #f1f5f9;
+      border: 2.5px dashed #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+    }
+
+    .key-slot svg {
+      width: 74%;
+      height: 74%;
+      opacity: 0.25;
+      filter: grayscale(1);
+      transition: all 0.35s ease;
+    }
+
+    .key-slot.unlocked {
+      border-style: solid;
+      transform: scale(1.1);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .key-slot.unlocked svg {
+      opacity: 1;
+      filter: none;
+    }
+
+    .key-slot.unlocked[data-color="red"] { background: #fee2e2; border-color: var(--red); }
+    .key-slot.unlocked[data-color="blue"] { background: #dbeafe; border-color: var(--blue); }
+    .key-slot.unlocked[data-color="green"] { background: #dcfce7; border-color: var(--green); }
+    .key-slot.unlocked[data-color="yellow"] { background: #fef9c3; border-color: var(--yellow); }
+    .key-slot.unlocked[data-color="win"] { background: #f3e8ff; border-color: var(--purple); }
+
+    /* Botones de control */
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 14px;
+      border: 3px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-dark);
+      font-family: var(--font-main);
+      font-size: clamp(0.85rem, 1.4vw, 1rem);
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #cbd5e1;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+      min-height: 42px;
+    }
+
+    .ctrl-btn:hover {
+      background: #f8fafc;
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #cbd5e1;
+    }
+
+    .ctrl-btn.btn-fullscreen {
+      background: #e0f2fe;
+      border-color: #0284c7;
+      color: #0369a1;
+      box-shadow: 0 3px 0 #0284c7;
+    }
+
+    .ctrl-btn.btn-hint {
+      background: #fef9c3;
+      border-color: #eab308;
+      color: #854d0e;
+      box-shadow: 0 3px 0 #eab308;
+    }
+
+    .ctrl-btn.btn-voice {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #166534;
+      box-shadow: 0 3px 0 #16a34a;
+    }
+
+    .ctrl-btn.muted {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #991b1b;
+      box-shadow: 0 3px 0 #ef4444;
+    }
+
+    /* =========================================
+       ESCENARIO DE LA CLASE (SVG RESPONSIVE)
+       ========================================= */
+    .stage-wrapper {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 6px;
+      overflow: hidden;
+    }
+
+    #classroom-svg {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+      background: #fff7ed;
+    }
+
+    /* Hotspots interactivos dentro del SVG */
+    .hotspot {
+      cursor: pointer;
+      transition: filter 0.2s ease;
+    }
+
+    .hotspot:hover {
+      filter: brightness(1.06) drop-shadow(0 0 8px rgba(250, 204, 21, 0.7));
+    }
+
+    /* Brillo/pulso cuando el hotspot es el objetivo actual o se pide pista */
+    .hotspot.hint-pulse {
+      animation: hotspotPulse 1.1s infinite ease-in-out;
+    }
+
+    @keyframes hotspotPulse {
+      0%, 100% {
+        filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.85));
+      }
+      50% {
+        filter: drop-shadow(0 0 22px rgba(250, 204, 21, 1)) brightness(1.1);
+      }
+    }
+
+    /* Temblor de candado bloqueado */
+    .lock-shake {
+      animation: lockShakeAnim 0.45s ease-in-out;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    @keyframes lockShakeAnim {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(-14deg); }
+      40% { transform: rotate(14deg); }
+      60% { transform: rotate(-10deg); }
+      80% { transform: rotate(10deg); }
+    }
+
+    /* Bocadillo de pista inferior discreto sobre el escenario */
+    .clue-banner {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.95);
+      border: 4px solid #f59e0b;
+      border-radius: 999px;
+      padding: 8px 22px;
+      font-size: clamp(0.95rem, 1.9vw, 1.35rem);
+      font-weight: 600;
+      color: #1e293b;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+      max-width: 92%;
+      text-align: center;
+      pointer-events: none;
+      z-index: 15;
+      transition: opacity 0.3s ease;
+    }
+
+    /* =========================================
+       MODALES (BIENVENIDA, RETOS, LLAVE, VICTORIA)
+       ========================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .modal-backdrop.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: #fffdf7;
+      border: 6px solid #f59e0b;
+      border-radius: 34px;
+      padding: clamp(18px, 3.2vw, 34px);
+      width: 100%;
+      max-width: 780px;
+      text-align: center;
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.35);
+      transform: scale(0.9);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+    }
+
+    .modal-backdrop.visible .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-title {
+      margin: 0 0 10px;
+      font-size: clamp(1.5rem, 3.4vw, 2.3rem);
+      color: #b45309;
+      line-height: 1.2;
+    }
+
+    .modal-question {
+      margin: 0 0 22px;
+      font-size: clamp(1.2rem, 2.6vw, 1.75rem);
+      color: #1e293b;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    /* Opciones gigantes para niños de 4 años */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(12px, 2.2vw, 22px);
+      margin-bottom: 16px;
+    }
+
+    .option-btn {
+      background: #ffffff;
+      border: 5px solid #cbd5e1;
+      border-radius: 26px;
+      padding: clamp(12px, 2vw, 20px);
+      min-height: clamp(120px, 22vh, 210px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #cbd5e1, 0 10px 20px rgba(0, 0, 0, 0.1);
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .option-btn:hover {
+      border-color: #38bdf8;
+      transform: translateY(-4px);
+    }
+
+    .option-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #cbd5e1;
+    }
+
+    .option-btn svg {
+      width: 100%;
+      max-width: 130px;
+      height: auto;
+      max-height: 125px;
+    }
+
+    .option-label {
+      font-family: var(--font-main);
+      font-size: clamp(1.05rem, 2vw, 1.35rem);
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .option-btn.wrong {
+      animation: optionShake 0.45s ease-in-out;
+      border-color: #f59e0b;
+      background: #fef3c7;
+    }
+
+    .option-btn.correct {
+      border-color: #22c55e;
+      background: #dcfce7;
+      box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.3);
+      transform: scale(1.06);
+    }
+
+    @keyframes optionShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px) rotate(-2deg); }
+      40% { transform: translateX(10px) rotate(2deg); }
+      60% { transform: translateX(-7px) rotate(-1deg); }
+      80% { transform: translateX(7px) rotate(1deg); }
+    }
+
+    .modal-footer-btns {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    /* Botón enorme principal */
+    .big-action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      color: #ffffff;
+      border: 4px solid #14532d;
+      border-radius: 999px;
+      font-family: var(--font-main);
+      font-size: clamp(1.3rem, 3vw, 1.85rem);
+      font-weight: 700;
+      padding: 16px 42px;
+      cursor: pointer;
+      box-shadow: 0 7px 0 #14532d, 0 12px 24px rgba(20, 83, 45, 0.3);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      min-height: 68px;
+    }
+
+    .big-action-btn:hover {
+      filter: brightness(1.05);
+    }
+
+    .big-action-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 3px 0 #14532d;
+    }
+
+    /* Animación de llave gigante conseguida */
+    .reward-key-wrap {
+      width: 140px;
+      height: 140px;
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: #fef9c3;
+      border: 6px solid #f59e0b;
+      animation: keyBounce 0.9s ease-in-out infinite alternate;
+    }
+
+    @keyframes keyBounce {
+      from { transform: scale(1) rotate(-6deg); }
+      to { transform: scale(1.1) rotate(6deg); }
+    }
+
+    /* Canvas de confeti y globos */
+    #celebration-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 200;
+    }
+
+    /* Ajustes compactos para pantallas pequeñas */
+    @media (max-width: 720px) {
+      .game-title span.hide-sm { display: none; }
+      .ctrl-btn span.btn-text { display: none; }
+      .ctrl-btn { padding: 8px 10px; }
+      .options-grid { gap: 10px; }
+      .option-btn { min-height: 110px; padding: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Canvas para confeti y globos de celebración -->
+  <canvas id="celebration-canvas"></canvas>
+
+  <div class="app-shell">
+    <!-- BARRA SUPERIOR DEL DOCENTE -->
+    <header class="top-bar">
+      <div class="brand-and-keys">
+        <h1 class="game-title">🏫 <span class="hide-sm">Escape de la</span> Clase Disparatada</h1>
+        <div class="keys-bar" id="keys-bar" aria-label="Progreso de llaves">
+          <!-- 5 ranuras de llaves/pasos -->
+          <div class="key-slot" id="slot-0" data-color="red" title="Llave Roja">
+            <svg viewBox="0 0 64 64"><circle cx="20" cy="32" r="13" fill="none" stroke="#ef4444" stroke-width="7"/><path d="M33 32 H58 M46 32 V43 M54 32 V40" stroke="#ef4444" stroke-width="7" stroke-linecap="round"/></svg>
+          </div>
+          <div class="key-slot" id="slot-1" data-color="blue" title="Llave Azul">
+            <svg viewBox="0 0 64 64"><circle cx="20" cy="32" r="13" fill="none" stroke="#3b82f6" stroke-width="7"/><path d="M33 32 H58 M46 32 V43 M54 32 V40" stroke="#3b82f6" stroke-width="7" stroke-linecap="round"/></svg>
+          </div>
+          <div class="key-slot" id="slot-2" data-color="green" title="Llave Verde">
+            <svg viewBox="0 0 64 64"><circle cx="20" cy="32" r="13" fill="none" stroke="#22c55e" stroke-width="7"/><path d="M33 32 H58 M46 32 V43 M54 32 V40" stroke="#22c55e" stroke-width="7" stroke-linecap="round"/></svg>
+          </div>
+          <div class="key-slot" id="slot-3" data-color="yellow" title="Llave Amarilla">
+            <svg viewBox="0 0 64 64"><circle cx="20" cy="32" r="13" fill="none" stroke="#eab308" stroke-width="7"/><path d="M33 32 H58 M46 32 V43 M54 32 V40" stroke="#eab308" stroke-width="7" stroke-linecap="round"/></svg>
+          </div>
+          <div class="key-slot" id="slot-4" data-color="win" title="¡Puerta Abierta!">
+            <svg viewBox="0 0 64 64"><path d="M32 8 L39 24 L56 26 L43 38 L46 55 L32 47 L18 55 L21 38 L8 26 L25 24 Z" fill="#a855f7" stroke="#6b21a8" stroke-width="3" stroke-linejoin="round"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="btn-voice" class="ctrl-btn btn-voice" type="button" title="Repetir pista con voz">
+          🔊 <span class="btn-text">Repetir voz</span>
+        </button>
+        <button id="btn-hint" class="ctrl-btn btn-hint" type="button" title="Mostrar pista visual">
+          💡 <span class="btn-text">Pista</span>
+        </button>
+        <button id="btn-sound" class="ctrl-btn" type="button" title="Activar o desactivar sonido">
+          🎵 <span class="btn-text">Sonido</span>
+        </button>
+        <button id="btn-fullscreen" class="ctrl-btn btn-fullscreen" type="button" title="Pantalla completa">
+          ⛶ <span class="btn-text" id="fs-label">Pantalla completa</span>
+        </button>
+        <button id="btn-reset" class="ctrl-btn" type="button" title="Reiniciar juego">
+          🔄 <span class="btn-text">Reiniciar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ESCENARIO PRINCIPAL DE LA CLASE EN SVG -->
+    <main class="stage-wrapper">
+      <svg id="classroom-svg" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fff8dc"/>
+            <stop offset="100%" stop-color="#fde68a"/>
+          </linearGradient>
+          <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#d97706"/>
+            <stop offset="100%" stop-color="#b45309"/>
+          </linearGradient>
+          <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#bae6fd"/>
+          </linearGradient>
+        </defs>
+
+        <!-- PARED Y ZÓCALO -->
+        <rect x="0" y="0" width="1200" height="480" fill="url(#wallGrad)"/>
+        <rect x="0" y="455" width="1200" height="25" fill="#f59e0b" stroke="#b45309" stroke-width="3"/>
+
+        <!-- SUELO DE MADERA CÁLIDA -->
+        <rect x="0" y="480" width="1200" height="240" fill="url(#floorGrad)"/>
+        <g stroke="#92400e" stroke-width="3" opacity="0.45">
+          <line x1="0" y1="530" x2="1200" y2="530"/>
+          <line x1="0" y1="585" x2="1200" y2="585"/>
+          <line x1="0" y1="645" x2="1200" y2="645"/>
+          <line x1="220" y1="480" x2="140" y2="720"/>
+          <line x1="480" y1="480" x2="430" y2="720"/>
+          <line x1="740" y1="480" x2="790" y2="720"/>
+          <line x1="980" y1="480" x2="1060" y2="720"/>
+        </g>
+
+        <!-- ALFOMBRA DE COLORES EN EL CENTRO -->
+        <ellipse cx="585" cy="615" rx="235" ry="62" fill="#f43f5e" stroke="#be123c" stroke-width="5"/>
+        <ellipse cx="585" cy="615" rx="190" ry="44" fill="#fbbf24"/>
+        <ellipse cx="585" cy="615" rx="140" ry="28" fill="#38bdf8"/>
+
+        <!-- BANDERINES DE FIESTA EN EL TECHO -->
+        <path d="M20 18 Q300 68 600 22 Q900 68 1180 18" fill="none" stroke="#92400e" stroke-width="4"/>
+        <g stroke="#1e293b" stroke-width="2.5">
+          <polygon points="80,29 115,34 95,68" fill="#ef4444"/>
+          <polygon points="150,39 185,42 167,76" fill="#3b82f6"/>
+          <polygon points="225,45 260,46 242,80" fill="#22c55e"/>
+          <polygon points="300,47 335,45 318,79" fill="#eab308"/>
+          <polygon points="380,43 415,39 398,73" fill="#a855f7"/>
+          <polygon points="760,40 795,44 777,78" fill="#ec4899"/>
+          <polygon points="840,46 875,46 858,80" fill="#3b82f6"/>
+          <polygon points="920,45 955,41 938,75" fill="#22c55e"/>
+          <polygon points="1000,37 1035,31 1018,65" fill="#f97316"/>
+        </g>
+
+        <!-- VENTANA CON CIELO, SOL Y NUBES -->
+        <g id="window-decor">
+          <rect x="40" y="95" width="165" height="190" rx="14" fill="url(#skyGrad)" stroke="#78350f" stroke-width="8"/>
+          <circle cx="88" cy="142" r="24" fill="#fde047" stroke="#eab308" stroke-width="3"/>
+          <path d="M120 182 Q130 165 148 170 Q162 162 174 176 Q186 178 184 192 Q182 204 166 202 L126 202 Q112 200 120 182 Z" fill="#ffffff"/>
+          <line x1="122" y1="95" x2="122" y2="285" stroke="#78350f" stroke-width="6"/>
+          <line x1="40" y1="190" x2="205" y2="190" stroke="#78350f" stroke-width="6"/>
+          <rect x="30" y="280" width="185" height="16" rx="6" fill="#92400e" stroke="#451a03" stroke-width="3"/>
+        </g>
+
+        <!-- ESTANTERÍA CON LIBROS Y PELUCHE -->
+        <g id="bookshelf-decor">
+          <rect x="755" y="130" width="170" height="22" rx="6" fill="#b45309" stroke="#78350f" stroke-width="4"/>
+          <rect x="772" y="88" width="22" height="42" rx="3" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/>
+          <rect x="797" y="96" width="20" height="34" rx="3" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2.5"/>
+          <rect x="820" y="84" width="24" height="46" rx="3" fill="#22c55e" stroke="#14532d" stroke-width="2.5"/>
+          <rect x="847" y="94" width="20" height="36" rx="3" fill="#eab308" stroke="#713f12" stroke-width="2.5"/>
+          <!-- Cubo de letras ABC -->
+          <rect x="878" y="92" width="36" height="38" rx="6" fill="#f472b6" stroke="#831843" stroke-width="3"/>
+          <text x="896" y="118" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">A</text>
+        </g>
+
+        <!-- =======================================================
+             HOTSPOT 1: PULPO MORADO PINTANDO EN LA PIZARRA (PASO 0)
+             ======================================================= -->
+        <g id="hotspot-0" class="hotspot" data-step="0" role="button" aria-label="Pulpo en la pizarra">
+          <!-- Marco de la pizarra -->
+          <rect x="265" y="88" width="445" height="250" rx="16" fill="#14532d" stroke="#92400e" stroke-width="14"/>
+          <!-- Repisa de tizas -->
+          <rect x="255" y="334" width="465" height="18" rx="6" fill="#b45309" stroke="#78350f" stroke-width="3"/>
+          <!-- Dibujos infantiles en la pizarra -->
+          <text x="305" y="140" font-size="28" font-weight="700" fill="#fef08a" opacity="0.9">1  2  3</text>
+          <path d="M300 220 Q320 185 340 220 T380 220" fill="none" stroke="#93c5fd" stroke-width="5" stroke-linecap="round"/>
+          <!-- Fresa sin pintar (contorno) -->
+          <path d="M585 185 Q615 168 635 195 Q640 232 610 258 Q576 235 585 185 Z" fill="none" stroke="#ffffff" stroke-width="4" stroke-dasharray="6 4"/>
+          <path d="M595 178 Q610 165 625 178" fill="#4ade80" stroke="#166534" stroke-width="2.5"/>
+
+          <!-- PULPO MORADO DISPARATADO -->
+          <g id="octopus-art">
+            <!-- Tentáculos -->
+            <path d="M445 248 Q405 265 408 295 Q410 310 426 304" fill="none" stroke="#9333ea" stroke-width="18" stroke-linecap="round"/>
+            <path d="M460 256 Q442 292 456 315" fill="none" stroke="#a855f7" stroke-width="18" stroke-linecap="round"/>
+            <path d="M490 256 Q492 296 508 312" fill="none" stroke="#a855f7" stroke-width="18" stroke-linecap="round"/>
+            <path d="M512 246 Q555 245 572 222" fill="none" stroke="#9333ea" stroke-width="18" stroke-linecap="round"/>
+            <!-- Pincel en el tentáculo derecho -->
+            <line x1="564" y1="228" x2="594" y2="205" stroke="#d97706" stroke-width="7" stroke-linecap="round"/>
+            <path d="M590 208 Q604 196 608 205 Q602 216 592 212 Z" fill="#ef4444"/>
+            <!-- Cabeza del pulpo -->
+            <ellipse cx="480" cy="202" rx="54" ry="50" fill="#a855f7" stroke="#581c87" stroke-width="5"/>
+            <!-- Ojos grandes simpáticos -->
+            <circle cx="462" cy="196" r="14" fill="#ffffff" stroke="#581c87" stroke-width="3"/>
+            <circle cx="498" cy="196" r="14" fill="#ffffff" stroke="#581c87" stroke-width="3"/>
+            <circle cx="465" cy="196" r="6" fill="#1e293b"/>
+            <circle cx="501" cy="196" r="6" fill="#1e293b"/>
+            <circle cx="467" cy="193" r="2.2" fill="#ffffff"/>
+            <circle cx="503" cy="193" r="2.2" fill="#ffffff"/>
+            <!-- Sonrisa -->
+            <path d="M466 222 Q480 236 494 222" fill="none" stroke="#581c87" stroke-width="4.5" stroke-linecap="round"/>
+            <!-- Boina de pintor -->
+            <path d="M440 162 Q480 132 522 162 Q480 172 440 162 Z" fill="#ec4899" stroke="#831843" stroke-width="3.5"/>
+          </g>
+        </g>
+
+        <!-- =======================================================
+             HOTSPOT 2: ARMARIO CON TROMPA DE ELEFANTE (PASO 1 - ROJO)
+             ======================================================= -->
+        <g id="hotspot-1" class="hotspot" data-step="1" role="button" aria-label="Armario con trompa de elefante">
+          <!-- Armario de madera azul claro -->
+          <rect x="42" y="325" width="185" height="245" rx="12" fill="#38bdf8" stroke="#0369a1" stroke-width="6"/>
+          <line x1="134" y1="325" x2="134" y2="570" stroke="#0369a1" stroke-width="5"/>
+          <!-- Puerta derecha ligeramente entreabierta -->
+          <rect x="137" y="333" width="84" height="230" rx="6" fill="#0284c7" opacity="0.25"/>
+          <!-- Tiradores -->
+          <circle cx="118" cy="445" r="7" fill="#fef08a" stroke="#b45309" stroke-width="3"/>
+          <circle cx="152" cy="445" r="7" fill="#fef08a" stroke="#b45309" stroke-width="3"/>
+          <!-- TROMPA DE ELEFANTE ASOMANDO -->
+          <path d="M148 415 Q205 405 232 435 Q250 458 232 478 Q214 490 202 474 Q212 465 210 455 Q195 438 148 446 Z"
+                fill="#94a3b8" stroke="#334155" stroke-width="5" stroke-linejoin="round"/>
+          <!-- Pliegues de la trompa -->
+          <path d="M174 420 Q176 432 172 442 M198 424 Q198 436 192 444" fill="none" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+          <!-- Ojo curioso asomando -->
+          <circle cx="152" cy="390" r="8" fill="#ffffff" stroke="#334155" stroke-width="2.5"/>
+          <circle cx="154" cy="390" r="3.5" fill="#1e293b"/>
+
+          <!-- CANDADO ROJO -->
+          <g id="lock-1" transform="translate(106, 456)">
+            <path d="M14 22 V12 C14 3, 42 3, 42 12 V22" fill="none" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+            <rect x="4" y="20" width="48" height="40" rx="10" fill="#ef4444" stroke="#7f1d1d" stroke-width="4"/>
+            <circle cx="28" cy="37" r="6" fill="#fef2f2"/>
+            <rect x="25" y="40" width="6" height="10" rx="2" fill="#fef2f2"/>
+          </g>
+        </g>
+
+        <!-- =======================================================
+             HOTSPOT 3: PECERA CON BOTA Y FIGURAS EN PUPITRE (PASO 2 - AZUL)
+             ======================================================= -->
+        <g id="hotspot-2" class="hotspot" data-step="2" role="button" aria-label="Pecera disparatada en el pupitre">
+          <!-- Pupitre infantil -->
+          <rect x="335" y="495" width="235" height="24" rx="8" fill="#f59e0b" stroke="#92400e" stroke-width="5"/>
+          <rect x="355" y="519" width="16" height="92" rx="4" fill="#b45309" stroke="#78350f" stroke-width="3"/>
+          <rect x="535" y="519" width="16" height="92" rx="4" fill="#b45309" stroke="#78350f" stroke-width="3"/>
+
+          <!-- Pecera gigante -->
+          <rect x="368" y="368" width="170" height="127" rx="18" fill="#bae6fd" stroke="#0284c7" stroke-width="6"/>
+          <!-- Agua ondulada -->
+          <path d="M372 396 Q410 386 452 396 T534 396 L534 488 Q534 492 528 492 L378 492 Q372 492 372 488 Z" fill="#38bdf8" opacity="0.65"/>
+          <!-- Bota de agua amarilla dentro de la pecera -->
+          <path d="M402 415 L426 415 L426 462 L448 462 Q456 462 456 474 L456 482 L398 482 L398 420 Z"
+                fill="#facc15" stroke="#854d0e" stroke-width="4" stroke-linejoin="round"/>
+          <!-- Pez naranja sorprendido -->
+          <ellipse cx="492" cy="436" rx="22" ry="14" fill="#fb923c" stroke="#9a3412" stroke-width="3"/>
+          <polygon points="512,436 526,424 526,448" fill="#f97316" stroke="#9a3412" stroke-width="2.5"/>
+          <circle cx="482" cy="433" r="3.5" fill="#1e293b"/>
+          <!-- Figuras flotando (triángulo y burbujas) -->
+          <polygon points="462,462 476,482 448,482" fill="#f43f5e" stroke="#881337" stroke-width="2.5"/>
+          <circle cx="445" cy="414" r="6" fill="#ffffff" opacity="0.8"/>
+          <circle cx="468" cy="408" r="4" fill="#ffffff" opacity="0.8"/>
+
+          <!-- CANDADO AZUL -->
+          <g id="lock-2" transform="translate(425, 456)">
+            <path d="M14 22 V12 C14 3, 42 3, 42 12 V22" fill="none" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+            <rect x="4" y="20" width="48" height="40" rx="10" fill="#3b82f6" stroke="#1e3a8a" stroke-width="4"/>
+            <circle cx="28" cy="37" r="6" fill="#eff6ff"/>
+            <rect x="25" y="40" width="6" height="10" rx="2" fill="#eff6ff"/>
+          </g>
+        </g>
+
+        <!-- =======================================================
+             HOTSPOT 4: MACETA CON PINGÜINO Y PARAGUAS (PASO 3 - VERDE)
+             ======================================================= -->
+        <g id="hotspot-3" class="hotspot" data-step="3" role="button" aria-label="Maceta gigante con pingüino y paraguas">
+          <!-- Maceta gigante de terracota -->
+          <polygon points="690,482 818,482 798,588 710,588" fill="#ea580c" stroke="#7c2d12" stroke-width="6" stroke-linejoin="round"/>
+          <rect x="678" y="460" width="152" height="28" rx="8" fill="#f97316" stroke="#7c2d12" stroke-width="5"/>
+
+          <!-- PINGÜINO SALIENDO DE LA MACETA -->
+          <ellipse cx="754" cy="422" rx="40" ry="48" fill="#1e293b" stroke="#0f172a" stroke-width="4"/>
+          <ellipse cx="754" cy="432" rx="25" ry="34" fill="#ffffff"/>
+          <!-- Ojos y pico -->
+          <circle cx="742" cy="402" r="5" fill="#ffffff"/>
+          <circle cx="766" cy="402" r="5" fill="#ffffff"/>
+          <circle cx="743" cy="402" r="2.5" fill="#0f172a"/>
+          <circle cx="767" cy="402" r="2.5" fill="#0f172a"/>
+          <polygon points="745,412 763,412 754,424" fill="#facc15" stroke="#a16207" stroke-width="2.5"/>
+          <!-- Paraguas colorido sobre el pingüino -->
+          <line x1="794" y1="335" x2="794" y2="430" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+          <path d="M730 345 Q794 282 858 345 Q836 336 815 345 Q794 336 773 345 Q752 336 730 345 Z"
+                fill="#ec4899" stroke="#831843" stroke-width="4.5" stroke-linejoin="round"/>
+          <path d="M770 342 Q794 295 818 342" fill="#facc15" opacity="0.85"/>
+
+          <!-- CANDADO VERDE -->
+          <g id="lock-3" transform="translate(726, 496)">
+            <path d="M14 22 V12 C14 3, 42 3, 42 12 V22" fill="none" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+            <rect x="4" y="20" width="48" height="40" rx="10" fill="#22c55e" stroke="#14532d" stroke-width="4"/>
+            <circle cx="28" cy="37" r="6" fill="#f0fdf4"/>
+            <rect x="25" y="40" width="6" height="10" rx="2" fill="#f0fdf4"/>
+          </g>
+        </g>
+
+        <!-- =======================================================
+             HOTSPOT 5: GRAN PUERTA MÁGICA CON RELOJ CON BIGOTE (PASO 4 - AMARILLO)
+             ======================================================= -->
+        <g id="hotspot-4" class="hotspot" data-step="4" role="button" aria-label="Puerta mágica de la clase">
+          <!-- Marco de la puerta -->
+          <rect x="945" y="138" width="215" height="425" rx="18" fill="#fef08a" stroke="#92400e" stroke-width="10"/>
+
+          <!-- Interior luminoso cuando la puerta se abre -->
+          <g id="door-open-sky" opacity="0">
+            <rect x="955" y="148" width="195" height="405" rx="10" fill="url(#skyGrad)"/>
+            <circle cx="1052" cy="240" r="42" fill="#fde047"/>
+            <path d="M955 470 Q1050 430 1150 470 L1150 553 L955 553 Z" fill="#4ade80"/>
+            <text x="1052" y="380" text-anchor="middle" font-size="34" font-weight="700" fill="#14532d">¡LIBRES!</text>
+          </g>
+
+          <!-- Hoja de la puerta cerrada -->
+          <g id="door-leaf">
+            <rect x="955" y="148" width="195" height="405" rx="10" fill="#fb7185" stroke="#9f1239" stroke-width="6"/>
+            <rect x="980" y="365" width="145" height="150" rx="12" fill="#f43f5e" stroke="#9f1239" stroke-width="4"/>
+            <!-- Pomo dorado -->
+            <circle cx="978" cy="355" r="13" fill="#facc15" stroke="#854d0e" stroke-width="4"/>
+
+            <!-- RELOJ CON OJOS Y BIGOTE DISPARATADO -->
+            <g transform="translate(1052, 248)">
+              <circle cx="0" cy="0" r="56" fill="#ffffff" stroke="#1e293b" stroke-width="6"/>
+              <!-- Manecillas -->
+              <line x1="0" y1="0" x2="0" y2="-30" stroke="#1e293b" stroke-width="5" stroke-linecap="round"/>
+              <line x1="0" y1="0" x2="24" y2="8" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
+              <!-- Ojos divertidos -->
+              <circle cx="-20" cy="-16" r="10" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+              <circle cx="20" cy="-16" r="10" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+              <circle cx="-18" cy="-16" r="4.5" fill="#1e293b"/>
+              <circle cx="22" cy="-16" r="4.5" fill="#1e293b"/>
+              <!-- Gran bigote -->
+              <path d="M0 16 Q-22 6 -36 22 Q-20 34 0 24 Q20 34 36 22 Q22 6 0 16 Z" fill="#451a03" stroke="#1e293b" stroke-width="2.5"/>
+            </g>
+
+            <!-- CANDADO AMARILLO -->
+            <g id="lock-4" transform="translate(1024, 412)">
+              <path d="M14 22 V12 C14 3, 42 3, 42 12 V22" fill="none" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+              <rect x="4" y="20" width="48" height="40" rx="10" fill="#facc15" stroke="#854d0e" stroke-width="4"/>
+              <circle cx="28" cy="37" r="6" fill="#fefce8"/>
+              <rect x="25" y="40" width="6" height="10" rx="2" fill="#fefce8"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+
+      <!-- Bocadillo de pista actual -->
+      <div id="clue-banner" class="clue-banner" role="status" aria-live="polite">
+        Busca en la clase: ¡un pulpo en la pizarra!
+      </div>
+    </main>
+  </div>
+
+  <!-- =========================================
+       MODAL 1: BIENVENIDA
+       ========================================= -->
+  <div id="modal-welcome" class="modal-backdrop visible">
+    <div class="modal-card">
+      <div style="font-size: 4rem; line-height: 1; margin-bottom: 10px;">🏫🔑🐙</div>
+      <h2 class="modal-title">¡Escape de la Clase de los Disparates!</h2>
+      <p class="modal-question">
+        ¡Oh, no! La puerta de la clase está cerrada. Busca las cosas más disparatadas, consigue las llaves de colores y... ¡escapa!
+      </p>
+      <button id="btn-start" class="big-action-btn" type="button">▶ ¡EMPEZAR!</button>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL 2: PREGUNTA / RETO
+       ========================================= -->
+  <div id="modal-quiz" class="modal-backdrop">
+    <div class="modal-card">
+      <h2 class="modal-title" id="quiz-title">Reto</h2>
+      <p class="modal-question" id="quiz-question">Pregunta...</p>
+      <div class="options-grid" id="quiz-options"></div>
+      <div class="modal-footer-btns">
+        <button id="btn-quiz-repeat" class="ctrl-btn btn-voice" type="button">🔊 Escuchar pregunta</button>
+        <button id="btn-quiz-close" class="ctrl-btn" type="button">↩ Volver a la clase</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL 3: LLAVE CONSEGUIDA
+       ========================================= -->
+  <div id="modal-reward" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="reward-key-wrap" id="reward-key-icon"></div>
+      <h2 class="modal-title" id="reward-title">¡Llave conseguida!</h2>
+      <p class="modal-question" id="reward-text">¡Muy bien!</p>
+      <button id="btn-reward-continue" class="big-action-btn" type="button">¡Seguir buscando! ➡</button>
+    </div>
+  </div>
+
+  <!-- =========================================
+       MODAL 4: VICTORIA FINAL
+       ========================================= -->
+  <div id="modal-win" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="font-size: 4.2rem; line-height: 1; margin-bottom: 10px;">🎉🏆🎈</div>
+      <h2 class="modal-title">¡LO CONSEGUISTEIS!</h2>
+      <p class="modal-question">
+        ¡Habéis escapado de la Clase de los Disparates! ¡Sois unos campeones y unas campeonas!
+      </p>
+      <button id="btn-play-again" class="big-action-btn" type="button">🔄 Jugar otra vez</button>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+       1. CONFIGURACIÓN DE LOS 5 PASOS DEL ESCAPE ROOM
+       ============================================================ */
+    const STEPS = [
+      {
+        index: 0,
+        title: "🐙 El Pulpo Pintor",
+        clueBanner: "Busca algo disparatado: ¡un pulpo pintando en la pizarra!",
+        clueVoice: "¡Oh, no! La puerta de la clase está cerrada. Busca en la clase algo muy disparatado: ¡un pulpo en la pizarra!",
+        question: "El pulpo quiere pintar una fresa. ¿Qué bote de pintura es de color ROJO?",
+        rewardTitle: "¡Tienes la Llave Roja!",
+        rewardColor: "#ef4444",
+        rewardVoice: "¡Genial! Has conseguido la llave roja. Ahora busca el candado rojo donde se esconde un animal gigante.",
+        nextClueBanner: "Con la llave roja, busca el candado rojo donde se esconde un animal gigante.",
+        options: [
+          {
+            label: "Rojo",
+            correct: true,
+            svg: `<svg viewBox="0 0 120 120"><rect x="26" y="34" width="68" height="72" rx="12" fill="#ef4444" stroke="#7f1d1d" stroke-width="5"/><ellipse cx="60" cy="34" rx="34" ry="10" fill="#fca5a5" stroke="#7f1d1d" stroke-width="4"/><path d="M36 44 Q42 64 48 48 Q56 72 64 46 Q74 62 82 44" fill="#dc2626"/></svg>`
+          },
+          {
+            label: "Azul",
+            correct: false,
+            svg: `<svg viewBox="0 0 120 120"><rect x="26" y="34" width="68" height="72" rx="12" fill="#3b82f6" stroke="#1e3a8a" stroke-width="5"/><ellipse cx="60" cy="34" rx="34" ry="10" fill="#93c5fd" stroke="#1e3a8a" stroke-width="4"/><path d="M36 44 Q42 64 48 48 Q56 72 64 46 Q74 62 82 44" fill="#2563eb"/></svg>`
+          },
+          {
+            label: "Amarillo",
+            correct: false,
+            svg: `<svg viewBox="0 0 120 120"><rect x="26" y="34" width="68" height="72" rx="12" fill="#facc15" stroke="#854d0e" stroke-width="5"/><ellipse cx="60" cy="34" rx="34" ry="10" fill="#fef08a" stroke="#854d0e" stroke-width="4"/><path d="M36 44 Q42 64 48 48 Q56 72 64 46 Q74 62 82 44" fill="#eab308"/></svg>`
+          }
+        ]
+      },
+      {
+        index: 1,
+        title: "🐘 Sorpresa en el Armario",
+        clueBanner: "Busca el candado rojo donde se esconde un animal gigante.",
+        clueVoice: "Busca el candado rojo donde se esconde un animal gigante.",
+        question: "¿Qué animal enorme tiene una trompa larga y se ha metido en el armario?",
+        rewardTitle: "¡Tienes la Llave Azul!",
+        rewardColor: "#3b82f6",
+        rewardVoice: "¡Bravo! Has conseguido la llave azul. Ahora busca el candado azul en un sitio muy raro con agua.",
+        nextClueBanner: "Con la llave azul, busca el candado azul en un sitio muy raro con agua.",
+        options: [
+          {
+            label: "Pollito",
+            correct: false,
+            svg: `<svg viewBox="0 0 120 120"><circle cx="60" cy="66" r="34" fill="#fde047" stroke="#a16207" stroke-width="4.5"/><circle cx="48" cy="58" r="4.5" fill="#1e293b"/><circle cx="72" cy="58" r="4.5" fill="#1e293b"/><polygon points="54,66 66,66 60,76" fill="#f97316" stroke="#9a3412" stroke-width="2.5"/><path d="M52 100 L48 112 M68 100 L72 112" stroke="#ea580c" stroke-width="5" stroke-linecap="round"/></svg>`
+          },
+          {
+            label: "Elefante",
+            correct: true,
+            svg: `<svg viewBox="0 0 120 120"><ellipse cx="26" cy="58" rx="18" ry="26" fill="#94a3b8" stroke="#334155" stroke-width="4"/><ellipse cx="94" cy="58" rx="18" ry="26" fill="#94a3b8" stroke="#334155" stroke-width="4"/><circle cx="60" cy="58" r="30" fill="#cbd5e1" stroke="#334155" stroke-width="4.5"/><path d="M53 68 Q54 96 66 102 Q74 102 72 92 Q66 88 66 68" fill="#cbd5e1" stroke="#334155" stroke-width="4" stroke-linejoin="round"/><circle cx="48" cy="52" r="4.5" fill="#1e293b"/><circle cx="72" cy="52" r="4.5" fill="#1e293b"/></svg>`
+          },
+          {
+            label: "Rana",
+            correct: false,
+            svg: `<svg viewBox="0 0 120 120"><circle cx="40" cy="40" r="14" fill="#4ade80" stroke="#166534" stroke-width="4"/><circle cx="80" cy="40" r="14" fill="#4ade80" stroke="#166534" stroke-width="4"/><ellipse cx="60" cy="70" rx="38" ry="28" fill="#4ade80" stroke="#166534" stroke-width="4.5"/><circle cx="40" cy="40" r="6" fill="#fff"/><circle cx="80" cy="40" r="6" fill="#fff"/><circle cx="40" cy="40" r="3" fill="#1e293b"/><circle cx="80" cy="40" r="3" fill="#1e293b"/><path d="M40 74 Q60 90 80 74" fill="none" stroke="#166534" stroke-width="4.5" stroke-linecap="round"/></svg>`
+          }
+        ]
+      },
+      {
+        index: 2,
+        title: "🐠 La Pecera Disparatada",
+        clueBanner: "Busca el candado azul en un sitio muy raro con agua.",
+        clueVoice: "Busca el candado azul en un sitio muy raro con agua.",
+        question: "El pez busca una galleta con forma de TRIÁNGULO. ¿Cuál es el triángulo?",
+        rewardTitle: "¡Tienes la Llave Verde!",
+        rewardColor: "#22c55e",
+        rewardVoice: "¡Fantástico! Has conseguido la llave verde. Ahora busca el candado verde donde crece algo disparatado en una maceta.",
+        nextClueBanner: "Con la llave verde, busca el candado verde donde crece algo disparatado en una maceta.",
+        options: [
+          {
+            label: "Círculo",
+            correct: false,
+            svg: `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="42" fill="#38bdf8" stroke="#0369a1" stroke-width="6"/></svg>`
+          },
+          {
+            label: "Cuadrado",
+            correct: false,
+            svg: `<svg viewBox="0 0 120 120"><rect x="20" y="20" width="80" height="80" rx="8" fill="#a855f7" stroke="#581c87" stroke-width="6"/></svg>`
+          },
+          {
+            label: "Triángulo",
+            correct: true,
+            svg: `<svg viewBox="0 0 120 120"><polygon points="60,16 106,98 14,98" fill="#f97316" stroke="#9a3412" stroke-width="6" stroke-linejoin="round"/></svg>`
+          }
+        ]
+      },
+      {
+        index: 3,
+        title: "🐧 El Pingüino de la Maceta",
+        clueBanner: "Busca el candado verde donde crece algo disparatado en una maceta.",
+        clueVoice: "Busca el candado verde donde crece algo disparatado en una maceta.",
+        question: "El pingüino quiere saber: ¿cuál de estos animales hace MUUU?",
+        rewardTitle: "¡Tienes la Llave Amarilla!",
+        rewardColor: "#eab308",
+        rewardVoice: "¡Estupendo! Has conseguido la llave amarilla. Ya puedes abrir el candado amarillo de la puerta mágica de la clase.",
+        nextClueBanner: "Con la llave amarilla, abre el candado amarillo de la puerta mágica.",
+        options: [
+          {
+            label: "Vaca",
+            correct: true,
+            svg: `<svg viewBox="0 0 120 120"><ellipse cx="26" cy="40" rx="14" ry="8" fill="#ffffff" stroke="#1e293b" stroke-width="4" transform="rotate(-20 26 40)"/><ellipse cx="94" cy="40" rx="14" ry="8" fill="#ffffff" stroke="#1e293b" stroke-width="4" transform="rotate(20 94 40)"/><rect x="28" y="28" width="64" height="66" rx="26" fill="#ffffff" stroke="#1e293b" stroke-width="4.5"/><circle cx="42" cy="42" r="10" fill="#1e293b"/><ellipse cx="60" cy="78" rx="28" ry="18" fill="#fbcfe8" stroke="#be185d" stroke-width="3.5"/><circle cx="48" cy="54" r="4.5" fill="#1e293b"/><circle cx="72" cy="54" r="4.5" fill="#1e293b"/><circle cx="50" cy="78" r="3.5" fill="#831843"/><circle cx="70" cy="78" r="3.5" fill="#831843"/></svg>`
+          },
+          {
+            label: "Gato",
+            correct: false,
+            svg: `<svg viewBox="0 0 120 120"><polygon points="28,50 34,18 56,36" fill="#fb923c" stroke="#9a3412" stroke-width="4" stroke-linejoin="round"/><polygon points="92,50 86,18 64,36" fill="#fb923c" stroke="#9a3412" stroke-width="4" stroke-linejoin="round"/><circle cx="60" cy="64" r="34" fill="#fdba74" stroke="#9a3412" stroke-width="4.5"/><circle cx="48" cy="58" r="4.5" fill="#1e293b"/><circle cx="72" cy="58" r="4.5" fill="#1e293b"/><polygon points="55,66 65,66 60,72" fill="#ec4899"/><path d="M22 66 H40 M22 74 H40 M80 66 H98 M80 74 H98" stroke="#9a3412" stroke-width="3" stroke-linecap="round"/></svg>`
+          },
+          {
+            label: "Pato",
+            correct: false,
+            svg: `<svg viewBox="0 0 120 120"><circle cx="60" cy="62" r="34" fill="#fde047" stroke="#a16207" stroke-width="4.5"/><circle cx="47" cy="52" r="4.5" fill="#1e293b"/><circle cx="73" cy="52" r="4.5" fill="#1e293b"/><ellipse cx="60" cy="72" rx="22" ry="12" fill="#f97316" stroke="#9a3412" stroke-width="3.5"/></svg>`
+          }
+        ]
+      },
+      {
+        index: 4,
+        title: "🚪 La Puerta Mágica",
+        clueBanner: "Abre el candado amarillo de la puerta mágica de la clase.",
+        clueVoice: "Abre el candado amarillo de la puerta mágica de la clase.",
+        question: "Última prueba para abrir la puerta: ¡toca el CÍRCULO AMARILLO como el sol!",
+        rewardTitle: "¡Puerta abierta!",
+        rewardColor: "#a855f7",
+        rewardVoice: "¡Lo conseguisteis! ¡Habéis escapado de la Clase de los Disparates!",
+        nextClueBanner: "¡LO CONSEGUISTEIS! ¡La puerta está abierta!",
+        options: [
+          {
+            label: "Cuadrado Amarillo",
+            correct: false,
+            svg: `<svg viewBox="0 0 120 120"><rect x="20" y="20" width="80" height="80" rx="8" fill="#facc15" stroke="#a16207" stroke-width="6"/></svg>`
+          },
+          {
+            label: "Círculo Azul",
+            correct: false,
+            svg: `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="42" fill="#3b82f6" stroke="#1e3a8a" stroke-width="6"/></svg>`
+          },
+          {
+            label: "Círculo Amarillo",
+            correct: true,
+            svg: `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="42" fill="#fde047" stroke="#ca8a04" stroke-width="6"/></svg>`
+          }
+        ]
+      }
+    ];
+
+    /* ============================================================
+       2. ESTADO DEL JUEGO Y REFERENCIAS DOM
+       ============================================================ */
+    let currentStep = 0;
+    let soundOn = true;
+    let currentSpeechText = "";
+    let hintTimeout = null;
+    let isFinished = false;
+
+    const clueBanner = document.getElementById("clue-banner");
+    const modalWelcome = document.getElementById("modal-welcome");
+    const modalQuiz = document.getElementById("modal-quiz");
+    const modalReward = document.getElementById("modal-reward");
+    const modalWin = document.getElementById("modal-win");
+
+    const quizTitle = document.getElementById("quiz-title");
+    const quizQuestion = document.getElementById("quiz-question");
+    const quizOptions = document.getElementById("quiz-options");
+
+    const rewardKeyIcon = document.getElementById("reward-key-icon");
+    const rewardTitle = document.getElementById("reward-title");
+    const rewardText = document.getElementById("reward-text");
+
+    const btnFullscreen = document.getElementById("btn-fullscreen");
+    const fsLabel = document.getElementById("fs-label");
+    const btnSound = document.getElementById("btn-sound");
+
+    /* ============================================================
+       3. AUDIO SINTETIZADO (WEB AUDIO API) Y VOZ (WEB SPEECH API)
+       ============================================================ */
+    let audioCtx = null;
+
+    function unlockAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, startOffset, duration, type = "triangle", volume = 0.2) {
+      if (!soundOn) return;
+      unlockAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime + startOffset;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function playSuccessChime() {
+      playTone(523.25, 0, 0.22, "triangle", 0.22);
+      playTone(659.25, 0.09, 0.22, "triangle", 0.22);
+      playTone(783.99, 0.18, 0.25, "triangle", 0.22);
+      playTone(1046.5, 0.28, 0.45, "triangle", 0.25);
+    }
+
+    function playBoingSound() {
+      if (!soundOn) return;
+      unlockAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(340, now + 0.1);
+      osc.frequency.exponentialRampToValueAtTime(190, now + 0.28);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.32);
+    }
+
+    function playVictoryFanfare() {
+      const notes = [
+        [523.25, 0, 0.16], [659.25, 0.15, 0.16], [783.99, 0.30, 0.16],
+        [1046.5, 0.46, 0.40], [783.99, 0.68, 0.16], [1046.5, 0.85, 0.65]
+      ];
+      notes.forEach(([f, t, d]) => playTone(f, t, d, "triangle", 0.24));
+    }
+
+    function speak(text) {
+      currentSpeechText = text;
+      if (!soundOn || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "es-ES";
+        utter.rate = 0.88;  // Velocidad pausada para niños de 4 años
+        utter.pitch = 1.08; // Tono amable y alegre
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        // Fallback silencioso si el navegador restringe SpeechSynthesis
+      }
+    }
+
+    /* ============================================================
+       4. CELEBRACIÓN EN CANVAS (CONFETI Y GLOBOS)
+       ============================================================ */
+    const canvas = document.getElementById("celebration-canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let animId = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function launchConfetti(count = 45, withBalloons = false) {
+      const colors = ["#ef4444", "#3b82f6", "#22c55e", "#facc15", "#a855f7", "#ec4899"];
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          type: "confetti",
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * 120,
+          vx: (Math.random() - 0.5) * 4,
+          vy: 2.5 + Math.random() * 4.5,
+          size: 8 + Math.random() * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 10,
+          life: 1
+        });
+      }
+      if (withBalloons) {
+        for (let i = 0; i < 16; i++) {
+          particles.push({
+            type: "balloon",
+            x: 40 + Math.random() * (canvas.width - 80),
+            y: canvas.height + 40 + Math.random() * 180,
+            vx: (Math.random() - 0.5) * 1.4,
+            vy: -(2.2 + Math.random() * 2.2),
+            size: 26 + Math.random() * 14,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            life: 1
+          });
+        }
+      }
+      if (!animId) animateCelebration();
+    }
+
+    function animateCelebration() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter(p => p.life > 0.02);
+
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.type === "confetti") {
+          p.rot += p.vRot;
+          if (p.y > canvas.height + 20) p.life = 0;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          ctx.restore();
+        } else {
+          if (p.y < -80) p.life = 0;
+          ctx.save();
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, p.size * 0.8, p.size, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(0,0,0,0.25)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y + p.size);
+          ctx.lineTo(p.x, p.y + p.size + 32);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      if (particles.length > 0) {
+        animId = requestAnimationFrame(animateCelebration);
+      } else {
+        animId = null;
+      }
+    }
+
+    /* ============================================================
+       5. LÓGICA PRINCIPAL DEL ESCAPE ROOM
+       ============================================================ */
+    function clearHints() {
+      document.querySelectorAll(".hotspot").forEach(h => h.classList.remove("hint-pulse"));
+      clearTimeout(hintTimeout);
+    }
+
+    function scheduleAutoHint() {
+      clearHints();
+      if (isFinished) return;
+      // Tras 7 segundos sin acertar, ilumina suavemente el objetivo actual
+      hintTimeout = setTimeout(() => {
+        highlightCurrentTarget();
+      }, 7000);
+    }
+
+    function highlightCurrentTarget() {
+      if (isFinished) return;
+      clearHints();
+      const target = document.getElementById(`hotspot-${currentStep}`);
+      if (target) target.classList.add("hint-pulse");
+    }
+
+    function updateSceneLocks() {
+      // Oculta los candados de pasos ya superados
+      for (let i = 1; i <= 4; i++) {
+        const lock = document.getElementById(`lock-${i}`);
+        if (lock) {
+          lock.style.display = currentStep >= i ? "none" : "block";
+        }
+      }
+      // Puerta abierta al finalizar
+      const doorLeaf = document.getElementById("door-leaf");
+      const doorSky = document.getElementById("door-open-sky");
+      if (isFinished) {
+        doorLeaf.style.opacity = "0";
+        doorSky.style.opacity = "1";
+      } else {
+        doorLeaf.style.opacity = "1";
+        doorSky.style.opacity = "0";
+      }
+    }
+
+    function openQuizForStep(stepIdx) {
+      const step = STEPS[stepIdx];
+      quizTitle.textContent = step.title;
+      quizQuestion.textContent = step.question;
+      quizOptions.innerHTML = "";
+
+      step.options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.innerHTML = `${opt.svg}<span class="option-label">${opt.label}</span>`;
+
+        btn.addEventListener("click", () => {
+          if (btn.disabled) return;
+          if (opt.correct) {
+            // Desactivar botones para evitar doble clic
+            quizOptions.querySelectorAll("button").forEach(b => (b.disabled = true));
+            btn.classList.add("correct");
+            playSuccessChime();
+            launchConfetti(42, false);
+
+            setTimeout(() => {
+              modalQuiz.classList.remove("visible");
+              handleStepCompleted(stepIdx);
+            }, 650);
+          } else {
+            // Error amigable sin penalización
+            playBoingSound();
+            btn.classList.remove("wrong");
+            void btn.offsetWidth;
+            btn.classList.add("wrong");
+            speak("¡Casi! Inténtalo otra vez.");
+          }
+        });
+
+        quizOptions.appendChild(btn);
+      });
+
+      modalQuiz.classList.add("visible");
+      speak(step.question);
+    }
+
+    function handleStepCompleted(stepIdx) {
+      const step = STEPS[stepIdx];
+      // Iluminar ranura en la barra superior
+      const slot = document.getElementById(`slot-${stepIdx}`);
+      if (slot) slot.classList.add("unlocked");
+
+      if (stepIdx === STEPS.length - 1) {
+        // ¡VICTORIA FINAL!
+        isFinished = true;
+        clearHints();
+        updateSceneLocks();
+        clueBanner.textContent = step.nextClueBanner;
+        playVictoryFanfare();
+        launchConfetti(90, true);
+        speak(step.rewardVoice);
+        setTimeout(() => {
+          modalWin.classList.add("visible");
+        }, 700);
+        return;
+      }
+
+      // Avanzar al siguiente paso y mostrar modal de llave conseguida
+      currentStep = stepIdx + 1;
+      updateSceneLocks();
+      clueBanner.textContent = step.nextClueBanner;
+
+      rewardKeyIcon.innerHTML = `
+        <svg viewBox="0 0 64 64" width="90" height="90">
+          <circle cx="20" cy="32" r="13" fill="none" stroke="${step.rewardColor}" stroke-width="7"/>
+          <path d="M33 32 H58 M46 32 V43 M54 32 V40" stroke="${step.rewardColor}" stroke-width="7" stroke-linecap="round"/>
+        </svg>`;
+      rewardTitle.textContent = step.rewardTitle;
+      rewardText.textContent = step.nextClueBanner;
+
+      modalReward.classList.add("visible");
+      speak(step.rewardVoice);
+    }
+
+    // Eventos de los 5 hotspots de la clase
+    document.querySelectorAll(".hotspot").forEach(hs => {
+      hs.addEventListener("click", () => {
+        if (isFinished) return;
+        unlockAudio();
+        const stepIdx = parseInt(hs.dataset.step, 10);
+
+        if (stepIdx === currentStep) {
+          clearHints();
+          openQuizForStep(stepIdx);
+        } else if (stepIdx > currentStep) {
+          // Objeto todavía cerrado con candado
+          playBoingSound();
+          const lock = document.getElementById(`lock-${stepIdx}`);
+          if (lock) {
+            lock.classList.remove("lock-shake");
+            void lock.offsetWidth;
+            lock.classList.add("lock-shake");
+          }
+          speak("¡Uy! Necesitas otra llave para abrir esto.");
+        } else {
+          // Ya completado
+          playTone(660, 0, 0.15, "sine", 0.15);
+          speak("¡Eso ya lo hemos abierto! Busca el siguiente lugar.");
+        }
+      });
+    });
+
+    /* ============================================================
+       6. BOTONES DE CONTROL Y PANTALLA COMPLETA (FULLSCREEN API)
+       ============================================================ */
+    document.getElementById("btn-start").addEventListener("click", () => {
+      unlockAudio();
+      playSuccessChime();
+      modalWelcome.classList.remove("visible");
+      clueBanner.textContent = STEPS[0].clueBanner;
+      speak(STEPS[0].clueVoice);
+      scheduleAutoHint();
+    });
+
+    document.getElementById("btn-reward-continue").addEventListener("click", () => {
+      modalReward.classList.remove("visible");
+      scheduleAutoHint();
+    });
+
+    document.getElementById("btn-quiz-repeat").addEventListener("click", () => {
+      speak(STEPS[currentStep].question);
+    });
+
+    document.getElementById("btn-quiz-close").addEventListener("click", () => {
+      modalQuiz.classList.remove("visible");
+      scheduleAutoHint();
+    });
+
+    document.getElementById("btn-voice").addEventListener("click", () => {
+      unlockAudio();
+      if (modalQuiz.classList.contains("visible")) {
+        speak(STEPS[currentStep].question);
+      } else if (!isFinished) {
+        speak(STEPS[currentStep].clueVoice);
+      } else {
+        speak("¡Lo conseguisteis! ¡Habéis escapado de la Clase de los Disparates!");
+      }
+    });
+
+    document.getElementById("btn-hint").addEventListener("click", () => {
+      unlockAudio();
+      highlightCurrentTarget();
+      playTone(784, 0, 0.18, "triangle", 0.18);
+      if (!isFinished) {
+        speak(STEPS[currentStep].clueVoice);
+      }
+    });
+
+    btnSound.addEventListener("click", () => {
+      soundOn = !soundOn;
+      btnSound.classList.toggle("muted", !soundOn);
+      btnSound.innerHTML = soundOn
+        ? '🎵 <span class="btn-text">Sonido</span>'
+        : '🔇 <span class="btn-text">Silencio</span>';
+      if (!soundOn && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    });
+
+    function toggleFullscreen() {
+      const docEl = document.documentElement;
+      const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!isFs) {
+        if (docEl.requestFullscreen) {
+          docEl.requestFullscreen().catch(() => {});
+        } else if (docEl.webkitRequestFullscreen) {
+          docEl.webkitRequestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      }
+    }
+
+    function updateFullscreenBtn() {
+      const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+      fsLabel.textContent = isFs ? "Salir" : "Pantalla completa";
+    }
+
+    btnFullscreen.addEventListener("click", toggleFullscreen);
+    document.addEventListener("fullscreenchange", updateFullscreenBtn);
+    document.addEventListener("webkitfullscreenchange", updateFullscreenBtn);
+
+    function resetGame() {
+      currentStep = 0;
+      isFinished = false;
+      clearHints();
+      document.querySelectorAll(".key-slot").forEach(s => s.classList.remove("unlocked"));
+      modalQuiz.classList.remove("visible");
+      modalReward.classList.remove("visible");
+      modalWin.classList.remove("visible");
+      updateSceneLocks();
+      clueBanner.textContent = STEPS[0].clueBanner;
+      speak(STEPS[0].clueVoice);
+      scheduleAutoHint();
+    }
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      unlockAudio();
+      resetGame();
+    });
+
+    document.getElementById("btn-play-again").addEventListener("click", () => {
+      unlockAudio();
+      resetGame();
+    });
+
+    // Estado inicial de candados
+    updateSceneLocks();
+  </script>
+</body>
+</html>
