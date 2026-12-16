@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>La Tienda de los Euros</title>
+  <meta name="description" content="Videojuego en Phaser 3 con escenario 3D ilustrado y física real de monedas y billetes de euro en 3 niveles para 2.º de Primaria." />
+  <meta name="asignatura" content="Matemáticas" />
+  <meta name="curso" content="2.º Primaria" />
+  <meta name="emoji" content="🪙" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Phaser 3 (WebGL 2D Engine + Matter.js Physics integrado) -->
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1B122B;
+      touch-action: none;
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+    }
+    #game-container {
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      display: block;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <script>
+    // =========================================================================
+    // 1. AUDIO MUSICAL PROGRESIVO + KA-CHING + VOZ EN ESPAÑOL
+    // =========================================================================
+    let voiceOn = true;
+    let showTotal = true;
+    let audioCtx = null;
+    let coinStep = 0;
+
+    function getAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, dur = 0.14, type = 'triangle', vol = 0.14, delay = 0) {
+      const ctx = getAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+    }
+
+    const SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+    function sfxDrop() {
+      const f = SCALE[coinStep % SCALE.length];
+      coinStep++;
+      playTone(f, 0.11, 'sine', 0.15, 0);
+      playTone(f * 2, 0.08, 'triangle', 0.07, 0.03);
+    }
+    function sfxRemove() {
+      coinStep = Math.max(0, coinStep - 1);
+      playTone(350, 0.09, 'sine', 0.11);
+    }
+    function sfxKaChing() {
+      playTone(987.77, 0.12, 'triangle', 0.16, 0);
+      playTone(1318.5, 0.34, 'triangle', 0.18, 0.09);
+      playTone(1567.98, 0.36, 'sine', 0.14, 0.18);
+    }
+    function sfxOops() {
+      playTone(250, 0.15, 'sawtooth', 0.09, 0);
+      playTone(185, 0.22, 'sawtooth', 0.09, 0.12);
+    }
+
+    function speakText(text) {
+      if (!voiceOn || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'es-ES';
+        u.rate = 0.94;
+        u.pitch = 1.08;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    function formatCents(cents) {
+      const e = Math.floor(cents / 100);
+      const r = cents % 100;
+      return r === 0 ? `${e} €` : `${e},${String(r).padStart(2, '0')} €`;
+    }
+
+    function spokenCents(cents) {
+      const e = Math.floor(cents / 100);
+      const r = cents % 100;
+      if (r === 0) return e === 1 ? 'un euro' : `${e} euros`;
+      if (e === 0) return `${r} céntimos`;
+      return `${e === 1 ? 'un euro' : e + ' euros'} y ${r} céntimos`;
+    }
+
+    // =========================================================================
+    // 2. DATOS DEL JUEGO (3 NIVELES 2.º PRIMARIA)
+    // =========================================================================
+    const MONEY_DEFS = {
+      50:   { cents: 50,   type: 'coin', key: 'money_50',   label: '50 cént.', short: '50c', r: 34, outer: '#F59E0B', inner: '#FEF08A', text: '#713F12' },
+      100:  { cents: 100,  type: 'coin', key: 'money_100',  label: '1 €',      short: '1€',  r: 37, outer: '#E2E8F0', inner: '#FACC15', text: '#1E293B' },
+      200:  { cents: 200,  type: 'coin', key: 'money_200',  label: '2 €',      short: '2€',  r: 40, outer: '#FACC15', inner: '#E2E8F0', text: '#1E293B' },
+      500:  { cents: 500,  type: 'bill', key: 'money_500',  label: '5 €',      short: '5 €', w: 126, h: 66, bg: '#64748B', accent: '#E2E8F0', text: '#0F172A' },
+      1000: { cents: 1000, type: 'bill', key: 'money_1000', label: '10 €',     short: '10 €', w: 136, h: 70, bg: '#E11D48', accent: '#FFE4E6', text: '#881337' },
+    };
+
+    const ALL_PRODUCTS = [
+      { key: 'prod_manzana', name: 'Manzana roja' },
+      { key: 'prod_helado',  name: 'Helado doble' },
+      { key: 'prod_balon',   name: 'Balón de fútbol' },
+      { key: 'prod_osito',   name: 'Osito de peluche' },
+      { key: 'prod_mochila', name: 'Mochila escolar' },
+      { key: 'prod_dino',    name: 'Dinosaurio T-Rex' },
+    ];
+
+    const LEVELS = {
+      1: {
+        wallet: [100, 200, 500, 1000],
+        items: [
+          { key: 'prod_manzana', name: 'Manzana roja', cents: 300 },
+          { key: 'prod_helado',  name: 'Helado doble', cents: 400 },
+          { key: 'prod_osito',   name: 'Osito de peluche', cents: 600 },
+          { key: 'prod_balon',   name: 'Balón de fútbol', cents: 700 },
+          { key: 'prod_mochila', name: 'Mochila escolar', cents: 800 },
+          { key: 'prod_dino',    name: 'Dinosaurio', cents: 900 },
+        ]
+      },
+      2: {
+        wallet: [100, 200, 500, 1000],
+        items: [
+          { key: 'prod_osito',   name: 'Osito gigante', cents: 1200 },
+          { key: 'prod_balon',   name: 'Balón pro', cents: 1400 },
+          { key: 'prod_mochila', name: 'Mochila escolar', cents: 1600 },
+          { key: 'prod_dino',    name: 'Dinosaurio T-Rex', cents: 1800 },
+          { key: 'prod_helado',  name: 'Caja de helados', cents: 1300 },
+          { key: 'prod_manzana', name: 'Cesta de fruta', cents: 1500 },
+        ]
+      },
+      3: {
+        wallet: [50, 100, 200, 500],
+        items: [
+          { key: 'prod_manzana', name: 'Manzana roja', cents: 150 },
+          { key: 'prod_helado',  name: 'Helado doble', cents: 250 },
+          { key: 'prod_osito',   name: 'Osito de peluche', cents: 350 },
+          { key: 'prod_balon',   name: 'Balón de fútbol', cents: 450 },
+          { key: 'prod_mochila', name: 'Mochila escolar', cents: 650 },
+          { key: 'prod_dino',    name: 'Dinosaurio', cents: 750 },
+        ]
+      }
+    };
+
+    const STORAGE_KEY = 'tienda_euros_phaser_stickers_v1';
+    let unlocked = new Set();
+    try {
+      const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (Array.isArray(s)) unlocked = new Set(s);
+    } catch (_) {}
+    function saveUnlocked() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...unlocked])); } catch (_) {}
+    }
+
+    // =========================================================================
+    // 3. ESCENA PRINCIPAL PHASER 3 WEBGL + MATTER.JS
+    // =========================================================================
+    class ShopScene extends Phaser.Scene {
+      constructor() {
+        super('ShopScene');
+        this.level = 1;
+        this.sales = 0;
+        this.roundLocked = false;
+        this.currentItem = null;
+        this.lastItemName = '';
+        this.trayItems = [];
+        this.walletGroup = [];
+        this.levelBtns = {};
+      }
+
+      preload() {
+        this.load.image('bg', 'assets/tienda_bg.jpg');
+        this.load.image('cliente_capi', 'assets/cliente_capi.png');
+        this.load.image('cliente_zorro', 'assets/cliente_zorro.png');
+        this.load.image('prod_manzana', 'assets/prod_manzana.png');
+        this.load.image('prod_helado', 'assets/prod_helado.png');
+        this.load.image('prod_balon', 'assets/prod_balon.png');
+        this.load.image('prod_osito', 'assets/prod_osito.png');
+        this.load.image('prod_mochila', 'assets/prod_mochila.png');
+        this.load.image('prod_dino', 'assets/prod_dino.png');
+      }
+
+      create() {
+        this.createMoneyTextures();
+        this.createParticleTextures();
+
+        // 1. Fondo ilustrado 3D de la tienda a pantalla completa
+        const bg = this.add.image(640, 360, 'bg');
+        const scale = Math.max(1280 / bg.width, 720 / bg.height);
+        bg.setScale(scale);
+
+        // Motas doradas de luz ambiental flotando en la tienda
+        this.add.particles(0, 0, 'spark_soft', {
+          x: { min: 40, max: 1240 },
+          y: { min: 70, max: 460 },
+          lifespan: 4500,
+          speedY: { min: -14, max: -4 },
+          speedX: { min: -8, max: 8 },
+          scale: { start: 0.25, end: 0 },
+          alpha: { start: 0.45, end: 0 },
+          frequency: 260,
+          blendMode: 'ADD',
+        });
+
+        // 2. Cliente animado detrás del mostrador (izquierda)
+        this.customerSprite = this.add.image(255, 315, 'cliente_capi').setScale(0.72).setDepth(5);
+        this.customerIdleTween = this.tweens.add({
+          targets: this.customerSprite,
+          y: 306,
+          scaleY: 0.74,
+          duration: 1350,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+
+        // Bocadillo estilo película de animación
+        this.createSpeechBubble();
+
+        // 3. Mostrador de madera + Pedestal del producto + Bandeja de terciopelo
+        this.createCounterAndTray();
+
+        // 4. Caja registradora 3D + Monedero a la derecha
+        this.createRegisterAndWalletPanel();
+
+        // 5. Barra HUD superior estilo videojuego
+        this.createTopHUD();
+
+        // 6. Emisores de partículas WebGL (chispas y celebración)
+        this.coinSparks = this.add.particles(0, 0, 'spark_star', {
+          speed: { min: 90, max: 240 },
+          angle: { min: 200, max: 340 },
+          scale: { start: 0.8, end: 0 },
+          lifespan: 650,
+          gravityY: 360,
+          emitting: false,
+        }).setDepth(45);
+
+        this.confettiEmitter = this.add.particles(0, 0, 'confetti_px', {
+          x: { min: 150, max: 1130 },
+          y: -10,
+          speedY: { min: 180, max: 380 },
+          speedX: { min: -120, max: 120 },
+          rotate: { min: 0, max: 360 },
+          scale: { start: 1.1, end: 0.7 },
+          lifespan: 2200,
+          tint: [0xFF6B6B, 0xFFD93D, 0x4ECDC4, 0xFF85A1, 0x54C6EB, 0xA78BFA],
+          emitting: false,
+        }).setDepth(60);
+
+        // 7. Modal de álbum de pegatinas in-game (oculto al inicio)
+        this.createStickersOverlay();
+
+        // Configurar paredes Matter.js de la bandeja de terciopelo
+        this.setupTrayPhysicsWalls();
+
+        // Iniciar nivel 1
+        this.setLevel(1);
+      }
+
+      // -----------------------------------------------------------------------
+      // Texturas WebGL de alta definición para monedas bimetálicas y billetes
+      // -----------------------------------------------------------------------
+      createMoneyTextures() {
+        Object.values(MONEY_DEFS).forEach((d) => {
+          if (d.type === 'coin') {
+            const size = d.r * 2 + 12;
+            const tex = this.textures.createCanvas(d.key, size, size);
+            const c = tex.getContext();
+            const cx = size / 2;
+            const cy = size / 2;
+
+            // Aro metálico con degradado
+            const gOut = c.createLinearGradient(0, 0, size, size);
+            gOut.addColorStop(0, '#FFFFFF');
+            gOut.addColorStop(0.28, d.outer);
+            gOut.addColorStop(1, '#94A3B8');
+            c.beginPath();
+            c.arc(cx, cy, d.r, 0, Math.PI * 2);
+            c.fillStyle = gOut;
+            c.fill();
+            c.lineWidth = 4;
+            c.strokeStyle = '#2D1B4E';
+            c.stroke();
+
+            // Disco central
+            const gIn = c.createRadialGradient(cx - 8, cy - 8, 4, cx, cy, d.r * 0.72);
+            gIn.addColorStop(0, '#FFFBEB');
+            gIn.addColorStop(0.45, d.inner);
+            gIn.addColorStop(1, d.outer);
+            c.beginPath();
+            c.arc(cx, cy, d.r * 0.70, 0, Math.PI * 2);
+            c.fillStyle = gIn;
+            c.fill();
+            c.lineWidth = 2;
+            c.strokeStyle = 'rgba(45,27,78,0.35)';
+            c.stroke();
+
+            // Brillo especular superior
+            c.beginPath();
+            c.ellipse(cx - d.r * 0.25, cy - d.r * 0.34, d.r * 0.28, d.r * 0.14, -0.4, 0, Math.PI * 2);
+            c.fillStyle = 'rgba(255,255,255,0.62)';
+            c.fill();
+
+            // Valor
+            c.fillStyle = d.text;
+            c.font = `700 ${d.cents === 50 ? 20 : 25}px Fredoka, sans-serif`;
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.fillText(d.short, cx, cy + 2);
+            tex.refresh();
+          } else {
+            const w = d.w + 8;
+            const h = d.h + 8;
+            const tex = this.textures.createCanvas(d.key, w, h);
+            const c = tex.getContext();
+
+            const drawRR = (x, y, rw, rh, r) => {
+              c.beginPath();
+              c.moveTo(x + r, y);
+              c.arcTo(x + rw, y, x + rw, y + rh, r);
+              c.arcTo(x + rw, y + rh, x, y + rh, r);
+              c.arcTo(x, y + rh, x, y, r);
+              c.arcTo(x, y, x + rw, y, r);
+              c.closePath();
+            };
+
+            const grad = c.createLinearGradient(0, 0, w, h);
+            grad.addColorStop(0, d.bg);
+            grad.addColorStop(1, '#334155');
+            drawRR(4, 4, d.w, d.h, 11);
+            c.fillStyle = grad;
+            c.fill();
+            c.lineWidth = 4;
+            c.strokeStyle = '#2D1B4E';
+            c.stroke();
+
+            drawRR(13, 12, d.w - 18, d.h - 16, 7);
+            c.fillStyle = d.accent;
+            c.fill();
+
+            // Banda holográfica brillante
+            c.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            c.fillRect(d.w - 22, 12, 10, d.h - 16);
+
+            c.fillStyle = d.text;
+            c.font = '700 28px Fredoka, sans-serif';
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.fillText(d.short, w / 2 - 4, h / 2 + 1);
+            tex.refresh();
+          }
+        });
+      }
+
+      createParticleTextures() {
+        // Chispa suave
+        const s = this.textures.createCanvas('spark_soft', 24, 24);
+        const sc = s.getContext();
+        const sg = sc.createRadialGradient(12, 12, 1, 12, 12, 12);
+        sg.addColorStop(0, 'rgba(255,248,200,1)');
+        sg.addColorStop(1, 'rgba(255,248,200,0)');
+        sc.fillStyle = sg;
+        sc.fillRect(0, 0, 24, 24);
+        s.refresh();
+
+        // Estrella brillante
+        const st = this.textures.createCanvas('spark_star', 28, 28);
+        const stc = st.getContext();
+        stc.fillStyle = '#FFD93D';
+        stc.strokeStyle = '#2D1B4E';
+        stc.lineWidth = 2;
+        stc.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? 12 : 5;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          const x = 14 + Math.cos(a) * r;
+          const y = 14 + Math.sin(a) * r;
+          if (i === 0) stc.moveTo(x, y); else stc.lineTo(x, y);
+        }
+        stc.closePath();
+        stc.fill();
+        stc.stroke();
+        st.refresh();
+
+        // Confeti rectangular
+        const cf = this.textures.createCanvas('confetti_px', 14, 10);
+        const cfc = cf.getContext();
+        cfc.fillStyle = '#FFFFFF';
+        cfc.fillRect(0, 0, 14, 10);
+        cf.refresh();
+      }
+
+      // -----------------------------------------------------------------------
+      // Bocadillo del cliente
+      // -----------------------------------------------------------------------
+      createSpeechBubble() {
+        this.speechBg = this.add.graphics().setDepth(14);
+        this.speechBg.fillStyle(0xFFFFFF, 0.96);
+        this.speechBg.lineStyle(4, 0x2D1B4E, 1);
+        this.speechBg.fillRoundedRect(410, 96, 405, 106, 24);
+        this.speechBg.strokeRoundedRect(410, 96, 405, 106, 24);
+        // Piquito hacia el cliente
+        this.speechBg.fillTriangle(412, 152, 386, 168, 412, 178);
+        this.speechBg.lineBetween(412, 152, 386, 168);
+        this.speechBg.lineBetween(386, 168, 412, 178);
+
+        this.speechText = this.add.text(432, 114, '', {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: '23px',
+          fontStyle: 'bold',
+          color: '#2D1B4E',
+          wordWrap: { width: 325 },
+        }).setDepth(15);
+
+        this.feedbackText = this.add.text(432, 172, '', {
+          fontFamily: 'Nunito, sans-serif',
+          fontSize: '16px',
+          fontStyle: 'bold',
+          color: '#B91C1C',
+        }).setDepth(15);
+
+        // Botón altavoz para repetir la voz
+        const spk = this.makePillButton(782, 126, 44, 44, '🔊', 0xFEF08A, '#2D1B4E', () => {
+          if (this.currentItem) {
+            speakText(`Hola, quiero ${this.currentItem.name}. Cuesta ${spokenCents(this.currentItem.cents)}.`);
+          }
+        }, 20);
+        spk.setDepth(16);
+      }
+
+      // -----------------------------------------------------------------------
+      // Mostrador, Pedestal de Producto 3D y Bandeja de Física
+      // -----------------------------------------------------------------------
+      createCounterAndTray() {
+        // Superficie del mostrador de madera con profundidad
+        const g = this.add.graphics().setDepth(10);
+        g.fillGradientStyle(0xE8A463, 0xE8A463, 0xB86A31, 0xB86A31, 1);
+        g.fillRoundedRect(24, 412, 810, 290, 28);
+        g.lineStyle(5, 0x2D1B4E, 1);
+        g.strokeRoundedRect(24, 412, 810, 290, 28);
+
+        // Pedestal izquierdo para el producto ilustrado 3D
+        g.fillStyle(0xFFF7E0, 0.96);
+        g.lineStyle(4, 0x2D1B4E, 1);
+        g.fillRoundedRect(46, 434, 210, 246, 22);
+        g.strokeRoundedRect(46, 434, 210, 246, 22);
+
+        // Halo solar giratorio detrás del producto
+        this.prodGlow = this.add.circle(151, 524, 68, 0xFDE047, 0.35).setDepth(11);
+        this.tweens.add({
+          targets: this.prodGlow,
+          scale: 1.14,
+          alpha: 0.55,
+          duration: 1200,
+          yoyo: true,
+          repeat: -1,
+        });
+
+        this.productSprite = this.add.image(151, 520, 'prod_balon').setScale(0.56).setDepth(13);
+        this.tweens.add({
+          targets: this.productSprite,
+          y: 510,
+          duration: 1100,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+
+        // Etiqueta de precio estilo pizarra
+        const priceBg = this.add.graphics().setDepth(13);
+        priceBg.fillStyle(0x1E1B4B, 1);
+        priceBg.lineStyle(3.5, 0x2D1B4E, 1);
+        priceBg.fillRoundedRect(74, 610, 154, 52, 14);
+        priceBg.strokeRoundedRect(74, 610, 154, 52, 14);
+
+        this.priceText = this.add.text(151, 636, '7 €', {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: '32px',
+          fontStyle: 'bold',
+          color: '#FFD93D',
+        }).setOrigin(0.5).setDepth(14);
+
+        // Bandeja de terciopelo esmeralda (zona física Matter.js)
+        // Coordenadas: x=276..810, y=434..680
+        this.trayBounds = { x: 276, y: 434, w: 534, h: 246 };
+        g.fillStyle(0x134E4A, 1);
+        g.lineStyle(5, 0xF59E0B, 1);
+        g.fillRoundedRect(this.trayBounds.x, this.trayBounds.y, this.trayBounds.w, this.trayBounds.h, 22);
+        g.strokeRoundedRect(this.trayBounds.x, this.trayBounds.y, this.trayBounds.w, this.trayBounds.h, 22);
+
+        this.trayHintText = this.add.text(
+          this.trayBounds.x + this.trayBounds.w / 2,
+          this.trayBounds.y + this.trayBounds.h / 2,
+          '⬇️ Toca o arrastra monedas aquí\n(Toca una moneda para quitarla)',
+          {
+            fontFamily: 'Fredoka, sans-serif',
+            fontSize: '21px',
+            color: 'rgba(255,255,255,0.62)',
+            align: 'center',
+          }
+        ).setOrigin(0.5).setDepth(11);
+      }
+
+      setupTrayPhysicsWalls() {
+        const b = this.trayBounds;
+        const thick = 40;
+        // Suelo, pared izquierda y pared derecha de la bandeja
+        this.matter.add.rectangle(b.x + b.w / 2, b.y + b.h + thick / 2 - 4, b.w + 40, thick, { isStatic: true, restitution: 0.4 });
+        this.matter.add.rectangle(b.x - thick / 2 + 4, b.y + b.h / 2 - 40, thick, b.h + 180, { isStatic: true });
+        this.matter.add.rectangle(b.x + b.w + thick / 2 - 4, b.y + b.h / 2 - 40, thick, b.h + 180, { isStatic: true });
+      }
+
+      // -----------------------------------------------------------------------
+      // Caja Registradora 3D + Monedero (panel derecho)
+      // -----------------------------------------------------------------------
+      createRegisterAndWalletPanel() {
+        const px = 854, py = 92, pw = 402, ph = 610;
+        const g = this.add.graphics().setDepth(12);
+
+        // Cuerpo de la caja registradora / estante de monedas
+        g.fillStyle(0xF6D39D, 0.98);
+        g.lineStyle(5, 0x2D1B4E, 1);
+        g.fillRoundedRect(px, py, pw, ph, 28);
+        g.strokeRoundedRect(px, py, pw, ph, 28);
+
+        // Visor LED superior de la caja
+        g.fillStyle(0x1E1B4B, 1);
+        g.lineStyle(4, 0x2D1B4E, 1);
+        g.fillRoundedRect(px + 22, py + 20, pw - 44, 78, 18);
+        g.strokeRoundedRect(px + 22, py + 20, pw - 44, 78, 18);
+
+        this.add.text(px + 40, py + 32, 'TOTAL EN BANDEJA', {
+          fontFamily: 'Nunito, sans-serif',
+          fontSize: '13px',
+          fontStyle: 'bold',
+          color: '#94A3B8',
+        }).setDepth(13);
+
+        this.ledTotalText = this.add.text(px + pw - 40, py + 62, '0 €', {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: '38px',
+          fontStyle: 'bold',
+          color: '#4ECDC4',
+        }).setOrigin(1, 0.5).setDepth(13);
+
+        this.salesText = this.add.text(px + 40, py + 66, '⭐ 0 ventas', {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: '20px',
+          fontStyle: 'bold',
+          color: '#FFD93D',
+        }).setOrigin(0, 0.5).setDepth(13);
+
+        // Botones Pista, Vaciar y ¡COBRAR!
+        this.makePillButton(px + 108, py + 500, 168, 52, '🔍 Pista', 0xFEF08A, '#2D1B4E', () => this.showHint(), 21).setDepth(15);
+        this.makePillButton(px + 294, py + 500, 168, 52, '🧹 Vaciar', 0xFECDD3, '#2D1B4E', () => this.clearTray(), 21).setDepth(15);
+        this.payBtn = this.makePillButton(px + pw / 2, py + 566, pw - 44, 62, '🛎️ ¡COBRAR!', 0x4ECDC4, '#2D1B4E', () => this.checkPayment(), 28).setDepth(15);
+      }
+
+      renderWalletButtons() {
+        this.walletGroup.forEach((o) => o.destroy());
+        this.walletGroup = [];
+
+        const wallet = LEVELS[this.level].wallet;
+        const positions = [
+          { x: 960, y: 270 },
+          { x: 1150, y: 270 },
+          { x: 960, y: 422 },
+          { x: 1150, y: 422 },
+        ];
+
+        wallet.forEach((cents, i) => {
+          const def = MONEY_DEFS[cents];
+          const pos = positions[i];
+          const cont = this.add.container(pos.x, pos.y).setDepth(16);
+
+          const bg = this.add.graphics();
+          bg.fillStyle(0x2D1B4E, 1);
+          bg.fillRoundedRect(-84, -60, 168, 128, 22);
+          bg.fillStyle(0xFFFFFF, 1);
+          bg.lineStyle(3.5, 0x2D1B4E, 1);
+          bg.fillRoundedRect(-84, -64, 168, 124, 22);
+          bg.strokeRoundedRect(-84, -64, 168, 124, 22);
+
+          const icon = this.add.image(0, -12, def.key).setScale(def.type === 'bill' ? 0.92 : 0.95);
+          const lbl = this.add.text(0, 42, def.label, {
+            fontFamily: 'Fredoka, sans-serif',
+            fontSize: '20px',
+            fontStyle: 'bold',
+            color: '#2D1B4E',
+          }).setOrigin(0.5);
+
+          cont.add([bg, icon, lbl]);
+          cont.setSize(168, 124);
+          cont.setInteractive({ useHandCursor: true, draggable: true });
+
+          let dragGhost = null;
+          let wasDragged = false;
+
+          cont.on('pointerdown', () => {
+            if (this.roundLocked) return;
+            wasDragged = false;
+            this.tweens.add({ targets: cont, scale: 0.93, duration: 70, yoyo: true });
+          });
+
+          cont.on('dragstart', (pointer) => {
+            if (this.roundLocked) return;
+            wasDragged = true;
+            dragGhost = this.add.image(pointer.x, pointer.y, def.key).setScale(1.12).setDepth(55);
+          });
+
+          cont.on('drag', (pointer) => {
+            if (dragGhost) {
+              dragGhost.x = pointer.x;
+              dragGhost.y = pointer.y;
+            }
+          });
+
+          cont.on('dragend', (pointer) => {
+            if (dragGhost) {
+              dragGhost.destroy();
+              dragGhost = null;
+            }
+            const b = this.trayBounds;
+            if (pointer.x >= b.x - 40 && pointer.x <= b.x + b.w + 40 && pointer.y >= b.y - 80 && pointer.y <= b.y + b.h + 40) {
+              this.spawnMoneyInTray(cents, pointer.x);
+            }
+          });
+
+          cont.on('pointerup', () => {
+            if (!wasDragged && !this.roundLocked) {
+              this.spawnMoneyInTray(cents, null);
+            }
+          });
+
+          this.walletGroup.push(cont);
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // HUD Superior (Portal, Niveles, Pegatinas, Suma, Voz, Pantalla Completa)
+      // -----------------------------------------------------------------------
+      createTopHUD() {
+        const bar = this.add.graphics().setDepth(20);
+        bar.fillStyle(0x2D1B4E, 0.82);
+        bar.fillRect(0, 0, 1280, 68);
+
+        this.makePillButton(78, 34, 122, 44, '🏠 Portal', 0xFFFFFF, '#2D1B4E', () => {
+          window.location.href = '../../index.html';
+        }, 18).setDepth(22);
+
+        this.add.text(158, 34, '🪙 La Tienda de los Euros', {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: '25px',
+          fontStyle: 'bold',
+          color: '#FFD93D',
+        }).setOrigin(0, 0.5).setDepth(22);
+
+        // Botones de nivel
+        const lvls = [
+          { n: 1, x: 540, label: 'N1 · 10 €' },
+          { n: 2, x: 662, label: 'N2 · 20 €' },
+          { n: 3, x: 794, label: 'N3 · 50 cént.' },
+        ];
+        lvls.forEach((l) => {
+          this.levelBtns[l.n] = this.makePillButton(l.x, 34, l.n === 3 ? 136 : 112, 42, l.label, 0xFFFFFF, '#2D1B4E', () => {
+            this.setLevel(l.n);
+          }, 17).setDepth(22);
+        });
+
+        // Pegatinas, Suma, Voz, Fullscreen
+        this.stickerBtn = this.makePillButton(946, 34, 108, 42, `🏆 ${unlocked.size}/6`, 0xFDE047, '#2D1B4E', () => {
+          this.openStickersOverlay();
+        }, 17).setDepth(22);
+
+        this.sumBtn = this.makePillButton(1068, 34, 114, 42, '👁️ Suma', 0x6EE7B7, '#2D1B4E', () => {
+          showTotal = !showTotal;
+          this.sumBtn.setBgColor(showTotal ? 0x6EE7B7 : 0xFFFFFF);
+          this.updateTrayTotal();
+        }, 17).setDepth(22);
+
+        this.voiceBtn = this.makePillButton(1162, 34, 52, 42, '🗣️', 0x7DD3FC, '#2D1B4E', () => {
+          voiceOn = !voiceOn;
+          this.voiceBtn.labelText.setText(voiceOn ? '🗣️' : '🔇');
+          this.voiceBtn.setBgColor(voiceOn ? 0x7DD3FC : 0xFFFFFF);
+          if (!voiceOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+        }, 20).setDepth(22);
+
+        this.makePillButton(1226, 34, 52, 42, '⛶', 0xFFFFFF, '#2D1B4E', () => {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+          else document.exitFullscreen?.().catch(() => {});
+        }, 20).setDepth(22);
+      }
+
+      makePillButton(x, y, w, h, label, fillColor, textColor, onClick, fontSize = 18) {
+        const cont = this.add.container(x, y);
+        const bg = this.add.graphics();
+        const draw = (col, pressed = false) => {
+          bg.clear();
+          bg.fillStyle(0x2D1B4E, 1);
+          bg.fillRoundedRect(-w / 2, -h / 2 + 4, w, h, 14);
+          bg.fillStyle(col, 1);
+          bg.lineStyle(3, 0x2D1B4E, 1);
+          bg.fillRoundedRect(-w / 2, -h / 2 + (pressed ? 3 : 0), w, h, 14);
+          bg.strokeRoundedRect(-w / 2, -h / 2 + (pressed ? 3 : 0), w, h, 14);
+        };
+        let currentFill = fillColor;
+        draw(currentFill, false);
+
+        const txt = this.add.text(0, 0, label, {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: `${fontSize}px`,
+          fontStyle: 'bold',
+          color: textColor,
+        }).setOrigin(0.5);
+
+        cont.add([bg, txt]);
+        cont.setSize(w, h);
+        cont.setInteractive({ useHandCursor: true });
+
+        cont.on('pointerdown', () => {
+          draw(currentFill, true);
+          txt.y = 3;
+        });
+        cont.on('pointerup', () => {
+          draw(currentFill, false);
+          txt.y = 0;
+          onClick();
+        });
+        cont.on('pointerout', () => {
+          draw(currentFill, false);
+          txt.y = 0;
+        });
+
+        cont.labelText = txt;
+        cont.setBgColor = (newCol) => {
+          currentFill = newCol;
+          draw(currentFill, false);
+        };
+        return cont;
+      }
+
+      // -----------------------------------------------------------------------
+      // Física de Monedas y Billetes dentro de la Bandeja
+      // -----------------------------------------------------------------------
+      spawnMoneyInTray(cents, dropX) {
+        if (this.trayItems.length >= 22) {
+          sfxOops();
+          return;
+        }
+        const def = MONEY_DEFS[cents];
+        const b = this.trayBounds;
+        const x = dropX !== null
+          ? Phaser.Math.Clamp(dropX, b.x + 70, b.x + b.w - 70)
+          : Phaser.Math.Between(b.x + 85, b.x + b.w - 85);
+        const y = b.y + 36;
+
+        let obj;
+        if (def.type === 'coin') {
+          obj = this.matter.add.image(x, y, def.key, null, {
+            shape: { type: 'circle', radius: def.r },
+            restitution: 0.48,
+            friction: 0.35,
+            density: 0.004,
+          });
+        } else {
+          obj = this.matter.add.image(x, y, def.key, null, {
+            restitution: 0.25,
+            friction: 0.45,
+            density: 0.002,
+          });
+          obj.setAngle(Phaser.Math.Between(-14, 14));
+        }
+
+        obj.setDepth(18);
+        obj.moneyCents = cents;
+        obj.setInteractive({ useHandCursor: true });
+        obj.on('pointerdown', () => {
+          if (this.roundLocked) return;
+          this.removeMoneyFromTray(obj);
+        });
+
+        this.trayItems.push(obj);
+        sfxDrop();
+        this.coinSparks.emitParticleAt(x, y + 25, 6);
+        this.updateTrayTotal();
+      }
+
+      removeMoneyFromTray(obj) {
+        this.trayItems = this.trayItems.filter((item) => item !== obj);
+        sfxRemove();
+        this.tweens.add({
+          targets: obj,
+          scale: 0,
+          y: obj.y - 40,
+          alpha: 0,
+          duration: 160,
+          onComplete: () => obj.destroy(),
+        });
+        this.updateTrayTotal();
+      }
+
+      clearTray() {
+        if (!this.trayItems.length) return;
+        this.trayItems.forEach((o) => o.destroy());
+        this.trayItems = [];
+        coinStep = 0;
+        sfxRemove();
+        this.updateTrayTotal();
+      }
+
+      getTotalCents() {
+        return this.trayItems.reduce((acc, o) => acc + o.moneyCents, 0);
+      }
+
+      updateTrayTotal() {
+        const t = this.getTotalCents();
+        this.ledTotalText.setText(showTotal ? formatCents(t) : '???');
+        this.trayHintText.setVisible(this.trayItems.length === 0);
+      }
+
+      // -----------------------------------------------------------------------
+      // Flujo de Clientes, Cobro y Recompensas
+      // -----------------------------------------------------------------------
+      setLevel(lvl) {
+        this.level = lvl;
+        for (let i = 1; i <= 3; i++) {
+          this.levelBtns[i].setBgColor(i === lvl ? 0x4ECDC4 : 0xFFFFFF);
+        }
+        this.renderWalletButtons();
+        this.nextRound();
+      }
+
+      nextRound() {
+        this.roundLocked = false;
+        this.clearTray();
+        this.feedbackText.setText('');
+
+        const items = LEVELS[this.level].items;
+        let pick = Phaser.Utils.Array.GetRandom(items);
+        if (items.length > 1 && pick.name === this.lastItemName) {
+          pick = items[(items.indexOf(pick) + 1) % items.length];
+        }
+        this.lastItemName = pick.name;
+        this.currentItem = pick;
+
+        // Alternar cliente ilustrado 3D con entrada animada
+        const custKey = this.sales % 2 === 0 ? 'cliente_capi' : 'cliente_zorro';
+        this.customerSprite.setTexture(custKey);
+        this.customerSprite.x = -120;
+        this.tweens.add({
+          targets: this.customerSprite,
+          x: 255,
+          duration: 480,
+          ease: 'Back.easeOut',
+        });
+
+        // Producto 3D con rebote
+        this.productSprite.setTexture(pick.key);
+        this.productSprite.setPosition(151, 520).setScale(0.1).setAlpha(1);
+        this.tweens.add({
+          targets: this.productSprite,
+          scale: 0.56,
+          duration: 420,
+          ease: 'Back.easeOut',
+        });
+        this.priceText.setText(formatCents(pick.cents));
+
+        const msg = `¡Hola! Quiero ${pick.name.toLowerCase()}. Cuesta ${formatCents(pick.cents)}.`;
+        this.speechText.setText(msg);
+        speakText(`Hola, quiero ${pick.name}. Cuesta ${spokenCents(pick.cents)}.`);
+      }
+
+      showHint() {
+        const total = this.getTotalCents();
+        const target = this.currentItem.cents;
+        let tip = '';
+        if (this.level === 3) tip = '💡 50c + 50c = 1 €. ';
+        if (total < target) tip += `Te faltan ${formatCents(target - total)}.`;
+        else if (total > target) tip += `Sobran ${formatCents(total - target)}. Toca monedas para sacarlas.`;
+        else tip = '¡Exacto! Pulsa 🛎️ ¡COBRAR!';
+        this.feedbackText.setColor('#B45309').setText(tip);
+        speakText(tip.replace(/💡|🛎️/g, ''));
+      }
+
+      checkPayment() {
+        if (this.roundLocked) return;
+        const total = this.getTotalCents();
+        const target = this.currentItem.cents;
+
+        if (total === target) {
+          this.roundLocked = true;
+          this.sales++;
+          this.salesText.setText(`⭐ ${this.sales} venta${this.sales === 1 ? '' : 's'}`);
+
+          // Guardar pegatina del producto
+          unlocked.add(this.currentItem.key);
+          saveUnlocked();
+          this.stickerBtn.labelText.setText(`🏆 ${unlocked.size}/6`);
+
+          // Efectos WebGL: monedas saltan, producto vuela al cliente, confeti y ka-ching
+          sfxKaChing();
+          this.trayItems.forEach((o) => {
+            o.setVelocity(Phaser.Math.Between(-5, 5), Phaser.Math.Between(-12, -8));
+          });
+          this.coinSparks.emitParticleAt(540, 520, 26);
+          this.confettiEmitter.explode(75);
+
+          this.tweens.add({
+            targets: this.customerSprite,
+            y: 270,
+            duration: 240,
+            yoyo: true,
+            repeat: 2,
+            ease: 'Quad.easeOut',
+          });
+
+          this.tweens.add({
+            targets: this.productSprite,
+            x: 255,
+            y: 340,
+            scale: 0.32,
+            duration: 650,
+            ease: 'Back.easeInOut',
+          });
+
+          this.speechText.setText('¡Pago exacto! ¡Muchas gracias! 🎉');
+          this.feedbackText.setColor('#047857').setText(`✅ ¡Genial! Has cobrado ${formatCents(target)} exactos.`);
+          speakText('¡Pago exacto! ¡Muchas gracias!');
+
+          this.time.delayedCall(2100, () => this.nextRound());
+        } else {
+          sfxOops();
+          const diff = Math.abs(target - total);
+          const msg = total < target
+            ? `⚠️ Faltan ${formatCents(diff)} para llegar a ${formatCents(target)}.`
+            : `⚠️ Sobran ${formatCents(diff)}. Toca monedas para quitarlas.`;
+          this.feedbackText.setColor('#B91C1C').setText(msg);
+          this.tweens.add({
+            targets: this.customerSprite,
+            x: 242,
+            duration: 70,
+            yoyo: true,
+            repeat: 3,
+          });
+          speakText(total < target ? `Te faltan ${spokenCents(diff)}` : `Te sobran ${spokenCents(diff)}`);
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // Álbum de Pegatinas 3D In-Game
+      // -----------------------------------------------------------------------
+      createStickersOverlay() {
+        this.stickersContainer = this.add.container(0, 0).setDepth(70).setVisible(false);
+
+        const dim = this.add.rectangle(640, 360, 1280, 720, 0x1B122B, 0.72).setInteractive();
+        dim.on('pointerdown', () => this.stickersContainer.setVisible(false));
+
+        const panel = this.add.graphics();
+        panel.fillStyle(0xFFFBF2, 1);
+        panel.lineStyle(5, 0x2D1B4E, 1);
+        panel.fillRoundedRect(290, 120, 700, 480, 30);
+        panel.strokeRoundedRect(290, 120, 700, 480, 30);
+
+        const title = this.add.text(640, 166, '🏆 Mi Álbum de Productos', {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: '34px',
+          fontStyle: 'bold',
+          color: '#2D1B4E',
+        }).setOrigin(0.5);
+
+        const closeBtn = this.makePillButton(942, 166, 48, 44, '✕', 0xFECDD3, '#2D1B4E', () => {
+          this.stickersContainer.setVisible(false);
+        }, 22);
+
+        this.stickersContainer.add([dim, panel, title, closeBtn]);
+        this.stickerSlotSprites = [];
+      }
+
+      openStickersOverlay() {
+        this.stickerSlotSprites.forEach((s) => s.destroy());
+        this.stickerSlotSprites = [];
+
+        ALL_PRODUCTS.forEach((prod, i) => {
+          const col = i % 3;
+          const row = Math.floor(i / 3);
+          const cx = 425 + col * 215;
+          const cy = 295 + row * 185;
+          const has = unlocked.has(prod.key);
+
+          const card = this.add.graphics();
+          card.fillStyle(has ? 0xFEF3C7 : 0xE2E8F0, 1);
+          card.lineStyle(3.5, 0x2D1B4E, 1);
+          card.fillRoundedRect(cx - 86, cy - 72, 172, 148, 20);
+          card.strokeRoundedRect(cx - 86, cy - 72, 172, 148, 20);
+
+          const img = this.add.image(cx, cy - 12, prod.key).setScale(0.42);
+          if (!has) img.setTint(0x1E293B).setAlpha(0.28);
+
+          const txt = this.add.text(cx, cy + 52, has ? prod.name : '???', {
+            fontFamily: 'Fredoka, sans-serif',
+            fontSize: '16px',
+            fontStyle: 'bold',
+            color: '#2D1B4E',
+          }).setOrigin(0.5);
+
+          this.stickersContainer.add([card, img, txt]);
+          this.stickerSlotSprites.push(card, img, txt);
+        });
+
+        this.stickersContainer.setVisible(true);
+      }
+    }
+
+    // Arrancar Phaser 3 WebGL
+    new Phaser.Game({
+      type: Phaser.AUTO,
+      parent: 'game-container',
+      width: 1280,
+      height: 720,
+      backgroundColor: '#1B122B',
+      scale: {
+        mode: Phaser.Scale.FIT,
+        autoCenter: Phaser.Scale.CENTER_BOTH,
+      },
+      physics: {
+        default: 'matter',
+        matter: {
+          gravity: { y: 1.4 },
+          debug: false,
+        },
+      },
+      scene: [ShopScene],
+    });
+  </script>
+</body>
+</html>

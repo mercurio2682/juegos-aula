@@ -1,4 +1,13 @@
 {
+  "la-tienda-de-los-euros": {
+    "title": "La Tienda de los Euros",
+    "description": "Videojuego en Phaser 3 con escenario 3D ilustrado y física real de monedas y billetes de euro en 3 niveles para 2.º de Primaria.",
+    "asignatura": "Matemáticas",
+    "curso": "2.º Primaria",
+    "emoji": "🪙",
+    "color": "#f59e0b",
+    "enConstruccion": false
+  },
   "capi-y-el-escudo-del-yo": {
     "title": "Capi y el Escudo del Yo",
     "description": "Aventura conversacional con Capi la capibara para practicar El Semáforo de las emociones y El Escudo del Yo en clase.",
