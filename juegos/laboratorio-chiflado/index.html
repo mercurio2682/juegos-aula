@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Laboratorio Chiflado</title>
+  <meta name="description" content="Construye 15 inventos chiflados de ciencia ficción montando sílabas, ortografía y acentuación en 3 fases. Diseñado en Phaser 3 WebGL para 5.º Primaria (nivel 3.º)." />
+  <meta name="asignatura" content="Lengua" />
+  <meta name="curso" content="5.º Primaria (NEE 3.º)" />
+  <meta name="emoji" content="🧪" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Phaser 3 WebGL -->
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0F172A;
+      touch-action: none;
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+    }
+    #game-container {
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      display: block;
+      box-shadow: 0 20px 56px rgba(57, 255, 20, 0.18);
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <script>
+    // =========================================================================
+    // 1. AUDIO SCI-FI SINTETIZADO (Web Audio API) + VOZ EN ESPAÑOL
+    // =========================================================================
+    let voiceOn = true;
+    let soundOn = true;
+    let audioCtx = null;
+
+    function getAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSynth(f1, f2, dur = 0.16, type = 'triangle', vol = 0.14, delay = 0) {
+      if (!soundOn) return;
+      const ctx = getAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f1, t);
+      if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+    }
+
+    function sfxSnap(step) {
+      const notes = [440, 554.37, 659.25];
+      const f = notes[step % 3];
+      playSynth(f * 0.85, f * 1.25, 0.14, 'triangle', 0.16, 0);
+      playSynth(f * 1.5, f * 1.5, 0.1, 'sine', 0.09, 0.05);
+    }
+    function sfxZap() {
+      playSynth(220, 95, 0.22, 'sawtooth', 0.12, 0);
+      playSynth(150, 75, 0.18, 'square', 0.09, 0.1);
+    }
+    function sfxPortalWin() {
+      const chord = [523.25, 659.25, 783.99, 1046.5];
+      chord.forEach((n, i) => playSynth(n, n * 1.02, 0.28, 'triangle', 0.16, i * 0.09));
+    }
+
+    function speakText(text) {
+      if (!voiceOn || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'es-ES';
+        u.rate = 0.95;
+        u.pitch = 1.05;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // 2. 3 FASES x 5 INVENTOS CHIFLADOS (15 INVENTOS EN TOTAL — NIVEL 3.º PRIMARIA)
+    // =========================================================================
+    const ALL_GADGETS = [
+      { key: 'inv_portal',     name: 'Pistola de Portales' },
+      { key: 'inv_robot',      name: 'Robot Tostador' },
+      { key: 'inv_nave',       name: 'Nave Espacial' },
+      { key: 'inv_ordenador',  name: 'Ordenador Absurdo' },
+      { key: 'inv_casco',      name: 'Casco Telepático' },
+      { key: 'inv_rayo',       name: 'Rayo Congelador' },
+      { key: 'inv_monopatin',  name: 'Monopatín Cohete' },
+      { key: 'inv_dron',       name: 'Dron Espía' },
+      { key: 'inv_reloj',      name: 'Reloj del Tiempo' },
+      { key: 'inv_botas',      name: 'Botas Antigravedad' },
+      { key: 'inv_holograma',  name: 'Proyector Holograma' },
+      { key: 'inv_microondas', name: 'Microondas de Pizza' },
+    ];
+
+    const PHASES = {
+      1: {
+        name: 'Fase 1 · Sílabas',
+        mode: 'order',
+        inventions: [
+          {
+            gadget: 'inv_portal',
+            title: 'Pistola de Portales',
+            prompt: 'Ordena las 3 sílabas para formar: PLANETA',
+            hint: 'Empieza por PLA... luego NE... y termina en TA.',
+            targets: ['PLA', 'NE', 'TA'],
+            distractors: ['PA', 'LO'],
+          },
+          {
+            gadget: 'inv_robot',
+            title: 'Robot Tostador',
+            prompt: 'Ordena las 3 sílabas para formar: ESTRELLA',
+            hint: 'Empieza por ES... luego TRE... y acaba en LLA.',
+            targets: ['ES', 'TRE', 'LLA'],
+            distractors: ['TE', 'LA'],
+          },
+          {
+            gadget: 'inv_nave',
+            title: 'Nave Espacial',
+            prompt: 'Ordena las 3 sílabas para formar: COHETE',
+            hint: 'Empieza por CO... luego HE (con h)... y termina en TE.',
+            targets: ['CO', 'HE', 'TE'],
+            distractors: ['CA', 'TO'],
+          },
+          {
+            gadget: 'inv_ordenador',
+            title: 'Ordenador Absurdo',
+            prompt: 'Ordena las 3 sílabas para formar: BRÚJULA',
+            hint: 'Empieza por BRÚ (con br)... luego JU... y acaba en LA.',
+            targets: ['BRÚ', 'JU', 'LA'],
+            distractors: ['BU', 'RA'],
+          },
+          {
+            gadget: 'inv_casco',
+            title: 'Casco Telepático',
+            prompt: 'Ordena las 3 sílabas para formar: GALAXIA',
+            hint: 'Empieza por GA... sigue con LA... y termina en XIA.',
+            targets: ['GA', 'LA', 'XIA'],
+            distractors: ['CA', 'SA'],
+          },
+        ]
+      },
+      2: {
+        name: 'Fase 2 · Ortografía',
+        mode: 'set',
+        inventions: [
+          {
+            gadget: 'inv_rayo',
+            title: 'Rayo Congelador',
+            prompt: '¡Regla B / V! Carga las 3 piezas BIEN escritas.',
+            hint: 'Busca VACA (con v), BARCO (con b) y NUBE (con b).',
+            targets: ['VACA', 'BARCO', 'NUBE'],
+            distractors: ['BACA', 'VARCO', 'NUVE'],
+          },
+          {
+            gadget: 'inv_monopatin',
+            title: 'Monopatín Cohete',
+            prompt: '¡Regla de la H! Carga las 3 piezas BIEN escritas.',
+            hint: 'HUEVO, HELADO y HOJA siempre llevan H al principio.',
+            targets: ['HUEVO', 'HELADO', 'HOJA'],
+            distractors: ['UEVO', 'ELADO', 'OJA'],
+          },
+          {
+            gadget: 'inv_dron',
+            title: 'Dron Espía',
+            prompt: '¡Sonido fuerte RR! Carga las 3 piezas BIEN escritas.',
+            hint: 'Entre vocales el sonido fuerte lleva doble R: PERRO, CARRO, TORRE.',
+            targets: ['PERRO', 'CARRO', 'TORRE'],
+            distractors: ['PERO', 'CARO', 'TORE'],
+          },
+          {
+            gadget: 'inv_reloj',
+            title: 'Reloj del Tiempo',
+            prompt: '¡Regla G / J! Carga las 3 piezas BIEN escritas.',
+            hint: 'Las correctas son TIJERA, JIRAFA y MAGIA.',
+            targets: ['TIJERA', 'JIRAFA', 'MAGIA'],
+            distractors: ['TIGERA', 'GIRAFA', 'MAJIA'],
+          },
+          {
+            gadget: 'inv_botas',
+            title: 'Botas Antigravedad',
+            prompt: '¡Antes de P y B va M! Carga las 3 piezas correctas.',
+            hint: 'Siempre se escribe M antes de P y B: TAMBOR, CAMPO y BOMBERO.',
+            targets: ['TAMBOR', 'CAMPO', 'BOMBERO'],
+            distractors: ['TANBOR', 'CANPO', 'BONBERO'],
+          },
+        ]
+      },
+      3: {
+        name: 'Fase 3 · Acentuación',
+        mode: 'set',
+        inventions: [
+          {
+            gadget: 'inv_holograma',
+            title: 'Proyector Holograma',
+            prompt: '¡Frecuencia AGUDA! Carga 3 palabras AGUDAS (fuerza al final).',
+            hint: 'La sílaba fuerte es la última: ca-MIÓN, re-LOJ, so-FÁ.',
+            targets: ['CAMIÓN', 'RELOJ', 'SOFÁ'],
+            distractors: ['ÁRBOL', 'MÚSICA', 'MESA'],
+          },
+          {
+            gadget: 'inv_microondas',
+            title: 'Microondas de Pizza',
+            prompt: '¡Frecuencia LLANA! Carga 3 palabras LLANAS (penúltima fuerte).',
+            hint: 'La fuerza va en la penúltima sílaba: LÁ-piz, ÁR-bol, ME-sa.',
+            targets: ['LÁPIZ', 'ÁRBOL', 'MESA'],
+            distractors: ['BALÓN', 'PÁJARO', 'DRAGÓN'],
+          },
+          {
+            gadget: 'inv_portal',
+            title: 'Pistola de Portales Turbo',
+            prompt: '¡Frecuencia ESDRÚJULA! Carga 3 palabras ESDRÚJULAS.',
+            hint: 'Las esdrújulas siempre llevan tilde en la antepenúltima: PÁ-ja-ro, MÚ-si-ca, BRÚ-ju-la.',
+            targets: ['PÁJARO', 'MÚSICA', 'BRÚJULA'],
+            distractors: ['CAMIÓN', 'CASA', 'RELOJ'],
+          },
+          {
+            gadget: 'inv_nave',
+            title: 'Nave Espacial Cuántica',
+            prompt: '¡Frecuencia AGUDA! Carga 3 palabras AGUDAS.',
+            hint: 'La fuerza cae al final: dra-GÓN, ba-LÓN, pa-PEL.',
+            targets: ['DRAGÓN', 'BALÓN', 'PAPEL'],
+            distractors: ['LÁPIZ', 'SÁBADO', 'SILLA'],
+          },
+          {
+            gadget: 'inv_robot',
+            title: 'Robot Tostador Galáctico',
+            prompt: '¡Frecuencia ESDRÚJULA! Carga 3 palabras ESDRÚJULAS.',
+            hint: 'Todas las esdrújulas llevan tilde: SÁ-ba-do, PLÁ-ta-no, MÉ-di-co.',
+            targets: ['SÁBADO', 'PLÁTANO', 'MÉDICO'],
+            distractors: ['SOFÁ', 'ÁRBOL', 'COHETE'],
+          },
+        ]
+      }
+    };
+
+    const STORAGE_KEY = 'laboratorio_chiflado_gadgets_v1';
+    let unlockedGadgets = new Set();
+    try {
+      const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (Array.isArray(s)) unlockedGadgets = new Set(s);
+    } catch (_) {}
+    function saveUnlocked() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...unlockedGadgets])); } catch (_) {}
+    }
+
+    // =========================================================================
+    // 3. ESCENA PRINCIPAL PHASER 3 WEBGL
+    // =========================================================================
+    class LabScene extends Phaser.Scene {
+      constructor() {
+        super('LabScene');
+        this.phase = 1;
+        this.invIndex = 0;
+        this.locked = false;
+        this.filledCount = 0;
+        this.moduleCards = [];
+        this.slotBoxes = [];
+        this.phaseBtns = {};
+      }
+
+      preload() {
+        this.load.image('lab_bg', 'assets/lab_bg.jpg');
+        this.load.image('prof', 'assets/profesor_chispas.png');
+        ALL_GADGETS.forEach((g) => this.load.image(g.key, `assets/${g.key}.png`));
+      }
+
+      create() {
+        this.createVfxTextures();
+
+        // 1. Fondo del laboratorio espacial a pantalla completa
+        const bg = this.add.image(640, 360, 'lab_bg');
+        const sc = Math.max(1280 / bg.width, 720 / bg.height);
+        bg.setScale(sc);
+
+        // Motas verdes neón flotando por el laboratorio
+        this.add.particles(0, 0, 'neon_dot', {
+          x: { min: 40, max: 1240 },
+          y: { min: 80, max: 520 },
+          lifespan: 4200,
+          speedY: { min: -22, max: -6 },
+          speedX: { min: -10, max: 10 },
+          scale: { start: 0.4, end: 0 },
+          alpha: { start: 0.55, end: 0 },
+          frequency: 220,
+          blendMode: 'ADD',
+        }).setDepth(3);
+
+        // 2. Portal verde ácido giratorio detrás del invento
+        this.portalSwirl = this.add.image(1025, 295, 'portal_tex').setScale(1.15).setDepth(6);
+        this.tweens.add({
+          targets: this.portalSwirl,
+          angle: 360,
+          duration: 7500,
+          repeat: -1,
+        });
+        this.tweens.add({
+          targets: this.portalSwirl,
+          scale: 1.28,
+          duration: 1600,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+
+        // 3. Profesor Chispas animado (izquierda)
+        this.profSprite = this.add.image(170, 315, 'prof').setScale(0.68).setDepth(8);
+        this.tweens.add({
+          targets: this.profSprite,
+          y: 305,
+          duration: 1300,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+
+        // 4. Bocadillo del Profesor Chispas
+        this.createDialoguePanel();
+
+        // 5. Mesa de planos (Blueprint) con 3 ranuras + Invento objetivo
+        this.createWorkbenchAndBlueprint();
+
+        // 6. HUD Superior estilo Sci-Fi Cartoon
+        this.createTopHUD();
+
+        // 7. Partículas WebGL (chispas eléctricas verdes y humo de cortocircuito)
+        this.sparkEmitter = this.add.particles(0, 0, 'neon_star', {
+          speed: { min: 110, max: 280 },
+          angle: { min: 0, max: 360 },
+          scale: { start: 0.9, end: 0 },
+          lifespan: 650,
+          emitting: false,
+        }).setDepth(45);
+
+        this.zapEmitter = this.add.particles(0, 0, 'zap_dot', {
+          speed: { min: 80, max: 220 },
+          angle: { min: 0, max: 360 },
+          scale: { start: 1.1, end: 0 },
+          lifespan: 550,
+          emitting: false,
+        }).setDepth(45);
+
+        this.confettiEmitter = this.add.particles(0, 0, 'confetti_sq', {
+          x: { min: 160, max: 1120 },
+          y: -10,
+          speedY: { min: 200, max: 400 },
+          speedX: { min: -130, max: 130 },
+          rotate: { min: 0, max: 360 },
+          lifespan: 2200,
+          tint: [0x39FF14, 0x22D3EE, 0xFACC15, 0xF472B6, 0xA78BFA],
+          emitting: false,
+        }).setDepth(65);
+
+        // 8. Galería de Inventos y Modal de Fase Completada
+        this.createGalleryModal();
+        this.createPhaseCompleteModal();
+
+        // Arrancar Fase 1
+        this.setPhase(1);
+      }
+
+      createVfxTextures() {
+        // Portal espiral verde ácido estilo Rick & Morty
+        const p = this.textures.createCanvas('portal_tex', 260, 260);
+        const pc = p.getContext();
+        const cx = 130, cy = 130;
+        const g = pc.createRadialGradient(cx, cy, 12, cx, cy, 126);
+        g.addColorStop(0, '#FEF08A');
+        g.addColorStop(0.32, '#84CC16');
+        g.addColorStop(0.68, '#22C55E');
+        g.addColorStop(0.92, '#15803D');
+        g.addColorStop(1, 'rgba(21,128,61,0)');
+        pc.fillStyle = g;
+        pc.beginPath();
+        pc.arc(cx, cy, 126, 0, Math.PI * 2);
+        pc.fill();
+
+        // Remolinos cartoon
+        for (let arm = 0; arm < 5; arm++) {
+          pc.strokeStyle = arm % 2 === 0 ? 'rgba(254, 249, 195, 0.8)' : 'rgba(21, 128, 61, 0.65)';
+          pc.lineWidth = 7;
+          pc.lineCap = 'round';
+          pc.beginPath();
+          for (let t = 0; t < 38; t++) {
+            const a = (arm * Math.PI * 2) / 5 + t * 0.16;
+            const r = 14 + t * 2.7;
+            const x = cx + Math.cos(a) * r;
+            const y = cy + Math.sin(a) * r;
+            if (t === 0) pc.moveTo(x, y); else pc.lineTo(x, y);
+          }
+          pc.stroke();
+        }
+        p.refresh();
+
+        // Mota neón
+        const d = this.textures.createCanvas('neon_dot', 20, 20);
+        const dc = d.getContext();
+        const dg = dc.createRadialGradient(10, 10, 1, 10, 10, 10);
+        dg.addColorStop(0, 'rgba(134, 239, 172, 1)');
+        dg.addColorStop(1, 'rgba(134, 239, 172, 0)');
+        dc.fillStyle = dg;
+        dc.fillRect(0, 0, 20, 20);
+        d.refresh();
+
+        // Chispa estrella verde-amarilla
+        const s = this.textures.createCanvas('neon_star', 26, 26);
+        const sc = s.getContext();
+        sc.fillStyle = '#A3E635';
+        sc.strokeStyle = '#0F172A';
+        sc.lineWidth = 2;
+        sc.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const r = i % 2 === 0 ? 11 : 4.5;
+          const a = (i * Math.PI) / 4;
+          const x = 13 + Math.cos(a) * r;
+          const y = 13 + Math.sin(a) * r;
+          if (i === 0) sc.moveTo(x, y); else sc.lineTo(x, y);
+        }
+        sc.closePath();
+        sc.fill();
+        sc.stroke();
+        s.refresh();
+
+        // Chispa cortocircuito roja/morada
+        const z = this.textures.createCanvas('zap_dot', 22, 22);
+        const zc = z.getContext();
+        zc.fillStyle = '#FB7185';
+        zc.beginPath();
+        zc.arc(11, 11, 9, 0, Math.PI * 2);
+        zc.fill();
+        z.refresh();
+
+        const cf = this.textures.createCanvas('confetti_sq', 14, 10);
+        const cfc = cf.getContext();
+        cfc.fillStyle = '#FFFFFF';
+        cfc.fillRect(0, 0, 14, 10);
+        cf.refresh();
+      }
+
+      createDialoguePanel() {
+        const g = this.add.graphics().setDepth(12);
+        g.fillStyle(0xFFFFFF, 0.96);
+        g.lineStyle(4, 0x0F172A, 1);
+        g.fillRoundedRect(310, 92, 540, 114, 24);
+        g.strokeRoundedRect(310, 92, 540, 114, 24);
+        g.fillTriangle(312, 144, 282, 160, 312, 174);
+        g.lineBetween(312, 144, 282, 160);
+        g.lineBetween(282, 160, 312, 174);
+
+        this.invTitleText = this.add.text(332, 105, '🧪 Invento 1/5 · Pistola de Portales', {
+          fontFamily: 'Nunito, sans-serif',
+          fontSize: '15px',
+          fontStyle: 'bold',
+          color: '#0F766E',
+        }).setDepth(13);
+
+        this.promptText = this.add.text(332, 128, '', {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: '23px',
+          fontStyle: 'bold',
+          color: '#0F172A',
+          wordWrap: { width: 455 },
+        }).setDepth(13);
+
+        this.feedbackText = this.add.text(332, 182, '', {
+          fontFamily: 'Nunito, sans-serif',
+          fontSize: '15px',
+          fontStyle: 'bold',
+          color: '#BE123C',
+        }).setDepth(13);
+
+        // Botón repetir voz
+        this.makePillBtn(816, 124, 44, 44, '🔊', 0xBEF264, '#0F172A', () => {
+          const inv = PHASES[this.phase].inventions[this.invIndex];
+          speakText(inv.prompt);
+        }, 20).setDepth(14);
+      }
+
+      createWorkbenchAndBlueprint() {
+        // Panel plano azul sci-fi para las 3 ranuras de montaje
+        const g = this.add.graphics().setDepth(10);
+        g.fillStyle(0x0F172A, 0.90);
+        g.lineStyle(4.5, 0x22D3EE, 1);
+        g.fillRoundedRect(310, 224, 540, 172, 24);
+        g.strokeRoundedRect(310, 224, 540, 172, 24);
+
+        // Cable de energía hacia el invento
+        g.lineStyle(6, 0x39FF14, 0.85);
+        g.lineBetween(850, 310, 910, 310);
+
+        this.add.text(334, 238, '⚡ RANURAS DE MONTAJE (arrastra o toca las piezas abajo)', {
+          fontFamily: 'Nunito, sans-serif',
+          fontSize: '14px',
+          fontStyle: 'bold',
+          color: '#67E8F9',
+        }).setDepth(11);
+
+        // 3 ranuras donde encajan las piezas
+        this.slotBoxes = [];
+        for (let i = 0; i < 3; i++) {
+          const sx = 414 + i * 166;
+          const sy = 318;
+          const boxG = this.add.graphics().setDepth(11);
+          const drawSlot = (filled = false, text = '') => {
+            boxG.clear();
+            boxG.fillStyle(filled ? 0x14532D : 0x1E293B, 1);
+            boxG.lineStyle(4, filled ? 0x84CC16 : 0x38BDF8, 1);
+            boxG.fillRoundedRect(sx - 72, sy - 42, 144, 84, 18);
+            boxG.strokeRoundedRect(sx - 72, sy - 42, 144, 84, 18);
+          };
+          drawSlot(false);
+          const lbl = this.add.text(sx, sy, `${i + 1}`, {
+            fontFamily: 'Fredoka, sans-serif',
+            fontSize: '30px',
+            fontStyle: 'bold',
+            color: '#64748B',
+          }).setOrigin(0.5).setDepth(12);
+
+          this.slotBoxes.push({ x: sx, y: sy, drawSlot, lbl, filled: false });
+        }
+
+        // Invento chiflado flotando delante del portal (derecha)
+        this.gadgetSprite = this.add.image(1025, 295, 'inv_portal').setScale(0.76).setDepth(12);
+        this.tweens.add({
+          targets: this.gadgetSprite,
+          y: 282,
+          duration: 1200,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+
+        // Barra de energía del invento
+        const barBg = this.add.graphics().setDepth(12);
+        barBg.fillStyle(0x0F172A, 0.92);
+        barBg.lineStyle(3.5, 0x84CC16, 1);
+        barBg.fillRoundedRect(905, 412, 240, 34, 14);
+        barBg.strokeRoundedRect(905, 412, 240, 34, 14);
+
+        this.energyBarFill = this.add.graphics().setDepth(13);
+        this.energyLabel = this.add.text(1025, 429, 'ENERGÍA: 0%', {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: '16px',
+          fontStyle: 'bold',
+          color: '#FFFFFF',
+        }).setOrigin(0.5).setDepth(14);
+
+        // Bandeja inferior de piezas/módulos de palabras
+        const trayG = this.add.graphics().setDepth(10);
+        trayG.fillStyle(0x1E293B, 0.92);
+        trayG.lineStyle(4.5, 0x0F172A, 1);
+        trayG.fillRoundedRect(34, 468, 1212, 224, 28);
+        trayG.strokeRoundedRect(34, 468, 1212, 224, 28);
+
+        this.add.text(64, 484, '🔧 PIEZAS DEL INVENTO — Toca o arrastra la pieza correcta a las ranuras', {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: '19px',
+          fontStyle: 'bold',
+          color: '#BEF264',
+        }).setDepth(11);
+
+        // Botón Pista abajo derecha dentro de la bandeja
+        this.makePillBtn(1144, 496, 140, 42, '🔍 Pista', 0xFDE047, '#0F172A', () => this.showHint(), 19).setDepth(14);
+      }
+
+      createTopHUD() {
+        const bar = this.add.graphics().setDepth(20);
+        bar.fillStyle(0x0F172A, 0.88);
+        bar.fillRect(0, 0, 1280, 68);
+
+        this.makePillBtn(78, 34, 122, 44, '🏠 Portal', 0xFFFFFF, '#0F172A', () => {
+          window.location.href = '../../index.html';
+        }, 18).setDepth(22);
+
+        this.add.text(158, 34, '🧪 Laboratorio Chiflado', {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: '25px',
+          fontStyle: 'bold',
+          color: '#A3E635',
+        }).setOrigin(0, 0.5).setDepth(22);
+
+        const phases = [
+          { n: 1, x: 528, w: 132, lbl: 'F1 · Sílabas' },
+          { n: 2, x: 676, w: 146, lbl: 'F2 · Ortografía' },
+          { n: 3, x: 834, w: 152, lbl: 'F3 · Acentuación' },
+        ];
+        phases.forEach((p) => {
+          this.phaseBtns[p.n] = this.makePillBtn(p.x, 34, p.w, 42, p.lbl, 0xFFFFFF, '#0F172A', () => {
+            this.setPhase(p.n);
+          }, 16).setDepth(22);
+        });
+
+        this.galleryBtn = this.makePillBtn(1002, 34, 134, 42, `🏆 ${unlockedGadgets.size}/12`, 0xFDE047, '#0F172A', () => {
+          this.openGallery();
+        }, 17).setDepth(22);
+
+        this.voiceBtn = this.makePillBtn(1112, 34, 52, 42, '🗣️', 0x67E8F9, '#0F172A', () => {
+          voiceOn = !voiceOn;
+          this.voiceBtn.labelText.setText(voiceOn ? '🗣️' : '🔇');
+          this.voiceBtn.setBgColor(voiceOn ? 0x67E8F9 : 0xFFFFFF);
+          if (!voiceOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+        }, 20).setDepth(22);
+
+        this.soundBtn = this.makePillBtn(1170, 34, 50, 42, '🔊', 0xBEF264, '#0F172A', () => {
+          soundOn = !soundOn;
+          this.soundBtn.labelText.setText(soundOn ? '🔊' : '🔇');
+          this.soundBtn.setBgColor(soundOn ? 0xBEF264 : 0xFFFFFF);
+        }, 19).setDepth(22);
+
+        this.makePillBtn(1228, 34, 50, 42, '⛶', 0xFFFFFF, '#0F172A', () => {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+          else document.exitFullscreen?.().catch(() => {});
+        }, 20).setDepth(22);
+      }
+
+      makePillBtn(x, y, w, h, label, fillColor, textColor, onClick, fontSize = 18) {
+        const cont = this.add.container(x, y);
+        const bg = this.add.graphics();
+        let col = fillColor;
+        const draw = (c, pressed = false) => {
+          bg.clear();
+          bg.fillStyle(0x0F172A, 1);
+          bg.fillRoundedRect(-w / 2, -h / 2 + 4, w, h, 14);
+          bg.fillStyle(c, 1);
+          bg.lineStyle(3, 0x0F172A, 1);
+          bg.fillRoundedRect(-w / 2, -h / 2 + (pressed ? 3 : 0), w, h, 14);
+          bg.strokeRoundedRect(-w / 2, -h / 2 + (pressed ? 3 : 0), w, h, 14);
+        };
+        draw(col, false);
+
+        const txt = this.add.text(0, 0, label, {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: `${fontSize}px`,
+          fontStyle: 'bold',
+          color: textColor,
+        }).setOrigin(0.5);
+
+        cont.add([bg, txt]);
+        cont.setSize(w, h);
+        cont.setInteractive({ useHandCursor: true });
+        cont.on('pointerdown', () => { draw(col, true); txt.y = 3; });
+        cont.on('pointerup', () => { draw(col, false); txt.y = 0; onClick(); });
+        cont.on('pointerout', () => { draw(col, false); txt.y = 0; });
+
+        cont.labelText = txt;
+        cont.setBgColor = (nc) => { col = nc; draw(col, false); };
+        return cont;
+      }
+
+      // -----------------------------------------------------------------------
+      // Flujo de Fases e Inventos
+      // -----------------------------------------------------------------------
+      setPhase(phaseNum) {
+        this.phase = phaseNum;
+        this.invIndex = 0;
+        this.phaseCompleteModal.setVisible(false);
+        for (let i = 1; i <= 3; i++) {
+          this.phaseBtns[i].setBgColor(i === phaseNum ? 0xA3E635 : 0xFFFFFF);
+        }
+        this.loadInvention();
+      }
+
+      updateEnergyBar(pct) {
+        this.energyBarFill.clear();
+        if (pct > 0) {
+          this.energyBarFill.fillStyle(pct >= 100 ? 0x39FF14 : 0x22D3EE, 1);
+          this.energyBarFill.fillRoundedRect(909, 416, Math.round(232 * (pct / 100)), 26, 10);
+        }
+        this.energyLabel.setText(`ENERGÍA: ${pct}%`);
+      }
+
+      loadInvention() {
+        this.locked = false;
+        this.filledCount = 0;
+        this.feedbackText.setText('');
+        this.updateEnergyBar(0);
+
+        const phaseObj = PHASES[this.phase];
+        const inv = phaseObj.inventions[this.invIndex];
+
+        this.invTitleText.setText(`🧪 ${phaseObj.name} · Invento ${this.invIndex + 1} de 5 · ${inv.title}`);
+        this.promptText.setText(inv.prompt);
+        speakText(`${inv.title}. ${inv.prompt}`);
+
+        // Reiniciar 3 ranuras
+        this.slotBoxes.forEach((sb, idx) => {
+          sb.filled = false;
+          sb.drawSlot(false);
+          sb.lbl.setText(`${idx + 1}`).setColor('#64748B').setFontSize('30px');
+        });
+
+        // Invento chiflado entra por el portal con efecto pop
+        this.gadgetSprite.setTexture(inv.gadget).setScale(0.1).setAlpha(0.55);
+        this.tweens.add({
+          targets: this.gadgetSprite,
+          scale: 0.78,
+          duration: 450,
+          ease: 'Back.easeOut',
+        });
+
+        // Crear módulos arrastrables/tocables mezclados
+        this.moduleCards.forEach((m) => m.destroy());
+        this.moduleCards = [];
+
+        const allWords = Phaser.Utils.Array.Shuffle([...inv.targets, ...inv.distractors]);
+        const count = allWords.length;
+        const totalSpan = Math.min(1080, count * 195);
+        const startX = 640 - totalSpan / 2 + (totalSpan / count) / 2;
+        const stepX = totalSpan / count;
+
+        allWords.forEach((word, i) => {
+          const homeX = startX + i * stepX;
+          const homeY = 602;
+          const card = this.createModuleCard(word, homeX, homeY);
+          this.moduleCards.push(card);
+        });
+      }
+
+      createModuleCard(word, homeX, homeY) {
+        const cont = this.add.container(homeX, homeY).setDepth(18);
+        const w = 164, h = 84;
+        const bg = this.add.graphics();
+        const drawCard = (fill = 0x38BDF8, border = 0x0F172A) => {
+          bg.clear();
+          bg.fillStyle(0x0F172A, 1);
+          bg.fillRoundedRect(-w / 2, -h / 2 + 5, w, h, 18);
+          bg.fillStyle(fill, 1);
+          bg.lineStyle(3.5, border, 1);
+          bg.fillRoundedRect(-w / 2, -h / 2, w, h, 18);
+          bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 18);
+          // Remaches sci-fi en las esquinas
+          bg.fillStyle(0xFFFFFF, 0.55);
+          bg.fillCircle(-w / 2 + 14, -h / 2 + 14, 4);
+          bg.fillCircle(w / 2 - 14, -h / 2 + 14, 4);
+        };
+        drawCard(0xE0F2FE, 0x0F172A);
+
+        const fontSize = word.length > 7 ? '22px' : '27px';
+        const txt = this.add.text(0, 2, word, {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize,
+          fontStyle: 'bold',
+          color: '#0F172A',
+        }).setOrigin(0.5);
+
+        cont.add([bg, txt]);
+        cont.setSize(w, h);
+        cont.setInteractive({ useHandCursor: true, draggable: true });
+        cont.wordValue = word;
+        cont.homeX = homeX;
+        cont.homeY = homeY;
+        cont.drawCard = drawCard;
+        cont.used = false;
+
+        let wasDragged = false;
+        cont.on('pointerdown', () => {
+          if (this.locked || cont.used) return;
+          wasDragged = false;
+          cont.setDepth(35);
+          this.tweens.add({ targets: cont, scale: 1.08, duration: 80 });
+        });
+
+        cont.on('dragstart', () => {
+          if (this.locked || cont.used) return;
+          wasDragged = true;
+        });
+
+        cont.on('drag', (pointer, dragX, dragY) => {
+          if (this.locked || cont.used) return;
+          cont.x = dragX;
+          cont.y = dragY;
+        });
+
+        cont.on('dragend', () => {
+          if (this.locked || cont.used) return;
+          cont.setDepth(18);
+          this.tweens.add({ targets: cont, scale: 1, duration: 90 });
+          // Si se soltó cerca del panel de ranuras, evaluar
+          if (cont.y < 435 && cont.x > 280 && cont.x < 880) {
+            this.tryInstallModule(cont);
+          } else {
+            this.tweens.add({ targets: cont, x: cont.homeX, y: cont.homeY, duration: 220, ease: 'Back.easeOut' });
+          }
+        });
+
+        cont.on('pointerup', () => {
+          if (this.locked || cont.used) return;
+          if (!wasDragged) {
+            this.tweens.add({ targets: cont, scale: 1, duration: 80 });
+            this.tryInstallModule(cont);
+          }
+        });
+
+        return cont;
+      }
+
+      tryInstallModule(card) {
+        const phaseObj = PHASES[this.phase];
+        const inv = phaseObj.inventions[this.invIndex];
+        const word = card.wordValue;
+        const slot = this.slotBoxes[this.filledCount];
+        if (!slot) return;
+
+        let isCorrect = false;
+        if (phaseObj.mode === 'order') {
+          isCorrect = word === inv.targets[this.filledCount];
+        } else {
+          isCorrect = inv.targets.includes(word);
+        }
+
+        if (isCorrect) {
+          card.used = true;
+          card.disableInteractive();
+          sfxSnap(this.filledCount);
+
+          this.tweens.add({
+            targets: card,
+            x: slot.x,
+            y: slot.y,
+            scale: 0.86,
+            alpha: 0,
+            duration: 210,
+            onComplete: () => card.setVisible(false),
+          });
+
+          slot.filled = true;
+          slot.drawSlot(true);
+          slot.lbl.setText(word).setColor('#FEF08A').setFontSize(word.length > 7 ? '20px' : '24px');
+
+          this.sparkEmitter.emitParticleAt(slot.x, slot.y, 14);
+          this.filledCount++;
+          const pct = Math.round((this.filledCount / 3) * 100);
+          this.updateEnergyBar(pct);
+          this.gadgetSprite.setAlpha(0.55 + this.filledCount * 0.15);
+
+          this.tweens.add({ targets: this.profSprite, y: 285, duration: 150, yoyo: true });
+          this.feedbackText.setColor('#047857').setText(`⚡ ¡Pieza «${word}» conectada! (${this.filledCount}/3)`);
+
+          if (this.filledCount === 3) {
+            this.completeInvention();
+          }
+        } else {
+          // Cortocircuito cómico (sin penalizar ni borrar lo logrado)
+          sfxZap();
+          this.zapEmitter.emitParticleAt(card.x, card.y, 14);
+          this.cameras.main.shake(180, 0.008);
+          card.drawCard(0xFECDD3, 0xE11D48);
+          this.tweens.add({
+            targets: card,
+            x: card.homeX,
+            y: card.homeY,
+            duration: 280,
+            ease: 'Back.easeOut',
+            onComplete: () => card.drawCard(0xE0F2FE, 0x0F172A),
+          });
+
+          this.tweens.add({ targets: this.profSprite, x: 158, duration: 60, yoyo: true, repeat: 3 });
+          const msg = phaseObj.mode === 'order'
+            ? `⚡ ¡Cortocircuito! «${word}» no va en la ranura ${this.filledCount + 1}.`
+            : `⚡ ¡Cortocircuito! «${word}» no sirve para este invento.`;
+          this.feedbackText.setColor('#BE123C').setText(msg);
+          speakText('¡Cortocircuito! Prueba otra pieza.');
+        }
+      }
+
+      completeInvention() {
+        this.locked = true;
+        const inv = PHASES[this.phase].inventions[this.invIndex];
+        unlockedGadgets.add(inv.gadget);
+        saveUnlocked();
+        this.galleryBtn.labelText.setText(`🏆 ${unlockedGadgets.size}/12`);
+
+        sfxPortalWin();
+        this.sparkEmitter.emitParticleAt(1025, 295, 32);
+        this.confettiEmitter.explode(70);
+
+        this.tweens.add({
+          targets: this.gadgetSprite,
+          scale: 0.96,
+          angle: 12,
+          duration: 260,
+          yoyo: true,
+          repeat: 2,
+          onComplete: () => { this.gadgetSprite.angle = 0; },
+        });
+
+        this.feedbackText.setColor('#047857').setText(`🎉 ¡${inv.title} funcionando al 100%!`);
+        speakText(`¡Genial! Has construido ${inv.title}.`);
+
+        this.time.delayedCall(2000, () => {
+          if (this.invIndex < 4) {
+            this.invIndex++;
+            this.loadInvention();
+          } else {
+            this.showPhaseComplete();
+          }
+        });
+      }
+
+      showHint() {
+        const inv = PHASES[this.phase].inventions[this.invIndex];
+        this.feedbackText.setColor('#B45309').setText(`💡 ${inv.hint}`);
+        speakText(inv.hint);
+      }
+
+      // -----------------------------------------------------------------------
+      // Modal de Fase Completada y Galería de Inventos
+      // -----------------------------------------------------------------------
+      createPhaseCompleteModal() {
+        this.phaseCompleteModal = this.add.container(0, 0).setDepth(75).setVisible(false);
+        const dim = this.add.rectangle(640, 360, 1280, 720, 0x0F172A, 0.78).setInteractive();
+        const box = this.add.graphics();
+        box.fillStyle(0xFFFFFF, 1);
+        box.lineStyle(5, 0x84CC16, 1);
+        box.fillRoundedRect(340, 175, 600, 360, 30);
+        box.strokeRoundedRect(340, 175, 600, 360, 30);
+
+        this.pcTitle = this.add.text(640, 245, '🎉 ¡FASE COMPLETADA!', {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: '38px',
+          fontStyle: 'bold',
+          color: '#0F172A',
+        }).setOrigin(0.5);
+
+        this.pcSub = this.add.text(640, 315, '', {
+          fontFamily: 'Nunito, sans-serif',
+          fontSize: '21px',
+          fontStyle: 'bold',
+          color: '#334155',
+          align: 'center',
+          wordWrap: { width: 510 },
+        }).setOrigin(0.5);
+
+        this.pcNextBtn = this.makePillBtn(640, 445, 290, 62, '🚀 Siguiente Fase ➜', 0xA3E635, '#0F172A', () => {
+          this.setPhase(this.phase < 3 ? this.phase + 1 : 1);
+        }, 24);
+
+        this.phaseCompleteModal.add([dim, box, this.pcTitle, this.pcSub, this.pcNextBtn]);
+      }
+
+      showPhaseComplete() {
+        this.confettiEmitter.explode(120);
+        if (this.phase < 3) {
+          this.pcTitle.setText(`🎉 ¡FASE ${this.phase} COMPLETADA!`);
+          this.pcSub.setText('¡Eres un genio del laboratorio! Los 5 inventos funcionan a toda potencia.');
+          this.pcNextBtn.labelText.setText(`🚀 Ir a la Fase ${this.phase + 1} ➜`);
+        } else {
+          this.pcTitle.setText('🏆 ¡CIENTÍFICO SUPREMO!');
+          this.pcSub.setText('¡Has completado las 3 fases y construido los 15 inventos chiflados del universo!');
+          this.pcNextBtn.labelText.setText('🔄 Jugar desde Fase 1');
+        }
+        this.phaseCompleteModal.setVisible(true);
+        speakText(this.pcTitle.text);
+      }
+
+      createGalleryModal() {
+        this.galleryModal = this.add.container(0, 0).setDepth(75).setVisible(false);
+        const dim = this.add.rectangle(640, 360, 1280, 720, 0x0F172A, 0.78).setInteractive();
+        dim.on('pointerdown', () => this.galleryModal.setVisible(false));
+
+        const panel = this.add.graphics();
+        panel.fillStyle(0xF8FAFC, 1);
+        panel.lineStyle(5, 0x22D3EE, 1);
+        panel.fillRoundedRect(170, 82, 940, 560, 28);
+        panel.strokeRoundedRect(170, 82, 940, 560, 28);
+
+        const title = this.add.text(640, 124, '🏆 Museo de Inventos Chiflados', {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: '32px',
+          fontStyle: 'bold',
+          color: '#0F172A',
+        }).setOrigin(0.5);
+
+        const closeBtn = this.makePillBtn(1062, 124, 48, 44, '✕', 0xFECDD3, '#0F172A', () => {
+          this.galleryModal.setVisible(false);
+        }, 22);
+
+        this.galleryModal.add([dim, panel, title, closeBtn]);
+        this.galleryItems = [];
+      }
+
+      openGallery() {
+        this.galleryItems.forEach((o) => o.destroy());
+        this.galleryItems = [];
+
+        ALL_GADGETS.forEach((g, i) => {
+          const col = i % 4;
+          const row = Math.floor(i / 4);
+          const cx = 305 + col * 222;
+          const cy = 228 + row * 150;
+          const has = unlockedGadgets.has(g.key);
+
+          const card = this.add.graphics();
+          card.fillStyle(has ? 0xECFCCB : 0xE2E8F0, 1);
+          card.lineStyle(3, 0x0F172A, 1);
+          card.fillRoundedRect(cx - 96, cy - 60, 192, 124, 18);
+          card.strokeRoundedRect(cx - 96, cy - 60, 192, 124, 18);
+
+          const img = this.add.image(cx, cy - 10, g.key).setScale(0.32);
+          if (!has) img.setTint(0x0F172A).setAlpha(0.25);
+
+          const txt = this.add.text(cx, cy + 44, has ? g.name : '???', {
+            fontFamily: 'Fredoka, sans-serif',
+            fontSize: '14px',
+            fontStyle: 'bold',
+            color: '#0F172A',
+          }).setOrigin(0.5);
+
+          this.galleryModal.add([card, img, txt]);
+          this.galleryItems.push(card, img, txt);
+        });
+
+        this.galleryModal.setVisible(true);
+      }
+    }
+
+    new Phaser.Game({
+      type: Phaser.AUTO,
+      parent: 'game-container',
+      width: 1280,
+      height: 720,
+      backgroundColor: '#0F172A',
+      scale: {
+        mode: Phaser.Scale.FIT,
+        autoCenter: Phaser.Scale.CENTER_BOTH,
+      },
+      scene: [LabScene],
+    });
+  </script>
+</body>
+</html>

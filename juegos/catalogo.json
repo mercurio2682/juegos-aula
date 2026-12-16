@@ -1,4 +1,13 @@
 {
+  "laboratorio-chiflado": {
+    "title": "Laboratorio Chiflado",
+    "description": "Construye 15 inventos chiflados de ciencia ficción montando sílabas, ortografía y acentuación en 3 fases progresivas.",
+    "asignatura": "Lengua",
+    "curso": "5.º Primaria",
+    "emoji": "🧪",
+    "color": "#84cc16",
+    "enConstruccion": false
+  },
   "la-tienda-de-los-euros": {
     "title": "La Tienda de los Euros",
     "description": "Videojuego en Phaser 3 con escenario 3D ilustrado y física real de monedas y billetes de euro en 3 niveles para 2.º de Primaria.",
