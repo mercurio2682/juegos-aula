@@ -150,38 +150,46 @@
       { key: 'prod_dino',    name: 'Dinosaurio T-Rex' },
     ];
 
+    const CUSTOMER_KEYS = [
+      'cliente_capi',
+      'cliente_zorro',
+      'cliente_conejo',
+      'cliente_panda',
+      'cliente_gato',
+    ];
+
     const LEVELS = {
       1: {
         wallet: [100, 200, 500, 1000],
         items: [
-          { key: 'prod_manzana', name: 'Manzana roja', cents: 300 },
-          { key: 'prod_helado',  name: 'Helado doble', cents: 400 },
-          { key: 'prod_osito',   name: 'Osito de peluche', cents: 600 },
-          { key: 'prod_balon',   name: 'Balón de fútbol', cents: 700 },
-          { key: 'prod_mochila', name: 'Mochila escolar', cents: 800 },
-          { key: 'prod_dino',    name: 'Dinosaurio', cents: 900 },
+          { key: 'prod_manzana', art: 'una', name: 'Manzana roja', cents: 300 },
+          { key: 'prod_helado',  art: 'un',  name: 'Helado doble', cents: 400 },
+          { key: 'prod_osito',   art: 'un',  name: 'Osito de peluche', cents: 600 },
+          { key: 'prod_balon',   art: 'un',  name: 'Balón de fútbol', cents: 700 },
+          { key: 'prod_mochila', art: 'una', name: 'Mochila escolar', cents: 800 },
+          { key: 'prod_dino',    art: 'un',  name: 'Dinosaurio', cents: 900 },
         ]
       },
       2: {
         wallet: [100, 200, 500, 1000],
         items: [
-          { key: 'prod_osito',   name: 'Osito gigante', cents: 1200 },
-          { key: 'prod_balon',   name: 'Balón pro', cents: 1400 },
-          { key: 'prod_mochila', name: 'Mochila escolar', cents: 1600 },
-          { key: 'prod_dino',    name: 'Dinosaurio T-Rex', cents: 1800 },
-          { key: 'prod_helado',  name: 'Caja de helados', cents: 1300 },
-          { key: 'prod_manzana', name: 'Cesta de fruta', cents: 1500 },
+          { key: 'prod_osito',   art: 'un',  name: 'Osito gigante', cents: 1200 },
+          { key: 'prod_balon',   art: 'un',  name: 'Balón pro', cents: 1400 },
+          { key: 'prod_mochila', art: 'una', name: 'Mochila escolar', cents: 1600 },
+          { key: 'prod_dino',    art: 'un',  name: 'Dinosaurio T-Rex', cents: 1800 },
+          { key: 'prod_helado',  art: 'una', name: 'Caja de helados', cents: 1300 },
+          { key: 'prod_manzana', art: 'una', name: 'Cesta de fruta', cents: 1500 },
         ]
       },
       3: {
         wallet: [50, 100, 200, 500],
         items: [
-          { key: 'prod_manzana', name: 'Manzana roja', cents: 150 },
-          { key: 'prod_helado',  name: 'Helado doble', cents: 250 },
-          { key: 'prod_osito',   name: 'Osito de peluche', cents: 350 },
-          { key: 'prod_balon',   name: 'Balón de fútbol', cents: 450 },
-          { key: 'prod_mochila', name: 'Mochila escolar', cents: 650 },
-          { key: 'prod_dino',    name: 'Dinosaurio', cents: 750 },
+          { key: 'prod_manzana', art: 'una', name: 'Manzana roja', cents: 150 },
+          { key: 'prod_helado',  art: 'un',  name: 'Helado doble', cents: 250 },
+          { key: 'prod_osito',   art: 'un',  name: 'Osito de peluche', cents: 350 },
+          { key: 'prod_balon',   art: 'un',  name: 'Balón de fútbol', cents: 450 },
+          { key: 'prod_mochila', art: 'una', name: 'Mochila escolar', cents: 650 },
+          { key: 'prod_dino',    art: 'un',  name: 'Dinosaurio', cents: 750 },
         ]
       }
     };
@@ -207,6 +215,7 @@
         this.roundLocked = false;
         this.currentItem = null;
         this.lastItemName = '';
+        this.lastCustomerKey = '';
         this.trayItems = [];
         this.walletGroup = [];
         this.levelBtns = {};
@@ -216,6 +225,9 @@
         this.load.image('bg', 'assets/tienda_bg.jpg');
         this.load.image('cliente_capi', 'assets/cliente_capi.png');
         this.load.image('cliente_zorro', 'assets/cliente_zorro.png');
+        this.load.image('cliente_conejo', 'assets/cliente_conejo.png');
+        this.load.image('cliente_panda', 'assets/cliente_panda.png');
+        this.load.image('cliente_gato', 'assets/cliente_gato.png');
         this.load.image('prod_manzana', 'assets/prod_manzana.png');
         this.load.image('prod_helado', 'assets/prod_helado.png');
         this.load.image('prod_balon', 'assets/prod_balon.png');
@@ -467,7 +479,7 @@
         // Botón altavoz para repetir la voz
         const spk = this.makePillButton(782, 126, 44, 44, '🔊', 0xFEF08A, '#2D1B4E', () => {
           if (this.currentItem) {
-            speakText(`Hola, quiero ${this.currentItem.name}. Cuesta ${spokenCents(this.currentItem.cents)}.`);
+            speakText(`Hola, quiero ${this.currentItem.art} ${this.currentItem.name}. Cuesta ${spokenCents(this.currentItem.cents)}.`);
           }
         }, 20);
         spk.setDepth(16);
@@ -888,8 +900,10 @@
         this.lastItemName = pick.name;
         this.currentItem = pick;
 
-        // Alternar cliente ilustrado 3D con entrada animada
-        const custKey = this.sales % 2 === 0 ? 'cliente_capi' : 'cliente_zorro';
+        // Elegir cliente Toon 3D al azar sin repetir el anterior
+        const pool = CUSTOMER_KEYS.filter((k) => k !== this.lastCustomerKey);
+        const custKey = Phaser.Utils.Array.GetRandom(pool);
+        this.lastCustomerKey = custKey;
         this.customerSprite.setTexture(custKey);
         this.customerSprite.x = -120;
         this.tweens.add({
@@ -910,9 +924,9 @@
         });
         this.priceText.setText(formatCents(pick.cents));
 
-        const msg = `¡Hola! Quiero ${pick.name.toLowerCase()}. Cuesta ${formatCents(pick.cents)}.`;
+        const msg = `¡Hola! Quiero ${pick.art} ${pick.name.toLowerCase()}. Cuesta ${formatCents(pick.cents)}.`;
         this.speechText.setText(msg);
-        speakText(`Hola, quiero ${pick.name}. Cuesta ${spokenCents(pick.cents)}.`);
+        speakText(`Hola, quiero ${pick.art} ${pick.name}. Cuesta ${spokenCents(pick.cents)}.`);
       }
 
       showHint() {
