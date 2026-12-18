@@ -1,4 +1,13 @@
 {
+  "el-tren-de-los-numeros": {
+    "title": "El Tren de los Números",
+    "description": "Completa el vagón anterior y posterior en 3 niveles (2, 3 y 4 cifras) practicando cambios de decena, centena y millar.",
+    "asignatura": "Matemáticas",
+    "curso": "Primaria",
+    "emoji": "🚂",
+    "color": "#ef4444",
+    "enConstruccion": false
+  },
   "laboratorio-chiflado": {
     "title": "Laboratorio Chiflado",
     "description": "Construye 15 inventos chiflados de ciencia ficción montando sílabas, ortografía y acentuación en 3 fases progresivas.",

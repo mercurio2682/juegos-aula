@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>El Tren de los Números</title>
+  <meta name="description" content="Completa el vagón anterior y posterior en 3 niveles (2, 3 y 4 cifras) practicando cambios de decena, centena y millar. Phaser 3 WebGL." />
+  <meta name="asignatura" content="Matemáticas" />
+  <meta name="curso" content="Primaria" />
+  <meta name="emoji" content="🚂" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Phaser 3 WebGL -->
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1B122B;
+      touch-action: none;
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+    }
+    #game-container {
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      display: block;
+      box-shadow: 0 20px 56px rgba(0, 0, 0, 0.55);
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <script>
+    // =========================================================================
+    // 1. AUDIO DE TREN (Silbato Choo-Choo + Aciertos) Y VOZ EN ESPAÑOL
+    // =========================================================================
+    let voiceOn = true;
+    let soundOn = true;
+    let audioCtx = null;
+
+    function getAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, dur = 0.16, type = 'triangle', vol = 0.14, delay = 0) {
+      if (!soundOn) return;
+      const ctx = getAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+    }
+
+    function sfxWhistle() {
+      // Silbato de tren alegre "Choo-Choo!"
+      playTone(587.33, 0.22, 'triangle', 0.13, 0);
+      playTone(739.99, 0.22, 'sine', 0.10, 0);
+      playTone(587.33, 0.34, 'triangle', 0.14, 0.26);
+      playTone(739.99, 0.34, 'sine', 0.11, 0.26);
+    }
+    function sfxSnap() {
+      playTone(523.25, 0.12, 'triangle', 0.15, 0);
+      playTone(783.99, 0.16, 'triangle', 0.15, 0.08);
+    }
+    function sfxError() {
+      playTone(240, 0.14, 'sawtooth', 0.09, 0);
+      playTone(185, 0.20, 'sawtooth', 0.09, 0.11);
+    }
+    function sfxWin() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 0.25, 'triangle', 0.15, i * 0.09));
+    }
+
+    function speakText(text) {
+      if (!voiceOn || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'es-ES';
+        u.rate = 0.94;
+        u.pitch = 1.06;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // 2. GENERADOR DE NÚMEROS CON CAMBIO DE DECENA, CENTENA Y MILLAR (3 NIVELES)
+    // =========================================================================
+    const LEVEL_POOLS = {
+      // Nivel 1: 2 cifras — todos cruzan decena (terminan en 0 o 9)
+      1: [19, 20, 29, 30, 39, 40, 49, 50, 59, 60, 69, 70, 79, 80, 89, 90, 99],
+      // Nivel 2: 3 cifras — cruzan decena y centena
+      2: [100, 109, 110, 199, 200, 299, 300, 309, 310, 399, 400, 499, 500, 599, 600, 699, 700, 799, 800, 899, 900, 999],
+      // Nivel 3: 4 cifras — cruzan decena, centena y millar
+      3: [1000, 1099, 1100, 1999, 2000, 2499, 2500, 2999, 3000, 3499, 3500, 3999, 4000, 4999, 5000, 5999, 6000, 6999, 7000, 7999, 8000, 8999, 9000],
+    };
+
+    function formatNum(n) {
+      return n >= 1000 ? n.toLocaleString('es-ES') : String(n);
+    }
+
+    function buildSmartDistractors(n, level) {
+      const prev = n - 1;
+      const next = n + 1;
+      const used = new Set([n, prev, next]);
+      const candidates = [];
+
+      if (level === 1) {
+        candidates.push(n - 10, n + 10, n - 9, n + 9, n - 2, n + 2, n - 11, n + 11);
+      } else if (level === 2) {
+        candidates.push(n - 10, n + 10, n - 100, n + 100, n - 9, n + 9, n - 99, n + 99, n - 11, n + 11);
+      } else {
+        candidates.push(n - 10, n + 10, n - 100, n + 100, n - 1000, n + 1000, n - 99, n + 99, n - 901, n + 999);
+      }
+
+      const out = [];
+      for (const c of candidates) {
+        if (out.length >= 4) break;
+        if (c > 0 && !used.has(c)) {
+          used.add(c);
+          out.push(c);
+        }
+      }
+      while (out.length < 4) {
+        const c = n + Phaser.Math.Between(-15, 15);
+        if (c > 0 && !used.has(c)) {
+          used.add(c);
+          out.push(c);
+        }
+      }
+      return out;
+    }
+
+    function buildBoundaryHint(n) {
+      if (n % 1000 === 0) {
+        return `💡 ¡Cambio de millar! Al quitar 1 a ${formatNum(n)} bajamos a ${formatNum(n - 1)}. Al sumar 1 es ${formatNum(n + 1)}.`;
+      }
+      if (n % 1000 === 999) {
+        return `💡 ¡Cambio de millar! Al sumar 1 a ${formatNum(n)} subimos a ${formatNum(n + 1)}. Al quitar 1 es ${formatNum(n - 1)}.`;
+      }
+      if (n % 100 === 0) {
+        return `💡 ¡Cambio de centena! Al quitar 1 a ${formatNum(n)} bajamos a ${formatNum(n - 1)}. Al sumar 1 es ${formatNum(n + 1)}.`;
+      }
+      if (n % 100 === 99) {
+        return `💡 ¡Cambio de centena! Al sumar 1 a ${formatNum(n)} subimos a ${formatNum(n + 1)}. Al quitar 1 es ${formatNum(n - 1)}.`;
+      }
+      if (n % 10 === 0) {
+        return `💡 ¡Cambio de decena! Antes de ${formatNum(n)} viene el acabado en 9 (${formatNum(n - 1)}). Después va ${formatNum(n + 1)}.`;
+      }
+      return `💡 ¡Cambio de decena! Después de ${formatNum(n)} sube la decena a ${formatNum(n + 1)}. Antes va ${formatNum(n - 1)}.`;
+    }
+
+    const STORAGE_KEY = 'tren_numeros_tickets_v1';
+    let totalTrainsSolved = 0;
+    try { totalTrainsSolved = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10) || 0; } catch (_) {}
+    function saveProgress() {
+      try { localStorage.setItem(STORAGE_KEY, String(totalTrainsSolved)); } catch (_) {}
+    }
+
+    // =========================================================================
+    // 3. ESCENA PRINCIPAL PHASER 3 WEBGL
+    // =========================================================================
+    class TrainScene extends Phaser.Scene {
+      constructor() {
+        super('TrainScene');
+        this.level = 1;
+        this.roundInLevel = 0;
+        this.targetNum = 30;
+        this.lastNum = -1;
+        this.prevFilled = false;
+        this.nextFilled = false;
+        this.locked = false;
+        this.selectedCard = null;
+        this.cards = [];
+        this.levelBtns = {};
+      }
+
+      preload() {
+        this.load.image('estacion_bg', 'assets/estacion_bg.jpg');
+        this.load.image('locomotora', 'assets/locomotora.png');
+        this.load.image('maquinista', 'assets/maquinista.png');
+      }
+
+      create() {
+        this.createVfxTextures();
+
+        // 1. Fondo 3D Toon de la estación de tren
+        const bg = this.add.image(640, 360, 'estacion_bg');
+        const sc = Math.max(1280 / bg.width, 720 / bg.height);
+        bg.setScale(sc);
+
+        // 2. Osito Maquinista apoyado detrás del panel inferior (sin corte visible)
+        this.conductor = this.add.image(132, 372, 'maquinista').setScale(0.62).setDepth(9);
+        this.tweens.add({
+          targets: this.conductor,
+          y: 364,
+          duration: 1350,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+
+        // 3. Bocadillo del maquinista (con botón Oír separado sin tapar texto)
+        this.createSpeechBubble();
+
+        // 4. Emisor de vapor de la locomotora
+        this.steamEmitter = this.add.particles(0, 0, 'steam_puff', {
+          speedY: { min: -70, max: -30 },
+          speedX: { min: 15, max: 55 },
+          scale: { start: 0.45, end: 1.55 },
+          alpha: { start: 0.85, end: 0 },
+          lifespan: 1400,
+          frequency: 260,
+        }).setDepth(11);
+
+        // 5. Tren animado completo (Locomotora 3D + Vagón Anterior + Vagón Central + Vagón Posterior)
+        this.createTrainContainer();
+
+        // 6. Andén inferior con las 6 placas de números arrastrables/tocables
+        this.createDockPanel();
+
+        // 7. HUD Superior
+        this.createTopHUD();
+
+        // 8. Partículas WebGL (chispas y confeti)
+        this.sparkEmitter = this.add.particles(0, 0, 'star_spark', {
+          speed: { min: 110, max: 260 },
+          angle: { min: 0, max: 360 },
+          scale: { start: 0.9, end: 0 },
+          lifespan: 650,
+          emitting: false,
+        }).setDepth(45);
+
+        this.confettiEmitter = this.add.particles(0, 0, 'confetti_sq', {
+          x: { min: 140, max: 1140 },
+          y: -10,
+          speedY: { min: 190, max: 390 },
+          speedX: { min: -120, max: 120 },
+          rotate: { min: 0, max: 360 },
+          lifespan: 2200,
+          tint: [0xFF6B6B, 0xFFD93D, 0x4ECDC4, 0xFF85A1, 0x54C6EB, 0xA78BFA],
+          emitting: false,
+        }).setDepth(60);
+
+        this.setLevel(1);
+      }
+
+      createVfxTextures() {
+        const st = this.textures.createCanvas('steam_puff', 48, 48);
+        const sc = st.getContext();
+        const sg = sc.createRadialGradient(24, 24, 4, 24, 24, 22);
+        sg.addColorStop(0, 'rgba(255,255,255,0.95)');
+        sg.addColorStop(1, 'rgba(255,255,255,0)');
+        sc.fillStyle = sg;
+        sc.fillRect(0, 0, 48, 48);
+        st.refresh();
+
+        const sp = this.textures.createCanvas('star_spark', 28, 28);
+        const spc = sp.getContext();
+        spc.fillStyle = '#FFD93D';
+        spc.strokeStyle = '#2D1B4E';
+        spc.lineWidth = 2;
+        spc.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? 12 : 5;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          const x = 14 + Math.cos(a) * r;
+          const y = 14 + Math.sin(a) * r;
+          if (i === 0) spc.moveTo(x, y); else spc.lineTo(x, y);
+        }
+        spc.closePath();
+        spc.fill();
+        spc.stroke();
+        sp.refresh();
+
+        const cf = this.textures.createCanvas('confetti_sq', 14, 10);
+        const cfc = cf.getContext();
+        cfc.fillStyle = '#FFFFFF';
+        cfc.fillRect(0, 0, 14, 10);
+        cf.refresh();
+      }
+
+      createSpeechBubble() {
+        const g = this.add.graphics().setDepth(13);
+        g.fillStyle(0xFFFFFF, 0.96);
+        g.lineStyle(4, 0x2D1B4E, 1);
+        g.fillRoundedRect(262, 86, 750, 96, 24);
+        g.strokeRoundedRect(262, 86, 750, 96, 24);
+        g.fillTriangle(264, 134, 232, 152, 264, 164);
+        g.lineBetween(264, 134, 232, 152);
+        g.lineBetween(232, 152, 264, 164);
+
+        this.speechText = this.add.text(286, 102, '', {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: '23px',
+          fontStyle: 'bold',
+          color: '#2D1B4E',
+          wordWrap: { width: 590 },
+        }).setDepth(14);
+
+        this.feedbackText = this.add.text(286, 148, '', {
+          fontFamily: 'Nunito, sans-serif',
+          fontSize: '16px',
+          fontStyle: 'bold',
+          color: '#B91C1C',
+          wordWrap: { width: 590 },
+        }).setDepth(14);
+
+        this.makePillBtn(950, 134, 96, 46, '🔊 Oír', 0xFEF08A, '#2D1B4E', () => {
+          const prev = voiceOn;
+          voiceOn = true;
+          speakText(`Busca el número anterior y el posterior a ${this.targetNum}.`);
+          voiceOn = prev;
+        }, 19).setDepth(15);
+      }
+
+      createTrainContainer() {
+        // Contenedor del tren completo para animar entrada y salida por las vías
+        this.trainContainer = this.add.container(640, 340).setDepth(12);
+
+        // Enganches metálicos entre locomotora y los 3 vagones
+        const couplers = this.add.graphics();
+        couplers.lineStyle(10, 0x1E293B, 1);
+        couplers.lineBetween(-210, 42, 460, 42);
+        this.trainContainer.add(couplers);
+
+        // Locomotora 3D a la izquierda del tren
+        this.locoSprite = this.add.image(-295, -2, 'locomotora').setScale(0.68);
+        this.trainContainer.add(this.locoSprite);
+
+        // 3 Vagones: ANTERIOR (-1), CENTRAL (objetivo), POSTERIOR (+1)
+        this.prevWagon = this.createWagon(-68, 0, 'ANTERIOR (-1)', 0xDBEAFE, 0x3B82F6, true, 'prev');
+        this.centerWagon = this.createWagon(166, 0, 'NÚMERO', 0xFFD93D, 0xD97706, false, 'center');
+        this.nextWagon = this.createWagon(400, 0, 'POSTERIOR (+1)', 0xD1FAE5, 0x10B981, true, 'next');
+
+        this.trainContainer.add([this.prevWagon.cont, this.centerWagon.cont, this.nextWagon.cont]);
+      }
+
+      createWagon(x, y, tagText, bodyColor, roofColor, isInteractive, slotType) {
+        const cont = this.add.container(x, y);
+        const w = 198, h = 128;
+        const bg = this.add.graphics();
+
+        const draw = (filled = false, highlight = false) => {
+          bg.clear();
+          // Ruedas cartoon
+          [-56, 56].forEach((wx) => {
+            bg.fillStyle(0x1E293B, 1);
+            bg.fillCircle(wx, h / 2 + 12, 22);
+            bg.fillStyle(0xF59E0B, 1);
+            bg.fillCircle(wx, h / 2 + 12, 10);
+          });
+          // Cuerpo del vagón
+          bg.fillStyle(highlight ? 0xFEF08A : (filled ? 0xFFFFFF : bodyColor), 1);
+          bg.lineStyle(4.5, highlight ? 0xEA580C : 0x2D1B4E, 1);
+          bg.fillRoundedRect(-w / 2, -h / 2, w, h, 20);
+          bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 20);
+          // Techo de color
+          bg.fillStyle(roofColor, 1);
+          bg.fillRoundedRect(-w / 2 - 4, -h / 2 - 12, w + 8, 28, 12);
+          bg.strokeRoundedRect(-w / 2 - 4, -h / 2 - 12, w + 8, 28, 12);
+        };
+        draw(false, false);
+
+        const tag = this.add.text(0, -h / 2 + 2, tagText, {
+          fontFamily: 'Nunito, sans-serif',
+          fontSize: '14px',
+          fontStyle: 'bold',
+          color: '#FFFFFF',
+        }).setOrigin(0.5);
+
+        const numTxt = this.add.text(0, 14, isInteractive ? '?' : '30', {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: '46px',
+          fontStyle: 'bold',
+          color: isInteractive ? '#64748B' : '#2D1B4E',
+        }).setOrigin(0.5);
+
+        cont.add([bg, tag, numTxt]);
+
+        if (isInteractive) {
+          cont.setSize(w, h);
+          cont.setInteractive({ useHandCursor: true });
+          cont.on('pointerdown', () => {
+            if (this.locked || !this.selectedCard) return;
+            this.tryPlaceOnWagon(this.selectedCard, slotType);
+          });
+        }
+
+        return { cont, bg, numTxt, draw, slotType, localX: x, localY: y };
+      }
+
+      createDockPanel() {
+        const g = this.add.graphics().setDepth(10);
+        g.fillGradientStyle(0x3B2A54, 0x3B2A54, 0x231638, 0x231638, 0.96);
+        g.fillRoundedRect(30, 466, 1220, 232, 28);
+        g.lineStyle(5, 0x2D1B4E, 1);
+        g.strokeRoundedRect(30, 466, 1220, 232, 28);
+
+        this.add.text(62, 484, '🎟️ VAGONES DE NÚMEROS — Arrastra (o toca) el ANTERIOR y el POSTERIOR', {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: '20px',
+          fontStyle: 'bold',
+          color: '#FFD93D',
+        }).setDepth(11);
+
+        this.makePillBtn(1148, 496, 138, 42, '🔍 Pista', 0xFEF08A, '#2D1B4E', () => this.showHint(), 19).setDepth(14);
+      }
+
+      createTopHUD() {
+        const bar = this.add.graphics().setDepth(20);
+        bar.fillStyle(0x2D1B4E, 0.86);
+        bar.fillRect(0, 0, 1280, 68);
+
+        this.makePillBtn(78, 34, 122, 44, '🏠 Portal', 0xFFFFFF, '#2D1B4E', () => {
+          window.location.href = '../../index.html';
+        }, 18).setDepth(22);
+
+        this.add.text(158, 34, '🚂 El Tren de los Números', {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: '24px',
+          fontStyle: 'bold',
+          color: '#FFD93D',
+        }).setOrigin(0, 0.5).setDepth(22);
+
+        const lvls = [
+          { n: 1, x: 534, w: 124, lbl: 'N1 · 2 cifras' },
+          { n: 2, x: 672, w: 124, lbl: 'N2 · 3 cifras' },
+          { n: 3, x: 810, w: 124, lbl: 'N3 · 4 cifras' },
+        ];
+        lvls.forEach((l) => {
+          this.levelBtns[l.n] = this.makePillBtn(l.x, 34, l.w, 42, l.lbl, 0xFFFFFF, '#2D1B4E', () => {
+            this.setLevel(l.n);
+          }, 16).setDepth(22);
+        });
+
+        this.ticketsBadge = this.makePillBtn(980, 34, 152, 42, `🎟️ ${totalTrainsSolved} trenes`, 0xFDE047, '#2D1B4E', () => {}, 17).setDepth(22);
+
+        this.voiceBtn = this.makePillBtn(1108, 34, 52, 42, '🗣️', 0x7DD3FC, '#2D1B4E', () => {
+          voiceOn = !voiceOn;
+          this.voiceBtn.labelText.setText(voiceOn ? '🗣️' : '🔇');
+          this.voiceBtn.setBgColor(voiceOn ? 0x7DD3FC : 0xFFFFFF);
+          if (!voiceOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+        }, 20).setDepth(22);
+
+        this.soundBtn = this.makePillBtn(1168, 34, 50, 42, '🔊', 0x6EE7B7, '#2D1B4E', () => {
+          soundOn = !soundOn;
+          this.soundBtn.labelText.setText(soundOn ? '🔊' : '🔇');
+          this.soundBtn.setBgColor(soundOn ? 0x6EE7B7 : 0xFFFFFF);
+        }, 19).setDepth(22);
+
+        this.makePillBtn(1228, 34, 50, 42, '⛶', 0xFFFFFF, '#2D1B4E', () => {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+          else document.exitFullscreen?.().catch(() => {});
+        }, 20).setDepth(22);
+      }
+
+      makePillBtn(x, y, w, h, label, fillColor, textColor, onClick, fontSize = 18) {
+        const cont = this.add.container(x, y);
+        const bg = this.add.graphics();
+        let col = fillColor;
+        const draw = (c, pressed = false) => {
+          bg.clear();
+          bg.fillStyle(0x1E1B4B, 1);
+          bg.fillRoundedRect(-w / 2, -h / 2 + 4, w, h, 14);
+          bg.fillStyle(c, 1);
+          bg.lineStyle(3, 0x1E1B4B, 1);
+          bg.fillRoundedRect(-w / 2, -h / 2 + (pressed ? 3 : 0), w, h, 14);
+          bg.strokeRoundedRect(-w / 2, -h / 2 + (pressed ? 3 : 0), w, h, 14);
+        };
+        draw(col, false);
+
+        const txt = this.add.text(0, 0, label, {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: `${fontSize}px`,
+          fontStyle: 'bold',
+          color: textColor,
+        }).setOrigin(0.5);
+
+        cont.add([bg, txt]);
+        cont.setSize(w, h);
+        cont.setInteractive({ useHandCursor: true });
+        cont.on('pointerdown', () => { draw(col, true); txt.y = 3; });
+        cont.on('pointerup', () => { draw(col, false); txt.y = 0; onClick(); });
+        cont.on('pointerout', () => { draw(col, false); txt.y = 0; });
+
+        cont.labelText = txt;
+        cont.setBgColor = (nc) => { col = nc; draw(col, false); };
+        return cont;
+      }
+
+      // -----------------------------------------------------------------------
+      // Lógica de Rondas, Tren y Placas de Números
+      // -----------------------------------------------------------------------
+      setLevel(lvl) {
+        this.level = lvl;
+        for (let i = 1; i <= 3; i++) {
+          this.levelBtns[i].setBgColor(i === lvl ? 0x4ECDC4 : 0xFFFFFF);
+        }
+        this.startNewTrain();
+      }
+
+      update() {
+        // Mantener el vapor saliendo siempre de la chimenea de la locomotora
+        if (this.steamEmitter && this.trainContainer) {
+          this.steamEmitter.setPosition(this.trainContainer.x - 348, this.trainContainer.y - 102);
+        }
+      }
+
+      startNewTrain() {
+        this.locked = false;
+        this.prevFilled = false;
+        this.nextFilled = false;
+        this.selectedCard = null;
+        this.feedbackText.setText('');
+
+        const pool = LEVEL_POOLS[this.level].filter((x) => x !== this.lastNum);
+        this.targetNum = Phaser.Utils.Array.GetRandom(pool);
+        this.lastNum = this.targetNum;
+
+        // Preparar los 3 vagones
+        this.centerWagon.numTxt.setText(formatNum(this.targetNum)).setFontSize(this.targetNum >= 1000 ? '38px' : '46px');
+        this.prevWagon.draw(false, false);
+        this.prevWagon.numTxt.setText('?').setColor('#64748B').setFontSize('46px');
+        this.nextWagon.draw(false, false);
+        this.nextWagon.numTxt.setText('?').setColor('#64748B').setFontSize('46px');
+
+        // Animar entrada del tren desde la derecha
+        this.trainContainer.x = 1580;
+        sfxWhistle();
+        this.tweens.add({
+          targets: this.trainContainer,
+          x: 685,
+          duration: 720,
+          ease: 'Cubic.easeOut',
+        });
+
+        const msg = `¡Pasajeros al tren! Coloca el ANTERIOR y el POSTERIOR a ${formatNum(this.targetNum)}.`;
+        this.speechText.setText(msg);
+        speakText(`Busca el número anterior y el posterior a ${this.targetNum}.`);
+
+        // Generar 6 placas (anterior, posterior + 4 distractores inteligentes)
+        this.cards.forEach((c) => c.destroy());
+        this.cards = [];
+
+        const distractors = buildSmartDistractors(this.targetNum, this.level);
+        const allNums = Phaser.Utils.Array.Shuffle([this.targetNum - 1, this.targetNum + 1, ...distractors]);
+
+        allNums.forEach((num, i) => {
+          const hx = 148 + i * 196;
+          const hy = 605;
+          const card = this.createNumberCard(num, hx, hy);
+          this.cards.push(card);
+        });
+      }
+
+      createNumberCard(num, homeX, homeY) {
+        const cont = this.add.container(homeX, homeY).setDepth(18);
+        const w = 166, h = 88;
+        const bg = this.add.graphics();
+        const draw = (fill = 0xFFFFFF, border = 0x2D1B4E) => {
+          bg.clear();
+          bg.fillStyle(0x1E1B4B, 1);
+          bg.fillRoundedRect(-w / 2, -h / 2 + 5, w, h, 20);
+          bg.fillStyle(fill, 1);
+          bg.lineStyle(4, border, 1);
+          bg.fillRoundedRect(-w / 2, -h / 2, w, h, 20);
+          bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 20);
+        };
+        draw(0xFFFFFF, 0x2D1B4E);
+
+        const txt = this.add.text(0, 2, formatNum(num), {
+          fontFamily: 'Fredoka, sans-serif',
+          fontSize: num >= 1000 ? '32px' : '38px',
+          fontStyle: 'bold',
+          color: '#2D1B4E',
+        }).setOrigin(0.5);
+
+        cont.add([bg, txt]);
+        cont.setSize(w, h);
+        cont.setInteractive({ useHandCursor: true, draggable: true });
+        cont.numValue = num;
+        cont.homeX = homeX;
+        cont.homeY = homeY;
+        cont.draw = draw;
+        cont.used = false;
+
+        let dragged = false;
+        cont.on('pointerdown', () => {
+          if (this.locked || cont.used) return;
+          dragged = false;
+          cont.setDepth(35);
+          this.tweens.add({ targets: cont, scale: 1.08, duration: 80 });
+        });
+
+        cont.on('dragstart', () => {
+          if (this.locked || cont.used) return;
+          dragged = true;
+          this.clearSelection();
+        });
+
+        cont.on('drag', (p, dx, dy) => {
+          if (this.locked || cont.used) return;
+          cont.x = dx;
+          cont.y = dy;
+        });
+
+        cont.on('dragend', () => {
+          if (this.locked || cont.used) return;
+          cont.setDepth(18);
+          this.tweens.add({ targets: cont, scale: 1, duration: 80 });
+
+          // Comprobar si soltó sobre vagón ANTERIOR o POSTERIOR
+          const prevX = this.trainContainer.x + this.prevWagon.localX;
+          const nextX = this.trainContainer.x + this.nextWagon.localX;
+          const wy = this.trainContainer.y;
+
+          if (Math.abs(cont.y - wy) < 120 && Math.abs(cont.x - prevX) < 115 && !this.prevFilled) {
+            this.tryPlaceOnWagon(cont, 'prev');
+          } else if (Math.abs(cont.y - wy) < 120 && Math.abs(cont.x - nextX) < 115 && !this.nextFilled) {
+            this.tryPlaceOnWagon(cont, 'next');
+          } else {
+            this.tweens.add({ targets: cont, x: cont.homeX, y: cont.homeY, duration: 220, ease: 'Back.easeOut' });
+          }
+        });
+
+        cont.on('pointerup', () => {
+          if (this.locked || cont.used) return;
+          if (!dragged) {
+            this.tweens.add({ targets: cont, scale: 1, duration: 80 });
+            // Si solo queda 1 vagón libre, colocar directamente
+            if (this.prevFilled && !this.nextFilled) {
+              this.tryPlaceOnWagon(cont, 'next');
+            } else if (!this.prevFilled && this.nextFilled) {
+              this.tryPlaceOnWagon(cont, 'prev');
+            } else {
+              this.selectCard(cont);
+            }
+          }
+        });
+
+        return cont;
+      }
+
+      selectCard(card) {
+        this.clearSelection();
+        this.selectedCard = card;
+        card.draw(0xFEF08A, 0xEA580C);
+        if (!this.prevFilled) this.prevWagon.draw(false, true);
+        if (!this.nextFilled) this.nextWagon.draw(false, true);
+        this.feedbackText.setColor('#0F766E').setText(`👆 Toca ahora el vagón ANTERIOR (-1) o POSTERIOR (+1) para colocar el ${formatNum(card.numValue)}.`);
+      }
+
+      clearSelection() {
+        if (this.selectedCard && !this.selectedCard.used) {
+          this.selectedCard.draw(0xFFFFFF, 0x2D1B4E);
+        }
+        this.selectedCard = null;
+        if (!this.prevFilled) this.prevWagon.draw(false, false);
+        if (!this.nextFilled) this.nextWagon.draw(false, false);
+      }
+
+      tryPlaceOnWagon(card, slotType) {
+        this.clearSelection();
+        const expected = slotType === 'prev' ? this.targetNum - 1 : this.targetNum + 1;
+        const wagon = slotType === 'prev' ? this.prevWagon : this.nextWagon;
+        const wx = this.trainContainer.x + wagon.localX;
+        const wy = this.trainContainer.y;
+
+        if (card.numValue === expected) {
+          card.used = true;
+          card.disableInteractive();
+          sfxSnap();
+
+          this.tweens.add({
+            targets: card,
+            x: wx,
+            y: wy,
+            scale: 0.85,
+            alpha: 0,
+            duration: 200,
+            onComplete: () => card.setVisible(false),
+          });
+
+          wagon.draw(true, false);
+          wagon.numTxt
+            .setText(formatNum(expected))
+            .setColor('#047857')
+            .setFontSize(expected >= 1000 ? '38px' : '46px');
+
+          if (slotType === 'prev') this.prevFilled = true;
+          else this.nextFilled = true;
+
+          this.sparkEmitter.emitParticleAt(wx, wy, 16);
+          this.tweens.add({ targets: this.conductor, y: 346, duration: 150, yoyo: true });
+
+          if (this.prevFilled && this.nextFilled) {
+            this.completeTrain();
+          } else {
+            const falta = this.prevFilled ? 'POSTERIOR (+1)' : 'ANTERIOR (-1)';
+            this.feedbackText.setColor('#047857').setText(`✅ ¡Genial! Ahora coloca el vagón ${falta}.`);
+          }
+        } else {
+          sfxError();
+          card.draw(0xFECDD3, 0xE11D48);
+          this.tweens.add({
+            targets: card,
+            x: card.homeX,
+            y: card.homeY,
+            duration: 280,
+            ease: 'Back.easeOut',
+            onComplete: () => card.draw(0xFFFFFF, 0x2D1B4E),
+          });
+          this.tweens.add({ targets: this.conductor, x: 122, duration: 60, yoyo: true, repeat: 3 });
+
+          const dirText = slotType === 'prev' ? 'anterior (-1)' : 'posterior (+1)';
+          const msg = `⚠️ ¡Ups! ${formatNum(card.numValue)} no es el ${dirText} a ${formatNum(this.targetNum)}. ¡Cuidado con el cambio de cifra!`;
+          this.feedbackText.setColor('#B91C1C').setText(msg);
+          speakText(`Prueba otra vez. Fíjate en el cambio de cifra.`);
+        }
+      }
+
+      completeTrain() {
+        this.locked = true;
+        totalTrainsSolved++;
+        saveProgress();
+        this.ticketsBadge.labelText.setText(`🎟️ ${totalTrainsSolved} tren${totalTrainsSolved === 1 ? '' : 'es'}`);
+
+        sfxWin();
+        sfxWhistle();
+        this.confettiEmitter.explode(80);
+        this.feedbackText
+          .setColor('#047857')
+          .setText(`🎉 ¡Choo-choo! ${formatNum(this.targetNum - 1)} ➔ ${formatNum(this.targetNum)} ➔ ${formatNum(this.targetNum + 1)} ¡Buen viaje!`);
+        speakText(`¡Muy bien! ${this.targetNum - 1}, ${this.targetNum} y ${this.targetNum + 1}. ¡Buen viaje!`);
+
+        // El tren sale pitando hacia la izquierda
+        this.time.delayedCall(900, () => {
+          this.tweens.add({
+            targets: this.trainContainer,
+            x: -680,
+            duration: 1150,
+            ease: 'Cubic.easeIn',
+            onComplete: () => this.startNewTrain(),
+          });
+        });
+      }
+
+      showHint() {
+        const hint = buildBoundaryHint(this.targetNum);
+        this.feedbackText.setColor('#B45309').setText(hint);
+        speakText(hint.replace(/💡/g, ''));
+      }
+    }
+
+    new Phaser.Game({
+      type: Phaser.AUTO,
+      parent: 'game-container',
+      width: 1280,
+      height: 720,
+      backgroundColor: '#1B122B',
+      scale: {
+        mode: Phaser.Scale.FIT,
+        autoCenter: Phaser.Scale.CENTER_BOTH,
+      },
+      scene: [TrainScene],
+    });
+  </script>
+</body>
+</html>
