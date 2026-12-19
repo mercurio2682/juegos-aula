@@ -178,6 +178,8 @@
         this.ball = null;
         this.ropeToy = null;
         this.sponge = null;
+        this.heldBottle = null;
+        this.playInteractionTimer = 9;
         this.isNight = false;
         this.playSeconds = 0;
         this.nightTriggered = false;
@@ -314,16 +316,14 @@
       }
 
       createNightOverlay() {
-        this.nightTint = this.add.rectangle(640, 360, 1280, 720, 0x0A1A36, 0).setDepth(36);
-        this.nightSkyBanner = this.add.graphics().setDepth(37).setAlpha(0);
-        this.nightSkyBanner.fillGradientStyle(0x0B2447, 0x0B2447, 0x19376D, 0x19376D, 0.85);
-        this.nightSkyBanner.fillRect(0, 0, 1280, 210);
+        // Oscurecimiento suave uniforme sin barras que corten la escena
+        this.nightTint = this.add.rectangle(640, 360, 1280, 720, 0x09162E, 0).setDepth(36);
 
-        this.starsGroup = this.add.container(0, 0).setDepth(38).setAlpha(0);
+        this.starsGroup = this.add.container(0, 0).setDepth(37).setAlpha(0);
         for (let i = 0; i < 65; i++) {
           const st = this.add.circle(
             Phaser.Math.Between(40, 1240),
-            Phaser.Math.Between(16, 195),
+            Phaser.Math.Between(16, 175),
             Phaser.Math.FloatBetween(1.4, 3.2),
             0xFFFBEB
           );
@@ -338,9 +338,9 @@
           this.starsGroup.add(st);
         }
 
-        // Luna amarilla brillante como en el libro
+        // Luna amarilla brillante en lo alto del cielo
         this.moon = this.add.circle(645, 76, 34, 0xFEF08A).setDepth(38).setAlpha(0);
-        this.moonHalo = this.add.circle(645, 76, 56, 0xFEF08A, 0.22).setDepth(37).setAlpha(0);
+        this.moonHalo = this.add.circle(645, 76, 58, 0xFEF08A, 0.24).setDepth(37).setAlpha(0);
       }
 
       createMudPuddle() {
@@ -365,17 +365,34 @@
       }
 
       // -----------------------------------------------------------------------
-      // Mamá Maiasaura: animada, cariñosa y recoge a las crías con la boca al nido!
+      // Mamá Maiasaura: ojo abierto y parpadeando de día, cerrado de noche,
+      // y animación dinámica y cariñosa al recoger crías con la boca al nido!
       // -----------------------------------------------------------------------
       createMamaMaiasaura() {
         this.mamaBaseX = 278;
         this.mamaBaseY = 308;
-        this.mama = this.add.image(this.mamaBaseX, this.mamaBaseY, 'mama').setScale(0.72).setDepth(7);
+        this.mama = this.add.container(this.mamaBaseX, this.mamaBaseY).setDepth(7);
+
+        const mamaImg = this.add.image(0, 0, 'mama').setScale(0.72);
+        // Posición exacta del ojo de Mamá (dentro de la mancha roja)
+        const eyeX = mamaImg.displayWidth * 0.324;
+        const eyeY = -mamaImg.displayHeight * 0.308;
+
+        this.mamaOpenEye = this.add.container(eyeX, eyeY);
+        const eyePatchCover = this.add.ellipse(0, 0, 24, 15, 0xC85A44);
+        const eyeWhite = this.add.ellipse(0, 0, 17, 13, 0xFFFDF7).setStrokeStyle(1.8, 0x3B2316);
+        const eyeIris = this.add.circle(1.5, 0, 5.2, 0x5C3317);
+        const eyePupil = this.add.circle(2, 0, 3.0, 0x1A0F0A);
+        const eyeShine = this.add.circle(3.8, -2.2, 1.8, 0xFFFFFF);
+        this.mamaOpenEye.add([eyePatchCover, eyeWhite, eyeIris, eyePupil, eyeShine]);
+
+        this.mama.add([mamaImg, this.mamaOpenEye]);
+        this.mama.setSize(mamaImg.displayWidth, mamaImg.displayHeight);
         this.mama.setInteractive({ useHandCursor: true });
 
         this.mamaIdleTween = this.tweens.add({
           targets: this.mama,
-          scaleY: 0.745,
+          scaleY: 1.03,
           y: this.mamaBaseY - 4,
           duration: 2100,
           yoyo: true,
@@ -383,29 +400,41 @@
           ease: 'Sine.easeInOut',
         });
 
+        // Parpadeo natural de día
+        this.time.addEvent({
+          delay: 3800,
+          loop: true,
+          callback: () => {
+            if (this.isNight) return;
+            this.mamaOpenEye.setVisible(false);
+            this.time.delayedCall(150, () => {
+              if (!this.isNight) this.mamaOpenEye.setVisible(true);
+            });
+          }
+        });
+
         this.mama.on('pointerdown', () => {
           if (this.mamaBusy) return;
           sfxMamaPurr();
-          this.heartEmitter.emitParticleAt(this.mama.x + 55, this.mama.y - 55, 6);
+          this.heartEmitter.emitParticleAt(this.mama.x + 70, this.mama.y - 60, 6);
 
-          // Buscar si hay algún bebé despierto cerca de Mamá para cogerlo con la boca y devolverlo al nido!
           const nearBaby = this.dinos.find((d) => {
             const st = d.dinoState;
             return !st.sleeping && !st.held && !st.carriedByMama &&
-              Phaser.Math.Distance.Between(d.x, d.y, this.mama.x + 70, this.mama.y + 45) < 340;
+              Phaser.Math.Distance.Between(d.x, d.y, this.mama.x + 80, this.mama.y + 45) < 380;
           });
 
           if (nearBaby) {
             this.mamaCarryBabyToNest(nearBaby);
           } else {
-            // Mimo cariñoso de Mamá (se inclina suavemente y sonríe)
             this.tweens.add({
               targets: this.mama,
-              angle: { from: 0, to: 6 },
-              scaleX: 0.75,
-              duration: 280,
+              angle: { from: 0, to: 8 },
+              scaleX: 1.06,
+              scaleY: 0.94,
+              duration: 240,
               yoyo: true,
-              ease: 'Sine.easeInOut',
+              ease: 'Back.easeOut',
             });
           }
         });
@@ -417,69 +446,101 @@
         const st = baby.dinoState;
         st.carriedByMama = true;
         st.bitingRope = false;
-        st.eatingMode = null;
+        st.rollingInMud = false;
+        st.playingTimer = 0;
+        this.stopEating(baby);
         sfxMamaPurr();
         sfxChirp(st.pitch);
 
-        // 1. Mamá se inclina suavemente hacia el bebé
-        const leanX = Phaser.Math.Clamp(baby.x - 115, 220, 420);
-        const leanY = Phaser.Math.Clamp(baby.y - 75, 270, 355);
+        const leanX = Phaser.Math.Clamp(baby.x - 105, 225, 435);
+        const leanY = Phaser.Math.Clamp(baby.y - 72, 265, 365);
 
+        // 1. Anticipación elástica (se agacha y prepara el impulso)
         this.tweens.add({
           targets: this.mama,
-          x: leanX,
-          y: leanY,
-          angle: 11,
-          duration: 550,
-          ease: 'Sine.easeInOut',
+          scaleX: 1.08,
+          scaleY: 0.90,
+          angle: -5,
+          duration: 200,
+          ease: 'Sine.easeOut',
           onComplete: () => {
-            // 2. Mamá coge al bebé con su boca suavemente y lo eleva hacia el nido
-            this.heartEmitter.emitParticleAt(baby.x, baby.y - 30, 4);
-            const dropX = this.nestPos.x + Phaser.Math.Between(-55, 55);
-            const dropY = this.nestPos.y + Phaser.Math.Between(-8, 22);
-
+            // 2. Se abalanza suavemente con el cuello inclinado hacia el bebé
             this.tweens.add({
               targets: this.mama,
-              x: this.mamaBaseX + 45,
-              y: this.mamaBaseY - 12,
-              angle: 4,
-              duration: 750,
-              ease: 'Sine.easeInOut',
-            });
-
-            this.tweens.add({
-              targets: baby,
-              x: dropX,
-              y: dropY - 45,
-              angle: -10,
-              duration: 500,
-              ease: 'Sine.easeOut',
+              x: leanX,
+              y: leanY,
+              scaleX: 1.05,
+              scaleY: 0.97,
+              angle: 17,
+              duration: 420,
+              ease: 'Back.easeOut',
               onComplete: () => {
-                // 3. Lo posa suavemente en el nido
+                // 3. Coge al bebé con la boca y lo eleva en un arco cariñoso hasta el nido
+                this.heartEmitter.emitParticleAt(baby.x, baby.y - 34, 5);
+                const dropX = this.nestPos.x + Phaser.Math.Between(-55, 55);
+                const dropY = this.nestPos.y + Phaser.Math.Between(-8, 22);
+
                 this.tweens.add({
-                  targets: baby,
-                  y: dropY,
-                  angle: 0,
-                  duration: 380,
-                  ease: 'Bounce.easeOut',
+                  targets: this.mama,
+                  x: this.mamaBaseX + 58,
+                  y: this.mamaBaseY - 28,
+                  scaleX: 0.96,
+                  scaleY: 1.07,
+                  angle: -4,
+                  duration: 580,
+                  ease: 'Sine.easeInOut',
                   onComplete: () => {
-                    st.carriedByMama = false;
-                    this.heartEmitter.emitParticleAt(baby.x, baby.y - 32, 5);
-                    if (this.isNight) {
-                      this.putDinoToSleep(baby);
-                    } else {
-                      st.targetX = dropX + Phaser.Math.Between(-40, 40);
-                      st.targetY = dropY + 75;
-                    }
-                    // Mamá vuelve a su postura de descanso
+                    // Se inclina hacia el nido para dejarlo
                     this.tweens.add({
                       targets: this.mama,
-                      x: this.mamaBaseX,
-                      y: this.mamaBaseY,
+                      angle: 12,
+                      y: this.mamaBaseY - 6,
+                      scaleX: 1.04,
+                      scaleY: 0.96,
+                      duration: 300,
+                      ease: 'Sine.easeOut',
+                    });
+                  }
+                });
+
+                this.tweens.add({
+                  targets: baby,
+                  x: (baby.x + dropX) / 2,
+                  y: Math.min(baby.y, dropY) - 95,
+                  angle: -18,
+                  duration: 360,
+                  ease: 'Quad.easeOut',
+                  onComplete: () => {
+                    this.tweens.add({
+                      targets: baby,
+                      x: dropX,
+                      y: dropY,
                       angle: 0,
-                      duration: 550,
-                      ease: 'Sine.easeInOut',
-                      onComplete: () => { this.mamaBusy = false; }
+                      duration: 460,
+                      ease: 'Bounce.easeOut',
+                      onComplete: () => {
+                        st.carriedByMama = false;
+                        this.heartEmitter.emitParticleAt(baby.x, baby.y - 36, 6);
+                        sfxChirp(st.pitch);
+                        if (this.isNight) {
+                          this.putDinoToSleep(baby);
+                        } else {
+                          st.targetX = dropX + Phaser.Math.Between(-45, 45);
+                          st.targetY = dropY + 85;
+                        }
+                        // 4. Mamá hace un mimo alegre y regresa a su postura
+                        this.tweens.add({
+                          targets: this.mama,
+                          x: this.mamaBaseX,
+                          y: this.mamaBaseY,
+                          scaleX: 1,
+                          scaleY: 1,
+                          angle: 0,
+                          duration: 520,
+                          ease: 'Back.easeOut',
+                          onComplete: () => { this.mamaBusy = false; }
+                        });
+                      }
                     });
                   }
                 });
@@ -593,16 +654,15 @@
         const shadow = this.add.ellipse(0, 38, 86, 22, 0x2B1810, 0.28);
         const sp = this.add.image(0, 0, 'dino_walk').setScale(0.48).setTint(tintHex);
 
-        // 5 manchas de barro separadas que se van limpiando una a una despacio!
+        // 5 manchas de barro bien visibles sobre patas, barriga y lomo!
         const mudSpots = [
-          this.add.ellipse(-18, 12, 24, 15, 0x5C3317, 0),
-          this.add.ellipse(6, 16, 20, 14, 0x4E2A12, 0),
-          this.add.ellipse(22, 2, 18, 13, 0x6B3E20, 0),
-          this.add.ellipse(-6, -4, 22, 14, 0x5C3317, 0),
-          this.add.ellipse(-28, 2, 16, 12, 0x4E2A12, 0),
+          this.add.ellipse(-20, 16, 32, 20, 0x542D14, 0).setStrokeStyle(2, 0x3B1D0B, 0),
+          this.add.ellipse(10, 20, 28, 18, 0x45220D, 0).setStrokeStyle(2, 0x3B1D0B, 0),
+          this.add.ellipse(26, 2, 24, 16, 0x63361A, 0).setStrokeStyle(2, 0x3B1D0B, 0),
+          this.add.ellipse(-4, -2, 30, 18, 0x542D14, 0).setStrokeStyle(2, 0x3B1D0B, 0),
+          this.add.ellipse(-32, 4, 24, 16, 0x45220D, 0).setStrokeStyle(2, 0x3B1D0B, 0),
         ];
 
-        // Botella/comida en la boca al comer + Zzz al dormir
         const zzzText = this.add.text(30, -56, '💤', { fontSize: '26px' }).setVisible(false);
 
         cont.add([shadow, sp, ...mudSpots, zzzText]);
@@ -611,15 +671,21 @@
           sp,
           mudSpots,
           zzzText,
-          targetX: Phaser.Math.Between(340, 920),
+          targetX: Phaser.Math.Between(340, 960),
           targetY: Phaser.Math.Between(445, 555),
           walkPhase: Math.random() * 6,
-          mud: 0, // 0..1 (requiere ~3.5s de frotado con esponja para limpiar!)
+          mud: 0,
           sleeping: false,
           held: false,
           carriedByMama: false,
           bitingRope: false,
-          eatingMode: null, // 'biberon' | 'carne' | 'fruta'
+          drinkingHeldBottle: false,
+          drinkSoundCd: 0,
+          rollingInMud: false,
+          rollTimer: 0,
+          playingTimer: 0,
+          playPartner: null,
+          eatingMode: null, // 'carne' | 'fruta'
           eatingTimer: 0,
           eatingProp: null,
           nextDecision: 2.0,
@@ -842,11 +908,11 @@
         dock.strokeRoundedRect(190, 594, 900, 112, 34);
 
         const tools = [
-          { key: 'obj_biberon',  type: 'food', kind: 'biberon', x: 275, bg: 0xE0F2FE },
-          { key: 'obj_carne',    type: 'food', kind: 'carne',   x: 421, bg: 0xFFEDD5 },
-          { key: 'obj_fruta',    type: 'food', kind: 'fruta',   x: 567, bg: 0xFFE4E6 },
-          { key: 'obj_pelota',   type: 'ball', kind: 'pelota',  x: 713, bg: 0xFEF9C3 },
-          { key: 'obj_mordedor', type: 'rope', kind: 'mordedor',x: 859, bg: 0xF3E8FF },
+          { key: 'obj_biberon',  type: 'bottle', kind: 'biberon', x: 275, bg: 0xE0F2FE },
+          { key: 'obj_carne',    type: 'food',   kind: 'carne',   x: 421, bg: 0xFFEDD5 },
+          { key: 'obj_fruta',    type: 'food',   kind: 'fruta',   x: 567, bg: 0xFFE4E6 },
+          { key: 'obj_pelota',   type: 'ball',   kind: 'pelota',  x: 713, bg: 0xFEF9C3 },
+          { key: 'obj_mordedor', type: 'rope',   kind: 'mordedor',x: 859, bg: 0xF3E8FF },
           { key: 'obj_esponja',  type: 'sponge', kind: 'esponja', x: 1005, bg: 0xCCFBF1 },
         ];
 
@@ -870,18 +936,21 @@
             dragged = true;
             if (t.type === 'sponge') this.activateSpongeAt(p.x, p.y);
             else if (t.type === 'rope') this.activateRopeAt(p.x, p.y);
+            else if (t.type === 'bottle') this.activateBottleAt(p.x, p.y);
             else ghost = this.add.image(p.x, p.y, t.key).setScale(0.52).setDepth(55);
           });
 
           btn.on('drag', (p) => {
             if (t.type === 'sponge' && this.sponge) this.moveSponge(p.x, p.y);
             else if (t.type === 'rope' && this.ropeToy) this.moveRope(p.x, p.y);
+            else if (t.type === 'bottle' && this.heldBottle) this.moveBottle(p.x, p.y);
             else if (ghost) ghost.setPosition(p.x, p.y);
           });
 
           btn.on('dragend', (p) => {
             if (t.type === 'sponge' && this.sponge) { this.sponge.destroy(); this.sponge = null; }
             else if (t.type === 'rope' && this.ropeToy) this.releaseRope();
+            else if (t.type === 'bottle') this.releaseBottle();
             else if (ghost) {
               ghost.destroy(); ghost = null;
               const dx = Phaser.Math.Clamp(p.x, 150, 1130);
@@ -898,6 +967,11 @@
               if (t.type === 'food') this.spawnFood(t.key, t.kind, rx, ry);
               else if (t.type === 'ball') this.spawnBall(rx, 240);
               else if (t.type === 'rope') this.activateRopeAt(rx, ry);
+              else if (t.type === 'bottle') {
+                // El biberón se sostiene en la mano (arrastrar hacia un dino)
+                sfxDrink();
+                this.milkEmitter.emitParticleAt(t.x, 585, 5);
+              }
               else if (t.type === 'sponge') {
                 sfxBubble();
                 this.bubbleEmitter.emitParticleAt(t.x, 580, 8);
@@ -973,6 +1047,30 @@
         if (this.ropeToy) { this.ropeToy.destroy(); this.ropeToy = null; }
       }
 
+      activateBottleAt(x, y) {
+        if (this.heldBottle) this.heldBottle.destroy();
+        this.heldBottle = this.add.image(x, y, 'obj_biberon').setScale(0.56).setAngle(-42).setDepth(54);
+      }
+
+      moveBottle(x, y) {
+        if (!this.heldBottle) return;
+        this.heldBottle.setPosition(x, y);
+      }
+
+      releaseBottle() {
+        if (this.heldBottle) { this.heldBottle.destroy(); this.heldBottle = null; }
+        this.dinos.forEach((d) => {
+          const st = d.dinoState;
+          if (st.drinkingHeldBottle) {
+            st.drinkingHeldBottle = false;
+            st.sp.setAngle(0).setScale(0.48);
+            if (!st.sleeping) st.sp.setTexture('dino_walk');
+            this.heartEmitter.emitParticleAt(d.x, d.y - 40, 4);
+            sfxChirp(st.pitch);
+          }
+        });
+      }
+
       activateSpongeAt(x, y) {
         if (this.sponge) this.sponge.destroy();
         this.sponge = this.add.image(x, y, 'obj_esponja').setScale(0.56).setDepth(52);
@@ -994,9 +1092,10 @@
       updateMudVisuals(dino) {
         const st = dino.dinoState;
         st.mudSpots.forEach((spot, idx) => {
-          const thresh = idx * 0.2;
-          const localAlpha = Phaser.Math.Clamp((st.mud - thresh) / 0.25, 0, 0.92);
+          const thresh = idx * 0.16;
+          const localAlpha = Phaser.Math.Clamp((st.mud - thresh) / 0.22, 0, 0.94);
           spot.setAlpha(localAlpha);
+          spot.setStrokeStyle(2, 0x3B1D0B, localAlpha * 0.7);
         });
       }
 
@@ -1027,8 +1126,11 @@
         isNightAudio = toNight;
         this.dayNightBtn.label.setText(toNight ? '☀️' : '🌙');
 
-        this.tweens.add({ targets: [this.nightSkyBanner, this.starsGroup, this.moon, this.moonHalo], alpha: toNight ? 1 : 0, duration: 1700 });
-        this.tweens.add({ targets: this.nightTint, fillAlpha: toNight ? 0.36 : 0, duration: 1700 });
+        // Mamá cierra los ojos suavemente de noche y los abre de día
+        if (this.mamaOpenEye) this.mamaOpenEye.setVisible(!toNight);
+
+        this.tweens.add({ targets: [this.starsGroup, this.moon, this.moonHalo], alpha: toNight ? 1 : 0, duration: 1700 });
+        this.tweens.add({ targets: this.nightTint, fillAlpha: toNight ? 0.42 : 0, duration: 1700 });
 
         if (toNight) {
           this.sunMotes.stop();
@@ -1164,6 +1266,31 @@
           if (b.x > 1180) { b.x = 1180; b.vx = -Math.abs(b.vx) * 0.8; }
         }
 
+        // Juego espontáneo ocasional entre dos bebés (se acercan y se revuelcan/saltan jugando)
+        if (!this.isNight && this.dinos.length >= 2) {
+          this.playInteractionTimer -= dt;
+          if (this.playInteractionTimer <= 0) {
+            this.playInteractionTimer = Phaser.Math.FloatBetween(11, 17);
+            const free = this.dinos.filter((dd) => {
+              const s = dd.dinoState;
+              return !s.sleeping && !s.held && !s.carriedByMama && !s.eatingMode && !s.drinkingHeldBottle && !s.rollingInMud && s.playingTimer <= 0;
+            });
+            if (free.length >= 2) {
+              const a = free[0], b = free[1];
+              const midX = Phaser.Math.Clamp((a.x + b.x) / 2, 260, 1000);
+              const midY = Phaser.Math.Clamp((a.y + b.y) / 2, 430, 540);
+              a.dinoState.playingTimer = 3.0;
+              b.dinoState.playingTimer = 3.0;
+              a.dinoState.playPartner = b;
+              b.dinoState.playPartner = a;
+              a.dinoState.targetX = midX - 42; a.dinoState.targetY = midY;
+              b.dinoState.targetX = midX + 42; b.dinoState.targetY = midY;
+              sfxChirp(a.dinoState.pitch);
+              this.heartEmitter.emitParticleAt(midX, midY - 40, 4);
+            }
+          }
+        }
+
         for (let i = 0; i < this.dinos.length; i++) {
           const d = this.dinos[i];
           const st = d.dinoState;
@@ -1178,6 +1305,83 @@
           if (st.sleeping) {
             st.sp.scaleY = 0.48 + Math.sin(time * 0.0025 + i) * 0.018;
             st.zzzText.y = -56 + Math.sin(time * 0.004 + i) * 5;
+            continue;
+          }
+
+          // BIBERÓN SOSTENIDO CON EL RATÓN/DEDO: bebe activamente mientras lo sujetas cerca!
+          if (this.heldBottle && this.heldBottle.active) {
+            const distB = Phaser.Math.Distance.Between(d.x, d.y, this.heldBottle.x, this.heldBottle.y);
+            if (distB < 120) {
+              if (!st.drinkingHeldBottle) {
+                st.drinkingHeldBottle = true;
+                st.rollingInMud = false;
+                st.playingTimer = 0;
+                st.sp.setTexture('dino_drink');
+                sfxDrink();
+              }
+              st.facing = this.heldBottle.x >= d.x ? 1 : -1;
+              d.scaleX = st.facing;
+              st.sp.setAngle(-5 + Math.sin(time * 0.014) * 6);
+              st.sp.scaleY = 0.48 + Math.sin(time * 0.014) * 0.028;
+              st.drinkSoundCd -= dt;
+              if (st.drinkSoundCd <= 0) {
+                st.drinkSoundCd = 0.65;
+                sfxDrink();
+                this.milkEmitter.emitParticleAt(this.heldBottle.x, this.heldBottle.y + 16, 2);
+                if (Math.random() < 0.5) this.heartEmitter.emitParticleAt(d.x, d.y - 42, 1);
+              }
+              continue;
+            } else if (st.drinkingHeldBottle) {
+              st.drinkingHeldBottle = false;
+              st.sp.setAngle(0).setScale(0.48).setTexture('dino_walk');
+            }
+          }
+
+          // REVOLCÁNDOSE FELIZ EN EL CHARCO DE BARRO!
+          if (st.rollingInMud) {
+            st.rollTimer -= dt;
+            st.sp.setAngle(Math.sin(time * 0.018) * 28);
+            st.sp.y = Math.sin(time * 0.018) * 6;
+            st.mud = Math.min(1, st.mud + dt * 0.65);
+            this.updateMudVisuals(d);
+            if (Math.random() < 0.16) {
+              sfxSplash();
+              this.mudEmitter.emitParticleAt(d.x + Phaser.Math.Between(-25, 25), d.y + 20, 4);
+            }
+            if (st.rollTimer <= 0) {
+              st.rollingInMud = false;
+              st.sp.setAngle(0);
+              st.sp.y = 0;
+              st.targetX = Phaser.Math.Between(240, 740);
+              st.targetY = Phaser.Math.Between(440, 550);
+              sfxChirp(st.pitch);
+            }
+            continue;
+          }
+
+          // JUGANDO Y REVOLCÁNDOSE CON OTRO BEBÉ DINO!
+          if (st.playingTimer > 0 && st.playPartner && st.playPartner.active) {
+            st.playingTimer -= dt;
+            const pdx = st.targetX - d.x;
+            const pdy = st.targetY - d.y;
+            const pdist = Math.hypot(pdx, pdy);
+            if (pdist > 14) {
+              d.x += (pdx / pdist) * 145 * dt;
+              d.y += (pdy / pdist) * 145 * dt;
+              st.facing = pdx >= 0 ? 1 : -1;
+              d.scaleX = st.facing;
+            } else {
+              st.facing = st.playPartner.x >= d.x ? 1 : -1;
+              d.scaleX = st.facing;
+            }
+            st.sp.y = -Math.abs(Math.sin(time * 0.014 + i)) * 18;
+            st.sp.setAngle(Math.sin(time * 0.016 + i) * 16);
+            if (Math.random() < 0.03) this.heartEmitter.emitParticleAt(d.x, d.y - 42, 1);
+            if (st.playingTimer <= 0) {
+              st.sp.y = 0;
+              st.sp.setAngle(0);
+              st.playPartner = null;
+            }
             continue;
           }
 
@@ -1264,7 +1468,12 @@
             st.nextDecision -= dt;
             if (st.nextDecision <= 0) {
               st.nextDecision = Phaser.Math.FloatBetween(2.4, 5.0);
-              if (this.dinos.length > 1 && Math.random() < 0.35) {
+              const roll = Math.random();
+              if (roll < 0.28 && st.mud < 0.6) {
+                // ¡Ir al charco de barro a chapotear!
+                st.targetX = this.puddlePos.x + Phaser.Math.Between(-55, 55);
+                st.targetY = this.puddlePos.y + Phaser.Math.Between(-15, 18);
+              } else if (this.dinos.length > 1 && roll < 0.55) {
                 const fr = this.dinos[(i + 1) % this.dinos.length];
                 st.targetX = Phaser.Math.Clamp(fr.x + Phaser.Math.Between(-85, 85), 180, 1100);
                 st.targetY = Phaser.Math.Clamp(fr.y + Phaser.Math.Between(-30, 30), 405, 555);
@@ -1314,16 +1523,25 @@
             this.mamaCarryBabyToNest(d);
           }
 
-          // Charco de barro -> salpica y se ensucia progresivamente
+          // Charco de barro -> salpica, se mancha visiblemente y a veces se revuelca feliz!
           const p = this.puddlePos;
-          const normMud = Math.pow((d.x - p.x) / p.rx, 2) + Math.pow((d.y + 28 - p.y) / p.ry, 2);
-          if (normMud < 0.95 && st.mud < 1) {
-            const wasClean = st.mud < 0.2;
-            st.mud = Math.min(1, st.mud + dt * 0.85);
-            this.updateMudVisuals(d);
-            if (wasClean || Math.random() < 0.14) {
+          const normMud = Math.pow((d.x - p.x) / (p.rx * 1.15), 2) + Math.pow((d.y + 18 - p.y) / (p.ry * 1.35), 2);
+          if (normMud < 1.0) {
+            if (st.mud < 1) {
+              const wasClean = st.mud < 0.15;
+              st.mud = Math.min(1, st.mud + dt * 1.35);
+              this.updateMudVisuals(d);
+              if (wasClean || Math.random() < 0.22) {
+                sfxSplash();
+                this.mudEmitter.emitParticleAt(d.x, d.y + 22, 7);
+              }
+            }
+            // Si está en el centro del charco, a veces se revuelca encantado!
+            if (!this.isNight && normMud < 0.55 && !st.rollingInMud && Math.random() < 0.018) {
+              st.rollingInMud = true;
+              st.rollTimer = 2.4;
               sfxSplash();
-              this.mudEmitter.emitParticleAt(d.x, d.y + 26, 6);
+              this.mudEmitter.emitParticleAt(d.x, d.y + 20, 10);
             }
           }
         }
