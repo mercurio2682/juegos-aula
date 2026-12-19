@@ -174,8 +174,8 @@
         this.load.image('obj_mordedor', 'assets/obj_mordedor.png');
         this.load.image('obj_esponja', 'assets/obj_esponja.png');
         // Piezas reales pintadas en gouache para el esqueleto 2D
-        this.load.image('part_mama_body', 'assets/part_mama_body.png?v=2');
-        this.load.image('part_mama_head', 'assets/part_mama_head.png?v=2');
+        this.load.image('part_mama_body', 'assets/part_mama_body.png?v=3');
+        this.load.image('part_mama_head', 'assets/part_mama_head.png?v=3');
         this.load.image('part_baby_tail', 'assets/part_baby_tail.png');
         this.load.image('part_baby_torso', 'assets/part_baby_torso.png');
         this.load.image('part_baby_head', 'assets/part_baby_head.png');
@@ -328,13 +328,13 @@
         const bodyImg = this.add.image(0, 0, 'part_mama_body').setScale(0.72);
         torsoBone.add(bodyImg);
 
-        // Hueso del cuello/cabeza real pintada en gouache (pivota desde la base del cuello)
-        const neckBone = this.add.container(92, -32);
+        // Hueso del cuello/cabeza real pintada en gouache (pivota exactamente desde la base del cuello)
+        const neckBone = this.add.container(126, -24);
         const headBone = this.add.container(0, 0);
-        const headImg = this.add.image(6, -34, 'part_mama_head').setScale(0.72);
+        const headImg = this.add.image(-33, -39.5, 'part_mama_head').setScale(0.72);
 
         // Ojo abierto de día sobre la mancha roja real de la cabeza pintada
-        const eyeOpen = this.add.container(18, -42);
+        const eyeOpen = this.add.container(-21, -47.5);
         eyeOpen.add([
           this.add.ellipse(0, 0, 26, 18, 0xC85A44, 1),
           this.add.ellipse(0, 0, 20, 15, 0xFFFDF7, 1).setStrokeStyle(2, 0x3B2316, 1),
