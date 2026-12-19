@@ -8,13 +8,13 @@
     "color": "#0d9488",
     "enConstruccion": false
   },
-  "el-nido-de-los-dinos": {
-    "title": "El Nido de los Dinos (Prototipo)",
-    "description": "Primera versión prototipo del Tamagotchi 2D de dinosaurios.",
+  "nido-de-dinosaurios-rive": {
+    "title": "Nido de Dinosaurios Rive",
+    "description": "Versión experimental con animación esquelética 2D por huesos a 60 FPS (4 patas, cola de 2 tramos, cuello y mandíbula de Mamá) y soporte para Rive.",
     "asignatura": "Infantil",
     "curso": "2 años",
-    "emoji": "🥚",
-    "color": "#14b8a6",
+    "emoji": "🦕",
+    "color": "#06b6d4",
     "enConstruccion": true
   },
   "el-tren-de-los-numeros": {

@@ -1,0 +1,9 @@
+{
+  "name": "Nido de Dinosaurios Rive",
+  "short_name": "Dinos Rive",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0D2533",
+  "theme_color": "#0D2533"
+}

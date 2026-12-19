@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Dinos Rive" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Nido de Dinosaurios Rive</title>
+  <meta name="description" content="Versión con animación esquelética 2D por huesos a 60 FPS (cuello y mandíbula articulados de Mamá Maiasaura, 4 patas y cola de 2 tramos en los bebés) y soporte para Rive." />
+  <meta name="asignatura" content="Infantil" />
+  <meta name="curso" content="2 años" />
+  <meta name="emoji" content="🦕" />
+  <meta name="estado" content="en-construccion" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Phaser 3 WebGL + Runtime oficial de Rive preparado para futuros .riv -->
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+  <script src="https://unpkg.com/@rive-app/canvas@2.17.3"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background: #0D2533;
+      font-family: 'Fredoka', sans-serif;
+    }
+    #game-container {
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <script>
+    // Bloquear gestos de iPad para no salir de pantalla completa
+    document.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 1 || e.cancelable) e.preventDefault();
+    }, { passive: false });
+    document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+
+    // =========================================================================
+    // 1. AUDIO DULCE (Web Audio API)
+    // =========================================================================
+    let soundOn = true;
+    let musicOn = true;
+    let audioCtx = null;
+    let musicTimer = null;
+    let musicIdx = 0;
+    let isNightAudio = false;
+
+    function getAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function tone(f1, f2, dur = 0.16, type = 'sine', vol = 0.12, delay = 0) {
+      if (!soundOn) return;
+      const ctx = getAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f1, t);
+      if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), t + dur);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+    }
+
+    const DAY_MELODY = [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 523.25, 0, 659.25, 783.99, 880, 783.99, 659.25, 587.33, 523.25, 0];
+    const NIGHT_MELODY = [392, 0, 493.88, 0, 587.33, 0, 523.25, 0, 440, 0, 392, 0, 329.63, 0, 392, 0];
+
+    function startMusic() {
+      if (!musicOn || musicTimer) return;
+      getAudio();
+      musicTimer = setInterval(() => {
+        if (!musicOn || !soundOn) return;
+        const seq = isNightAudio ? NIGHT_MELODY : DAY_MELODY;
+        const n = seq[musicIdx % seq.length];
+        if (n > 0) tone(n, n, isNightAudio ? 0.58 : 0.36, 'sine', isNightAudio ? 0.032 : 0.036);
+        musicIdx++;
+      }, 480);
+    }
+
+    function sfxCrack() { tone(310, 145, 0.09, 'triangle', 0.16, 0); tone(520, 260, 0.06, 'square', 0.05, 0.03); }
+    function sfxWiggleWait() { tone(290, 340, 0.08, 'sine', 0.07); }
+    function sfxHatch() {
+      tone(523.25, 783.99, 0.16, 'triangle', 0.16, 0);
+      tone(783.99, 1046.5, 0.24, 'sine', 0.15, 0.11);
+      tone(980, 1320, 0.18, 'sine', 0.13, 0.24);
+    }
+    function sfxMamaPurr() { tone(190, 245, 0.28, 'sine', 0.12, 0); tone(245, 195, 0.34, 'triangle', 0.10, 0.2); }
+    function sfxChirp(p = 1) { tone(660 * p, 980 * p, 0.11, 'sine', 0.10, 0); tone(900 * p, 1180 * p, 0.10, 'sine', 0.08, 0.09); }
+    function sfxDrink() { tone(420, 560, 0.10, 'sine', 0.11, 0); tone(440, 600, 0.10, 'sine', 0.11, 0.2); }
+    function sfxChomp() { tone(260, 160, 0.09, 'triangle', 0.14, 0); tone(300, 180, 0.09, 'triangle', 0.14, 0.14); }
+    function sfxFruit() { tone(680, 880, 0.08, 'sine', 0.11, 0); tone(820, 1040, 0.09, 'sine', 0.11, 0.11); }
+    function sfxSplash() { tone(270, 105, 0.15, 'sine', 0.14, 0); tone(180, 85, 0.17, 'triangle', 0.10, 0.06); }
+    function sfxBubble() { const b = 520 + Math.random() * 360; tone(b, b * 1.48, 0.09, 'sine', 0.095); }
+    function sfxBounce() { tone(230, 420, 0.10, 'sine', 0.12); }
+    function sfxTug() { tone(260, 350, 0.10, 'triangle', 0.10); }
+    function sfxSleep() { tone(523.25, 440, 0.38, 'sine', 0.09, 0); tone(392, 329.63, 0.48, 'sine', 0.09, 0.28); }
+
+    // =========================================================================
+    // 2. ESCENA PRINCIPAL — ANIMACIÓN ESQUELÉTICA 2D POR HUESOS A 60 FPS
+    // =========================================================================
+    class SkeletalDinoScene extends Phaser.Scene {
+      constructor() {
+        super('SkeletalDinoScene');
+        this.eggs = [];
+        this.dinos = [];
+        this.foods = [];
+        this.ball = null;
+        this.ropeToy = null;
+        this.sponge = null;
+        this.heldBottle = null;
+        this.playInteractionTimer = 6;
+        this.isNight = false;
+        this.playSeconds = 0;
+        this.nightTriggered = false;
+        this.mamaBusy = false;
+        this.nestPos = { x: 482, y: 326 };
+        this.puddlePos = { x: 955, y: 482, rx: 112, ry: 44 };
+      }
+
+      preload() {
+        this.load.image('selva_bg', 'assets/selva_deluxe.jpg');
+        this.load.image('egg_0', 'assets/egg_0.png');
+        this.load.image('egg_1', 'assets/egg_1.png');
+        this.load.image('egg_2', 'assets/egg_2.png');
+        this.load.image('egg_3', 'assets/egg_3.png');
+        this.load.image('obj_biberon', 'assets/obj_biberon.png');
+        this.load.image('obj_carne', 'assets/obj_carne.png');
+        this.load.image('obj_fruta', 'assets/obj_fruta.png');
+        this.load.image('obj_pelota', 'assets/obj_pelota.png');
+        this.load.image('obj_mordedor', 'assets/obj_mordedor.png');
+        this.load.image('obj_esponja', 'assets/obj_esponja.png');
+      }
+
+      create() {
+        this.createParticleTextures();
+
+        // 1. Fondo ilustrado de selva
+        const bg = this.add.image(640, 360, 'selva_bg').setDepth(0);
+        bg.setScale(Math.max(1280 / bg.width, 720 / bg.height));
+
+        this.sunMotes = this.add.particles(0, 0, 'pt_glow', {
+          x: { min: 140, max: 1140 },
+          y: { min: 40, max: 420 },
+          speedY: { min: 6, max: 18 },
+          speedX: { min: -8, max: 8 },
+          scale: { start: 0.45, end: 0 },
+          alpha: { start: 0.55, end: 0 },
+          lifespan: 4500,
+          frequency: 260,
+          blendMode: 'ADD',
+        }).setDepth(3);
+
+        // 2. Noche limpia (sin barra horizontal) + estrellas + luna amarilla
+        this.createNightOverlay();
+
+        // 3. Charco de barro discreto a la derecha
+        this.createMudPuddle();
+
+        // 4. Mamá Maiasaura ESQUELÉTICA (cuello articulado, cabeza, mandíbula y ojo parpadeante!)
+        this.createMamaSkeletalRig();
+
+        // 5. Los 5 huevos muy visibles con eclosión pausada
+        this.createFiveEggs();
+
+        // 6. Partículas WebGL
+        this.createParticleEmitters();
+
+        // 7. Bandeja inferior de cuidados y juguetes
+        this.createCareDock();
+
+        // 8. Controles seguros para iPad
+        this.createSafeCornerControls();
+
+        this.input.once('pointerdown', () => startMusic());
+
+        this.time.addEvent({
+          delay: 1000,
+          loop: true,
+          callback: () => {
+            if (this.dinos.length > 0 && !this.isNight) {
+              this.playSeconds++;
+              if (this.playSeconds >= 70 && !this.nightTriggered) {
+                this.nightTriggered = true;
+                this.setNightMode(true);
+              }
+            }
+          }
+        });
+      }
+
+      createParticleTextures() {
+        const mk = (key, sz, col) => {
+          const t = this.textures.createCanvas(key, sz, sz);
+          const c = t.getContext();
+          c.fillStyle = col;
+          c.beginPath(); c.arc(sz / 2, sz / 2, sz / 2 - 1, 0, Math.PI * 2); c.fill();
+          t.refresh();
+        };
+        mk('pt_shell', 15, '#F5E4D3');
+        mk('pt_mud', 16, '#5C3820');
+        mk('pt_crumb', 12, '#F59E0B');
+        mk('pt_milk', 14, '#FFFFFF');
+        mk('pt_berry', 14, '#F472B6');
+
+        const gl = this.textures.createCanvas('pt_glow', 28, 28);
+        const gc = gl.getContext();
+        const gg = gc.createRadialGradient(14, 14, 1, 14, 14, 14);
+        gg.addColorStop(0, 'rgba(254,249,195,1)');
+        gg.addColorStop(1, 'rgba(254,249,195,0)');
+        gc.fillStyle = gg; gc.fillRect(0, 0, 28, 28); gl.refresh();
+
+        const b = this.textures.createCanvas('pt_bubble', 40, 40);
+        const bc = b.getContext();
+        const bg = bc.createRadialGradient(14, 14, 2, 20, 20, 18);
+        bg.addColorStop(0, 'rgba(255,255,255,0.96)');
+        bg.addColorStop(0.55, 'rgba(125,211,252,0.45)');
+        bg.addColorStop(1, 'rgba(244,114,182,0.58)');
+        bc.fillStyle = bg; bc.beginPath(); bc.arc(20, 20, 17, 0, Math.PI * 2); bc.fill();
+        bc.strokeStyle = 'rgba(255,255,255,0.88)'; bc.lineWidth = 2; bc.stroke(); b.refresh();
+
+        const h = this.textures.createCanvas('pt_heart', 32, 32);
+        const hc = h.getContext();
+        hc.fillStyle = '#FB7185';
+        hc.beginPath();
+        hc.moveTo(16, 28);
+        hc.bezierCurveTo(2, 17, 2, 6, 10, 6);
+        hc.bezierCurveTo(14, 6, 16, 10, 16, 12);
+        hc.bezierCurveTo(16, 10, 18, 6, 22, 6);
+        hc.bezierCurveTo(30, 6, 30, 17, 16, 28);
+        hc.fill(); h.refresh();
+      }
+
+      createNightOverlay() {
+        this.nightTint = this.add.rectangle(640, 360, 1280, 720, 0x09162E, 1).setDepth(36).setAlpha(0);
+        this.starsGroup = this.add.container(0, 0).setDepth(37).setAlpha(0);
+        for (let i = 0; i < 65; i++) {
+          const st = this.add.circle(
+            Phaser.Math.Between(40, 1240),
+            Phaser.Math.Between(16, 175),
+            Phaser.Math.FloatBetween(1.4, 3.2),
+            0xFFFBEB
+          );
+          this.tweens.add({
+            targets: st, alpha: 0.2, duration: Phaser.Math.Between(900, 2200),
+            yoyo: true, repeat: -1, delay: Phaser.Math.Between(0, 1400),
+          });
+          this.starsGroup.add(st);
+        }
+        this.moon = this.add.circle(645, 76, 34, 0xFEF08A).setDepth(38).setAlpha(0);
+        this.moonHalo = this.add.circle(645, 76, 58, 0xFEF08A, 0.24).setDepth(37).setAlpha(0);
+      }
+
+      createMudPuddle() {
+        const p = this.puddlePos;
+        const g = this.add.graphics().setDepth(4);
+        g.fillStyle(0x3D2312, 0.82); g.fillEllipse(p.x, p.y, p.rx * 2, p.ry * 2);
+        g.fillStyle(0x633B22, 0.92); g.fillEllipse(p.x - 5, p.y - 3, p.rx * 1.72, p.ry * 1.66);
+        g.fillStyle(0x8C5D3C, 0.55); g.fillEllipse(p.x - 24, p.y - 10, 56, 15);
+        const ripple = this.add.ellipse(p.x, p.y, 50, 18).setStrokeStyle(2.5, 0xD4A373, 0.5).setDepth(5);
+        this.tweens.add({ targets: ripple, scaleX: 2.2, scaleY: 2.2, alpha: 0, duration: 2600, repeat: -1 });
+      }
+
+      // -----------------------------------------------------------------------
+      // MAMÁ MAIASAURA — ESQUELETO 2D ARTICULADO (Torso -> Cuello -> Cabeza -> Mandíbula)
+      // -----------------------------------------------------------------------
+      createMamaSkeletalRig() {
+        const mx = 258, my = 328;
+        this.mamaRoot = this.add.container(mx, my).setDepth(8);
+
+        const shadow = this.add.ellipse(0, 52, 240, 58, 0x2B1810, 0.30);
+
+        // Cola descansando (hueso propio que se mece)
+        const tailBone = this.add.container(-95, 22);
+        const tailG = this.add.graphics();
+        tailG.fillStyle(0xB8764A, 1); tailG.lineStyle(3.5, 0x3B2316, 1);
+        tailG.beginPath();
+        tailG.moveTo(15, -18); tailG.lineTo(-78, 18); tailG.lineTo(12, 22); tailG.closePath();
+        tailG.fillPath(); tailG.strokePath();
+        tailBone.add(tailG);
+
+        // Torso cálido con rayas crema y patas recogidas
+        const torsoBone = this.add.container(0, 0);
+        const torsoG = this.add.graphics();
+        torsoG.fillStyle(0xD69666, 1); torsoG.lineStyle(4, 0x3B2316, 1);
+        torsoG.fillEllipse(-12, 8, 210, 118); torsoG.strokeEllipse(-12, 8, 210, 118);
+        // Rayitas crema
+        torsoG.lineStyle(7, 0xFFF2D9, 0.58);
+        [-58, -32, -6, 20].forEach((rx) => torsoG.lineBetween(rx, -44, rx + 8, 4));
+        // Patas delanteras y traseras recogidas con uñas suaves
+        torsoG.fillStyle(0xC68253, 1); torsoG.lineStyle(3.5, 0x3B2316, 1);
+        torsoG.fillEllipse(-48, 44, 78, 34); torsoG.strokeEllipse(-48, 44, 78, 34);
+        torsoG.fillEllipse(42, 46, 72, 30); torsoG.strokeEllipse(42, 46, 72, 30);
+        torsoBone.add(torsoG);
+
+        // HUESO DEL CUELLO (pivota desde el hombro x=68, y=-10)
+        const neckBone = this.add.container(68, -10);
+        const neckG = this.add.graphics();
+        neckG.fillStyle(0xDCA072, 1); neckG.lineStyle(3.8, 0x3B2316, 1);
+        neckG.fillRoundedRect(-24, -92, 54, 108, 24);
+        neckG.strokeRoundedRect(-24, -92, 54, 108, 24);
+        // Pecho clarito
+        neckG.fillStyle(0xF6DEC2, 0.7);
+        neckG.fillRoundedRect(4, -76, 20, 80, 10);
+        neckBone.add(neckG);
+
+        // HUESO DE LA CABEZA (hijo del cuello, pivota en x=6, y=-86)
+        const headBone = this.add.container(6, -86);
+
+        // HUESO DE LA MANDÍBULA INFERIOR (se abre de verdad al coger al bebé!)
+        const jawBone = this.add.container(8, 12);
+        const jawG = this.add.graphics();
+        jawG.fillStyle(0xD08F60, 1); jawG.lineStyle(3.5, 0x3B2316, 1);
+        jawG.fillRoundedRect(-6, -6, 62, 22, 10);
+        jawG.strokeRoundedRect(-6, -6, 62, 22, 10);
+        jawBone.add(jawG);
+
+        // Cráneo y hocico superior
+        const skullG = this.add.graphics();
+        skullG.fillStyle(0xE3A97B, 1); skullG.lineStyle(3.8, 0x3B2316, 1);
+        skullG.fillEllipse(18, -6, 98, 54); skullG.strokeEllipse(18, -6, 98, 54);
+        // Cresta suave de Maiasaura
+        skullG.fillEllipse(-4, -28, 36, 18); skullG.strokeEllipse(-4, -28, 36, 18);
+        // Mancha roja característica del ojo
+        skullG.fillStyle(0xDC4C3E, 0.92);
+        skullG.fillEllipse(12, -12, 34, 22);
+        // Fosa nasal
+        skullG.fillStyle(0x3B2316, 1);
+        skullG.fillCircle(52, -6, 3.2);
+
+        // Ojo abierto de día (con pupila y brillo) y párpado cerrado de noche
+        const eyeOpen = this.add.container(12, -12);
+        eyeOpen.add([
+          this.add.ellipse(0, 0, 20, 16, 0xFFFDF7, 1).setStrokeStyle(2.2, 0x3B2316, 1),
+          this.add.circle(2.5, 0, 6.2, 0x5C3317, 1),
+          this.add.circle(3, 0, 3.5, 0x1A0F0A, 1),
+          this.add.circle(5, -2.5, 2, 0xFFFFFF, 1),
+        ]);
+        const eyeClosed = this.add.graphics().setVisible(false);
+        eyeClosed.lineStyle(3.5, 0x3B2316, 1);
+        eyeClosed.beginPath(); eyeClosed.arc(12, -10, 9, 0.2, Math.PI - 0.2, false); eyeClosed.strokePath();
+
+        headBone.add([jawBone, skullG, eyeOpen, eyeClosed]);
+        neckBone.add(headBone);
+
+        this.mamaRoot.add([shadow, tailBone, torsoBone, neckBone]);
+        this.mamaRig = { root: this.mamaRoot, torsoBone, tailBone, neckBone, headBone, jawBone, eyeOpen, eyeClosed };
+
+        // Hit area interactiva sobre Mamá
+        this.mamaRoot.setSize(260, 220);
+        this.mamaRoot.setInteractive({ useHandCursor: true });
+
+        // Parpadeo natural de día
+        this.time.addEvent({
+          delay: 3400, loop: true,
+          callback: () => {
+            if (this.isNight) return;
+            eyeOpen.setVisible(false); eyeClosed.setVisible(true);
+            this.time.delayedCall(150, () => {
+              if (!this.isNight) { eyeClosed.setVisible(false); eyeOpen.setVisible(true); }
+            });
+          }
+        });
+
+        this.mamaRoot.on('pointerdown', () => {
+          if (this.mamaBusy) return;
+          sfxMamaPurr();
+          this.heartEmitter.emitParticleAt(this.mamaRoot.x + 85, this.mamaRoot.y - 105, 6);
+
+          const nearBaby = this.dinos.find((d) => {
+            const s = d.dinoState;
+            return !s.sleeping && !s.held && !s.carriedByMama &&
+              Phaser.Math.Distance.Between(d.x, d.y, this.mamaRoot.x + 110, this.mamaRoot.y + 40) < 400;
+          });
+
+          if (nearBaby) {
+            this.mamaCarryBabyToNest(nearBaby);
+          } else {
+            // Saludo cariñoso articulado: dobla el cuello, asiente y abre un poco la boca
+            this.tweens.add({ targets: neckBone, angle: 16, duration: 280, yoyo: true, ease: 'Sine.easeInOut' });
+            this.tweens.add({ targets: headBone, angle: -10, duration: 280, yoyo: true, ease: 'Sine.easeInOut' });
+            this.tweens.add({ targets: jawBone, angle: 18, duration: 240, yoyo: true, ease: 'Sine.easeInOut' });
+          }
+        });
+      }
+
+      // Animación ESQUELÉTICA real de Mamá: dobla el cuello, abre la mandíbula, coge al bebé y lo posa en el nido!
+      mamaCarryBabyToNest(baby) {
+        if (this.mamaBusy) return;
+        this.mamaBusy = true;
+        const st = baby.dinoState;
+        st.carriedByMama = true;
+        st.bitingRope = false;
+        st.rollingInMud = false;
+        st.playingTimer = 0;
+        this.stopEating(baby);
+        sfxMamaPurr();
+        sfxChirp(st.pitch);
+
+        const { neckBone, headBone, jawBone } = this.mamaRig;
+        const dropX = this.nestPos.x + Phaser.Math.Between(-58, 58);
+        const dropY = this.nestPos.y + Phaser.Math.Between(-6, 22);
+
+        // 1. Mamá extiende y baja el cuello abriendo la mandíbula hacia el bebé
+        this.tweens.add({
+          targets: neckBone,
+          angle: 48,
+          duration: 420,
+          ease: 'Sine.easeInOut',
+        });
+        this.tweens.add({
+          targets: headBone,
+          angle: 18,
+          duration: 420,
+          ease: 'Sine.easeInOut',
+        });
+        this.tweens.add({
+          targets: jawBone,
+          angle: 34,
+          duration: 380,
+          ease: 'Sine.easeOut',
+          onComplete: () => {
+            // 2. Cierra la mandíbula suavemente sobre el bebé y alza el cuello en arco hacia el nido
+            this.tweens.add({ targets: jawBone, angle: 8, duration: 180 });
+            this.heartEmitter.emitParticleAt(baby.x, baby.y - 35, 5);
+
+            this.tweens.add({
+              targets: neckBone,
+              angle: 18,
+              duration: 520,
+              ease: 'Sine.easeInOut',
+              onComplete: () => {
+                // 3. Inclina hacia el nido y abre la boca para soltarlo suavemente
+                this.tweens.add({ targets: neckBone, angle: 34, duration: 300, ease: 'Sine.easeOut' });
+                this.tweens.add({ targets: jawBone, angle: 28, duration: 220 });
+              }
+            });
+
+            this.tweens.add({
+              targets: baby,
+              x: (baby.x + dropX) / 2,
+              y: Math.min(baby.y, dropY) - 85,
+              angle: -14,
+              duration: 420,
+              ease: 'Quad.easeOut',
+              onComplete: () => {
+                this.tweens.add({
+                  targets: baby,
+                  x: dropX,
+                  y: dropY,
+                  angle: 0,
+                  duration: 420,
+                  ease: 'Bounce.easeOut',
+                  onComplete: () => {
+                    st.carriedByMama = false;
+                    this.heartEmitter.emitParticleAt(baby.x, baby.y - 36, 6);
+                    sfxChirp(st.pitch);
+                    if (this.isNight) this.putDinoToSleep(baby);
+                    else { st.targetX = dropX + Phaser.Math.Between(-50, 50); st.targetY = dropY + 90; }
+
+                    // 4. Mamá vuelve suavemente a su postura serena
+                    this.tweens.add({ targets: neckBone, angle: 0, duration: 520, ease: 'Sine.easeInOut' });
+                    this.tweens.add({ targets: headBone, angle: 0, duration: 520, ease: 'Sine.easeInOut' });
+                    this.tweens.add({
+                      targets: jawBone, angle: 0, duration: 350,
+                      onComplete: () => { this.mamaBusy = false; }
+                    });
+                  }
+                });
+              }
+            });
+          }
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 5 HUEVOS CON ECLOSIÓN PAUSADA (~2.2s entre grietas)
+      // -----------------------------------------------------------------------
+      createFiveEggs() {
+        const coords = [
+          { x: 405, y: 332 }, { x: 452, y: 314 }, { x: 504, y: 316 },
+          { x: 552, y: 334 }, { x: 482, y: 346 },
+        ];
+        const palettes = [
+          { main: 0xDFA272, dark: 0xB87648, belly: 0xF8E3C8 },
+          { main: 0xE6AD70, dark: 0xBF8145, belly: 0xFFF0D4 },
+          { main: 0xD28E60, dark: 0xA8683E, belly: 0xF5DCC0 },
+          { main: 0xE8B284, dark: 0xC28658, belly: 0xFFF2DE },
+          { main: 0xCC8A62, dark: 0xA26440, belly: 0xF4DAC2 },
+        ];
+
+        coords.forEach((pos, idx) => {
+          const cont = this.add.container(pos.x, pos.y).setDepth(10 + idx);
+          const sp = this.add.image(0, 0, 'egg_0').setScale(0.42);
+          const aura = this.add.circle(0, 4, 42, 0xFEF08A, 1).setAlpha(0).setDepth(-1);
+          cont.add([aura, sp]);
+          cont.setSize(76, 92);
+          cont.setInteractive({ useHandCursor: true });
+          cont.eggData = { sp, aura, stage: 0, cooldownUntil: 0, palette: palettes[idx] };
+
+          cont.idleTween = this.tweens.add({
+            targets: cont, angle: { from: -5, to: 5 },
+            duration: 1100 + idx * 180, yoyo: true, repeat: -1, ease: 'Sine.easeInOut',
+          });
+          cont.on('pointerdown', () => this.tapEgg(cont));
+          this.eggs.push(cont);
+        });
+      }
+
+      tapEgg(eggCont) {
+        if (!eggCont.active) return;
+        const ed = eggCont.eggData;
+        const now = this.time.now;
+        if (now < ed.cooldownUntil) {
+          sfxWiggleWait();
+          this.tweens.add({ targets: eggCont, angle: { from: -10, to: 10 }, duration: 90, yoyo: true, repeat: 1 });
+          return;
+        }
+        ed.stage++;
+        ed.cooldownUntil = now + 2200;
+        this.tweens.add({ targets: eggCont, scaleX: 1.18, scaleY: 0.86, duration: 110, yoyo: true });
+        this.shellEmitter.emitParticleAt(eggCont.x, eggCont.y - 12, 8);
+
+        if (ed.stage < 4) {
+          sfxCrack();
+          ed.sp.setTexture(`egg_${ed.stage}`);
+          this.tweens.add({ targets: ed.aura, alpha: 0.38, duration: 300, yoyo: true, repeat: 2 });
+        } else {
+          sfxHatch();
+          this.shellEmitter.emitParticleAt(eggCont.x, eggCont.y, 22);
+          this.heartEmitter.emitParticleAt(eggCont.x, eggCont.y - 28, 6);
+          const bx = eggCont.x, by = eggCont.y + 18, pal = ed.palette;
+          eggCont.idleTween.stop();
+          eggCont.destroy();
+          this.spawnBabySkeletalRig(bx, by, pal, this.dinos.length);
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // BEBÉ MAIASAURA — RIG ESQUELÉTICO 2D COMPLETO (4 PATAS + COLA 2 TRAMOS + CUELLO + MANDÍBULA!)
+      // -----------------------------------------------------------------------
+      spawnBabySkeletalRig(x, y, pal, index) {
+        const root = this.add.container(x, y).setDepth(18);
+        const pitch = 0.90 + (index % 5) * 0.08;
+        const shadow = this.add.ellipse(0, 34, 86, 20, 0x2B1810, 0.28);
+
+        // Pelvis / cuerpo principal (pivote de rebote y respiración)
+        const pelvis = this.add.container(0, 0);
+
+        // Helper para dibujar una pata articulada (muslo + piececito)
+        const makeLeg = (lx, ly, color) => {
+          const leg = this.add.container(lx, ly);
+          const lg = this.add.graphics();
+          lg.fillStyle(color, 1); lg.lineStyle(3, 0x3B2316, 1);
+          lg.fillRoundedRect(-7, -2, 14, 28, 7); lg.strokeRoundedRect(-7, -2, 14, 28, 7);
+          lg.fillEllipse(2, 25, 16, 9); lg.strokeEllipse(2, 25, 16, 9);
+          leg.add(lg);
+          return leg;
+        };
+
+        // 2 patas del lado lejano (detrás del torso)
+        const legBackFar = makeLeg(-18, 10, pal.dark);
+        const legFrontFar = makeLeg(18, 10, pal.dark);
+
+        // COLA DE 2 TRAMOS ARTICULADOS (base -> punta, onda fluida 60fps!)
+        const tailBase = this.add.container(-28, 2);
+        const tbG = this.add.graphics();
+        tbG.fillStyle(pal.main, 1); tbG.lineStyle(3, 0x3B2316, 1);
+        tbG.beginPath(); tbG.moveTo(4, -10); tbG.lineTo(-28, -5); tbG.lineTo(-28, 7); tbG.lineTo(4, 12); tbG.closePath();
+        tbG.fillPath(); tbG.strokePath();
+        tailBase.add(tbG);
+
+        const tailTip = this.add.container(-26, 1);
+        const ttG = this.add.graphics();
+        ttG.fillStyle(pal.main, 1); ttG.lineStyle(3, 0x3B2316, 1);
+        ttG.beginPath(); ttG.moveTo(2, -6); ttG.lineTo(-26, -1); ttG.lineTo(2, 6); ttG.closePath();
+        ttG.fillPath(); ttG.strokePath();
+        tailTip.add(ttG);
+        tailBase.add(tailTip);
+
+        // Torso con barriguita crema y rayas de Maiasaura
+        const torsoG = this.add.graphics();
+        torsoG.fillStyle(pal.main, 1); torsoG.lineStyle(3.2, 0x3B2316, 1);
+        torsoG.fillEllipse(0, 2, 68, 40); torsoG.strokeEllipse(0, 2, 68, 40);
+        torsoG.fillStyle(pal.belly, 0.85);
+        torsoG.fillEllipse(2, 13, 46, 15);
+        torsoG.lineStyle(4.5, 0xFFF3DB, 0.72);
+        [-16, -4, 8].forEach((rx) => torsoG.lineBetween(rx, -16, rx + 3, 2));
+
+        // 2 patas del lado cercano (delante del torso — 4 PATAS REALES!)
+        const legBackNear = makeLeg(-12, 12, pal.main);
+        const legFrontNear = makeLeg(12, 12, pal.main);
+
+        // CUELLO ARTICULADO -> CABEZA -> MANDÍBULA
+        const neckBone = this.add.container(24, -6);
+        const nkG = this.add.graphics();
+        nkG.fillStyle(pal.main, 1); nkG.lineStyle(3, 0x3B2316, 1);
+        nkG.fillRoundedRect(-8, -24, 20, 30, 9); nkG.strokeRoundedRect(-8, -24, 20, 30, 9);
+        neckBone.add(nkG);
+
+        const headBone = this.add.container(4, -22);
+        // Mandíbula articulada
+        const jawBone = this.add.container(6, 5);
+        const jG = this.add.graphics();
+        jG.fillStyle(pal.dark, 1); jG.lineStyle(2.8, 0x3B2316, 1);
+        jG.fillRoundedRect(-4, -3, 24, 11, 5); jG.strokeRoundedRect(-4, -3, 24, 11, 5);
+        jawBone.add(jG);
+
+        const hG = this.add.graphics();
+        hG.fillStyle(pal.main, 1); hG.lineStyle(3.2, 0x3B2316, 1);
+        hG.fillEllipse(8, -2, 46, 28); hG.strokeEllipse(8, -2, 46, 28);
+        // Mancha roja característica del ojo
+        hG.fillStyle(0xE63946, 0.92);
+        hG.fillEllipse(6, -6, 17, 11);
+
+        const eyeOpen = this.add.container(7, -6);
+        eyeOpen.add([
+          this.add.circle(0, 0, 5.5, 0xFFFDF7, 1).setStrokeStyle(1.8, 0x2B1810, 1),
+          this.add.circle(1.5, 0, 3, 0x1A0F0A, 1),
+          this.add.circle(2.5, -1.5, 1.3, 0xFFFFFF, 1),
+        ]);
+        const eyeHappy = this.add.graphics().setVisible(false);
+        eyeHappy.lineStyle(2.8, 0x2B1810, 1);
+        eyeHappy.beginPath(); eyeHappy.arc(7, -4, 5, Math.PI, 0, false); eyeHappy.strokePath();
+
+        const eyeClosed = this.add.graphics().setVisible(false);
+        eyeClosed.lineStyle(2.8, 0x2B1810, 1);
+        eyeClosed.lineBetween(2, -6, 12, -6);
+
+        headBone.add([jawBone, hG, eyeOpen, eyeHappy, eyeClosed]);
+        neckBone.add(headBone);
+
+        // 5 manchas de barro con fillAlpha=1 (controladas con setAlpha)
+        const mudSpots = [
+          this.add.ellipse(-18, 12, 26, 16, 0x542D14, 1).setAlpha(0),
+          this.add.ellipse(8, 16, 24, 15, 0x45220D, 1).setAlpha(0),
+          this.add.ellipse(18, -2, 20, 14, 0x63361A, 1).setAlpha(0),
+          this.add.ellipse(-4, -2, 24, 15, 0x542D14, 1).setAlpha(0),
+          this.add.ellipse(-28, 4, 20, 13, 0x45220D, 1).setAlpha(0),
+        ];
+
+        const zzzText = this.add.text(32, -52, '💤', { fontSize: '24px' }).setVisible(false);
+
+        pelvis.add([legBackFar, legFrontFar, tailBase, torsoG, legBackNear, legFrontNear, neckBone, ...mudSpots]);
+        root.add([shadow, pelvis, zzzText]);
+
+        root.dinoState = {
+          pelvis, tailBase, tailTip, legBackFar, legFrontFar, legBackNear, legFrontNear,
+          neckBone, headBone, jawBone, eyeOpen, eyeHappy, eyeClosed, mudSpots, zzzText,
+          targetX: Phaser.Math.Between(300, 820),
+          targetY: Phaser.Math.Between(445, 550),
+          walkPhase: Math.random() * 6,
+          mud: 0,
+          mudCooldown: 18, // Evita que vayan seguido al charco!
+          sleeping: false,
+          held: false,
+          carriedByMama: false,
+          bitingRope: false,
+          drinkingHeldBottle: false,
+          drinkSoundCd: 0,
+          rollingInMud: false,
+          rollTimer: 0,
+          playingTimer: 0,
+          playPartner: null,
+          eatingMode: null,
+          eatingTimer: 0,
+          eatingProp: null,
+          happyTimer: 0,
+          nextDecision: 2.2,
+          mamaAutoCooldown: 16,
+          pitch,
+          facing: 1,
+        };
+
+        root.setSize(108, 92);
+        root.setInteractive({ useHandCursor: true, draggable: true });
+
+        root.on('pointerdown', () => {
+          const st = root.dinoState;
+          if (st.carriedByMama) return;
+          if (st.sleeping && !this.isNight) { this.wakeDino(root); return; }
+          sfxChirp(st.pitch);
+          this.setBabyHappy(root, 1.4);
+          this.heartEmitter.emitParticleAt(root.x, root.y - 36, 4);
+        });
+
+        root.on('dragstart', () => {
+          const st = root.dinoState;
+          if (st.carriedByMama) return;
+          st.held = true; st.bitingRope = false; st.sleeping = false; st.rollingInMud = false;
+          this.stopEating(root);
+          root.setDepth(42); root.setScale(1.1);
+        });
+
+        root.on('drag', (p, dx, dy) => {
+          if (root.dinoState.carriedByMama) return;
+          root.x = Phaser.Math.Clamp(dx, 95, 1185);
+          root.y = Phaser.Math.Clamp(dy, 130, 575);
+        });
+
+        root.on('dragend', () => {
+          const st = root.dinoState;
+          st.held = false; root.setScale(1);
+          if (this.isNight && Phaser.Math.Distance.Between(root.x, root.y, this.nestPos.x, this.nestPos.y) < 175) {
+            this.putDinoToSleep(root);
+          } else {
+            root.y = Phaser.Math.Clamp(root.y, 385, 560);
+          }
+        });
+
+        // Parpadeo natural del bebé
+        this.time.addEvent({
+          delay: Phaser.Math.Between(2600, 4600), loop: true,
+          callback: () => {
+            const st = root.dinoState;
+            if (!root.active || st.sleeping || st.happyTimer > 0) return;
+            st.eyeOpen.setVisible(false); st.eyeClosed.setVisible(true);
+            this.time.delayedCall(130, () => {
+              if (root.active && !st.sleeping && st.happyTimer <= 0) {
+                st.eyeClosed.setVisible(false); st.eyeOpen.setVisible(true);
+              }
+            });
+          }
+        });
+
+        root.setScale(0.2);
+        this.tweens.add({ targets: root, scale: 1, y: y + 72, duration: 820, ease: 'Back.easeOut' });
+        this.dinos.push(root);
+        return root;
+      }
+
+      setBabyHappy(dino, secs = 1.6) {
+        const st = dino.dinoState;
+        st.happyTimer = secs;
+        st.eyeOpen.setVisible(false); st.eyeClosed.setVisible(false); st.eyeHappy.setVisible(true);
+      }
+
+      startEating(dino, foodObj) {
+        const st = dino.dinoState;
+        st.eatingMode = foodObj.foodKind;
+        st.eatingTimer = foodObj.foodKind === 'carne' ? 2.6 : 2.3;
+        st.eatingProp = foodObj;
+        this.foods = this.foods.filter((x) => x !== foodObj);
+        foodObj.setDepth(dino.depth + 1);
+        foodObj.setPosition(dino.x + 44 * st.facing, dino.y + 8).setScale(0.50);
+        if (st.eatingMode === 'carne') sfxChomp();
+        else sfxFruit();
+      }
+
+      stopEating(dino) {
+        const st = dino.dinoState;
+        if (st.eatingProp && st.eatingProp.active) st.eatingProp.destroy();
+        st.eatingProp = null; st.eatingMode = null; st.eatingTimer = 0;
+        st.jawBone.angle = 0; st.neckBone.angle = 0; st.headBone.angle = 0;
+      }
+
+      putDinoToSleep(dino) {
+        const st = dino.dinoState;
+        this.stopEating(dino);
+        st.sleeping = true; st.bitingRope = false;
+        st.eyeOpen.setVisible(false); st.eyeHappy.setVisible(false); st.eyeClosed.setVisible(true);
+        st.zzzText.setVisible(true);
+        sfxSleep();
+        this.tweens.add({
+          targets: dino,
+          x: this.nestPos.x + Phaser.Math.Between(-82, 82),
+          y: this.nestPos.y + Phaser.Math.Between(-10, 24),
+          duration: 500, ease: 'Sine.easeOut',
+        });
+      }
+
+      wakeDino(dino) {
+        const st = dino.dinoState;
+        st.sleeping = false;
+        st.eyeClosed.setVisible(false); st.eyeOpen.setVisible(true);
+        st.zzzText.setVisible(false);
+        st.pelvis.y = 0; st.neckBone.angle = 0; st.headBone.angle = 0;
+        st.targetX = Phaser.Math.Between(280, 840);
+        st.targetY = Phaser.Math.Between(440, 555);
+        sfxChirp(st.pitch);
+      }
+
+      createParticleEmitters() {
+        this.shellEmitter = this.add.particles(0, 0, 'pt_shell', { speed: { min: 90, max: 220 }, angle: { min: 190, max: 350 }, gravityY: 420, lifespan: 680, scale: { start: 1, end: 0.2 }, emitting: false }).setDepth(35);
+        this.heartEmitter = this.add.particles(0, 0, 'pt_heart', { speedY: { min: -75, max: -35 }, speedX: { min: -24, max: 24 }, scale: { start: 0.85, end: 0.2 }, alpha: { start: 1, end: 0 }, lifespan: 1000, emitting: false }).setDepth(45);
+        this.mudEmitter = this.add.particles(0, 0, 'pt_mud', { speed: { min: 70, max: 180 }, angle: { min: 200, max: 340 }, gravityY: 400, scale: { start: 1, end: 0.3 }, lifespan: 620, emitting: false }).setDepth(35);
+        this.bubbleEmitter = this.add.particles(0, 0, 'pt_bubble', { speedY: { min: -85, max: -35 }, speedX: { min: -35, max: 35 }, scale: { start: 0.65, end: 1.25 }, alpha: { start: 0.95, end: 0 }, lifespan: 1150, emitting: false }).setDepth(46);
+        this.milkEmitter = this.add.particles(0, 0, 'pt_milk', { speedY: { min: -55, max: -20 }, speedX: { min: -25, max: 25 }, scale: { start: 0.7, end: 0 }, lifespan: 650, emitting: false }).setDepth(45);
+        this.crumbEmitter = this.add.particles(0, 0, 'pt_crumb', { speed: { min: 60, max: 150 }, angle: { min: 190, max: 350 }, gravityY: 380, scale: { start: 0.9, end: 0.2 }, lifespan: 550, emitting: false }).setDepth(45);
+        this.berryEmitter = this.add.particles(0, 0, 'pt_berry', { speedY: { min: -80, max: -30 }, speedX: { min: -40, max: 40 }, scale: { start: 0.85, end: 0 }, lifespan: 750, emitting: false }).setDepth(45);
+        this.fireflies = this.add.particles(0, 0, 'pt_glow', { x: { min: 80, max: 1200 }, y: { min: 150, max: 540 }, speedX: { min: -18, max: 18 }, speedY: { min: -18, max: 18 }, scale: { start: 0.55, end: 0 }, alpha: { start: 0.85, end: 0 }, lifespan: 2800, frequency: 220, blendMode: 'ADD', emitting: false }).setDepth(39);
+      }
+
+      createCareDock() {
+        const dock = this.add.graphics().setDepth(40);
+        dock.fillStyle(0x2B1810, 0.84);
+        dock.lineStyle(4, 0xF59E0B, 0.88);
+        dock.fillRoundedRect(190, 594, 900, 112, 34);
+        dock.strokeRoundedRect(190, 594, 900, 112, 34);
+
+        const tools = [
+          { key: 'obj_biberon',  type: 'bottle', kind: 'biberon', x: 275, bg: 0xE0F2FE },
+          { key: 'obj_carne',    type: 'food',   kind: 'carne',   x: 421, bg: 0xFFEDD5 },
+          { key: 'obj_fruta',    type: 'food',   kind: 'fruta',   x: 567, bg: 0xFFE4E6 },
+          { key: 'obj_pelota',   type: 'ball',   kind: 'pelota',  x: 713, bg: 0xFEF9C3 },
+          { key: 'obj_mordedor', type: 'rope',   kind: 'mordedor',x: 859, bg: 0xF3E8FF },
+          { key: 'obj_esponja',  type: 'sponge', kind: 'esponja', x: 1005, bg: 0xCCFBF1 },
+        ];
+
+        tools.forEach((t) => {
+          const btn = this.add.container(t.x, 650).setDepth(42);
+          const circle = this.add.circle(0, 0, 44, t.bg).setStrokeStyle(4, 0x2D1B4E);
+          const icon = this.add.image(0, 0, t.key).setScale(0.42);
+          btn.add([circle, icon]);
+          btn.setSize(92, 92);
+          btn.setInteractive({ useHandCursor: true, draggable: true });
+
+          let ghost = null, dragged = false;
+          btn.on('pointerdown', () => { dragged = false; this.tweens.add({ targets: btn, scale: 0.9, duration: 80, yoyo: true }); });
+          btn.on('dragstart', (p) => {
+            dragged = true;
+            if (t.type === 'sponge') this.activateSpongeAt(p.worldX, p.worldY);
+            else if (t.type === 'rope') this.activateRopeAt(p.worldX, p.worldY);
+            else if (t.type === 'bottle') this.activateBottleAt(p.worldX, p.worldY, false);
+            else ghost = this.add.image(p.worldX, p.worldY, t.key).setScale(0.52).setDepth(55);
+          });
+          btn.on('drag', (p) => {
+            if (t.type === 'sponge' && this.sponge) this.moveSponge(p.worldX, p.worldY);
+            else if (t.type === 'rope' && this.ropeToy) this.moveRope(p.worldX, p.worldY);
+            else if (t.type === 'bottle' && this.heldBottle) this.moveBottle(p.worldX, p.worldY);
+            else if (ghost) ghost.setPosition(p.worldX, p.worldY);
+          });
+          btn.on('dragend', (p) => {
+            if (t.type === 'sponge' && this.sponge) { this.sponge.destroy(); this.sponge = null; }
+            else if (t.type === 'rope' && this.ropeToy) this.releaseRope();
+            else if (t.type === 'bottle') this.releaseBottle();
+            else if (ghost) {
+              ghost.destroy(); ghost = null;
+              const dx = Phaser.Math.Clamp(p.worldX, 150, 1130);
+              const dy = Phaser.Math.Clamp(p.worldY, 380, 560);
+              if (t.type === 'food') this.spawnFood(t.key, t.kind, dx, dy);
+              if (t.type === 'ball') this.spawnBall(dx, Math.min(dy, 480));
+            }
+          });
+          btn.on('pointerup', () => {
+            if (!dragged) {
+              const rx = Phaser.Math.Between(360, 840);
+              const ry = Phaser.Math.Between(445, 540);
+              if (t.type === 'food') this.spawnFood(t.key, t.kind, rx, ry);
+              else if (t.type === 'ball') this.spawnBall(rx, 240);
+              else if (t.type === 'rope') this.activateRopeAt(rx, ry);
+              else if (t.type === 'bottle') this.activateBottleAt(640, 440, true);
+              else if (t.type === 'sponge') { sfxBubble(); this.bubbleEmitter.emitParticleAt(t.x, 580, 8); }
+            }
+          });
+        });
+      }
+
+      spawnFood(key, kind, x, y) {
+        if (this.foods.length >= 6) this.foods.shift().destroy();
+        const f = this.add.image(x, y - 55, key).setScale(0.46).setDepth(22);
+        f.foodKind = kind;
+        this.tweens.add({ targets: f, y, duration: 300, ease: 'Bounce.easeOut' });
+        sfxBounce();
+        this.foods.push(f);
+      }
+
+      spawnBall(x, y) {
+        if (this.ball) { this.ball.destroy(); this.ball = null; }
+        const b = this.add.image(x, y, 'obj_pelota').setScale(0.42).setDepth(25);
+        b.vx = Phaser.Math.Between(-240, 240); b.vy = -120;
+        b.setInteractive({ useHandCursor: true, draggable: true });
+        b.on('pointerdown', () => { b.vx = Phaser.Math.Between(-300, 300); b.vy = -340; sfxBounce(); });
+        b.on('drag', (p, dx, dy) => { b.vx = (dx - b.x) * 14; b.vy = (dy - b.y) * 14; b.x = Phaser.Math.Clamp(dx, 90, 1190); b.y = Phaser.Math.Clamp(dy, 120, 560); });
+        sfxBounce();
+        this.ball = b;
+      }
+
+      activateRopeAt(x, y) {
+        if (this.ropeToy) this.ropeToy.destroy();
+        this.ropeToy = this.add.image(x, y, 'obj_mordedor').setScale(0.50).setDepth(44);
+        this.ropeToy.setInteractive({ useHandCursor: true, draggable: true });
+        this.ropeToy.on('drag', (p, dx, dy) => this.moveRope(dx, dy));
+      }
+
+      moveRope(x, y) {
+        if (!this.ropeToy) return;
+        this.ropeToy.x = Phaser.Math.Clamp(x, 100, 1180);
+        this.ropeToy.y = Phaser.Math.Clamp(y, 280, 565);
+        this.dinos.forEach((d) => {
+          const st = d.dinoState;
+          if (st.sleeping || st.held || st.carriedByMama || st.eatingMode) return;
+          if (Phaser.Math.Distance.Between(d.x, d.y, this.ropeToy.x, this.ropeToy.y) < 115 && !st.bitingRope) {
+            st.bitingRope = true; sfxTug();
+            this.heartEmitter.emitParticleAt(d.x, d.y - 35, 2);
+          }
+        });
+      }
+
+      releaseRope() {
+        this.dinos.forEach((d) => { d.dinoState.bitingRope = false; d.dinoState.jawBone.angle = 0; });
+        if (this.ropeToy) { this.ropeToy.destroy(); this.ropeToy = null; }
+      }
+
+      activateBottleAt(x, y, stayDraggable = false) {
+        if (this.heldBottle) this.heldBottle.destroy();
+        this.heldBottle = this.add.image(x, y, 'obj_biberon').setScale(0.58).setAngle(-42).setDepth(54);
+        this.heldBottle.isBeingHeld = !stayDraggable;
+        if (stayDraggable) {
+          this.heldBottle.setInteractive({ useHandCursor: true, draggable: true });
+          this.heldBottle.on('dragstart', () => { this.heldBottle.isBeingHeld = true; });
+          this.heldBottle.on('drag', (p, dx, dy) => this.moveBottle(dx, dy));
+          this.heldBottle.on('dragend', () => { this.heldBottle.isBeingHeld = false; this.stopAllBottleDrinking(); });
+        }
+      }
+
+      moveBottle(x, y) {
+        if (!this.heldBottle) return;
+        this.heldBottle.isBeingHeld = true;
+        this.heldBottle.setPosition(Phaser.Math.Clamp(x, 80, 1200), Phaser.Math.Clamp(y, 120, 575));
+      }
+
+      stopAllBottleDrinking() {
+        this.dinos.forEach((d) => {
+          const st = d.dinoState;
+          if (st.drinkingHeldBottle) {
+            st.drinkingHeldBottle = false;
+            st.neckBone.angle = 0; st.headBone.angle = 0; st.jawBone.angle = 0;
+            this.setBabyHappy(d, 1.4);
+            this.heartEmitter.emitParticleAt(d.x, d.y - 40, 4);
+            sfxChirp(st.pitch);
+          }
+        });
+      }
+
+      releaseBottle() {
+        if (this.heldBottle) { this.heldBottle.destroy(); this.heldBottle = null; }
+        this.stopAllBottleDrinking();
+      }
+
+      activateSpongeAt(x, y) {
+        if (this.sponge) this.sponge.destroy();
+        this.sponge = this.add.image(x, y, 'obj_esponja').setScale(0.56).setDepth(52);
+      }
+
+      moveSponge(x, y) {
+        if (!this.sponge) return;
+        this.sponge.setPosition(x, y);
+        if (Math.random() < 0.35) this.bubbleEmitter.emitParticleAt(x, y, 1);
+        this.dinos.forEach((d) => {
+          if (Phaser.Math.Distance.Between(x, y, d.x, d.y) < 84) this.scrubDino(d, 0.015);
+        });
+      }
+
+      updateMudVisuals(dino) {
+        const st = dino.dinoState;
+        st.mudSpots.forEach((spot, idx) => {
+          const thresh = idx * 0.16;
+          spot.setAlpha(Phaser.Math.Clamp((st.mud - thresh) / 0.20, 0, 0.95));
+        });
+      }
+
+      scrubDino(dino, amount) {
+        const st = dino.dinoState;
+        if (st.mud > 0) {
+          st.mud = Math.max(0, st.mud - amount);
+          this.updateMudVisuals(dino);
+          if (Math.random() < 0.42) {
+            sfxBubble();
+            this.bubbleEmitter.emitParticleAt(dino.x + Phaser.Math.Between(-28, 28), dino.y - 8, 2);
+          }
+          if (st.mud <= 0.01) {
+            st.mud = 0;
+            st.mudCooldown = 45; // 45 segundos limpito antes de volver a pensar en el charco!
+            this.updateMudVisuals(dino);
+            this.setBabyHappy(dino, 1.8);
+            this.heartEmitter.emitParticleAt(dino.x, dino.y - 38, 6);
+            sfxChirp(st.pitch);
+          }
+        }
+      }
+
+      setNightMode(toNight) {
+        this.isNight = toNight;
+        isNightAudio = toNight;
+        this.dayNightBtn.label.setText(toNight ? '☀️' : '🌙');
+        this.mamaRig.eyeOpen.setVisible(!toNight);
+        this.mamaRig.eyeClosed.setVisible(toNight);
+
+        this.tweens.add({ targets: [this.starsGroup, this.moon, this.moonHalo], alpha: toNight ? 1 : 0, duration: 1500 });
+        this.tweens.add({ targets: this.nightTint, alpha: toNight ? 0.46 : 0, duration: 1500 });
+
+        if (toNight) {
+          this.sunMotes.stop(); this.fireflies.start(); sfxSleep();
+          this.dinos.forEach((d) => {
+            this.stopEating(d); d.dinoState.bitingRope = false;
+            d.dinoState.zzzText.setVisible(true);
+            d.dinoState.targetX = this.nestPos.x + Phaser.Math.Between(-82, 82);
+            d.dinoState.targetY = this.nestPos.y + Phaser.Math.Between(-6, 26);
+          });
+        } else {
+          this.fireflies.stop(); this.sunMotes.start();
+          this.playSeconds = 0; this.nightTriggered = false;
+          this.dinos.forEach((d) => this.wakeDino(d));
+        }
+      }
+
+      createSafeCornerControls() {
+        const makeMini = (x, y, emoji, onClick) => {
+          const c = this.add.container(x, y).setDepth(50);
+          const bg = this.add.circle(0, 0, 24, 0x0F172A, 0.55).setStrokeStyle(2.5, 0xFFFFFF, 0.65);
+          const lbl = this.add.text(0, 1, emoji, { fontSize: '22px' }).setOrigin(0.5);
+          c.add([bg, lbl]); c.setSize(48, 48); c.setInteractive({ useHandCursor: true });
+          c.on('pointerdown', () => { this.tweens.add({ targets: c, scale: 0.88, duration: 80, yoyo: true }); onClick(); });
+          c.label = lbl; return c;
+        };
+        this.dayNightBtn = makeMini(1110, 38, '🌙', () => this.setNightMode(!this.isNight));
+        this.musicBtn = makeMini(1172, 38, '🎵', () => { musicOn = !musicOn; this.musicBtn.label.setText(musicOn ? '🎵' : '🔇'); if (musicOn) startMusic(); });
+
+        const makeHoldBtn = (x, y, emoji, ringCol, ms, onComplete, onQuickTap) => {
+          const c = this.add.container(x, y).setDepth(50);
+          const bg = this.add.circle(0, 0, 23, 0x0F172A, 0.52).setStrokeStyle(2.5, 0xFFFFFF, 0.6);
+          const ring = this.add.graphics();
+          const lbl = this.add.text(0, 1, emoji, { fontSize: '20px', color: '#FFFFFF' }).setOrigin(0.5);
+          c.add([bg, ring, lbl]); c.setSize(46, 46); c.setInteractive({ useHandCursor: true });
+          let timer = null, start = 0;
+          c.on('pointerdown', () => {
+            if (onQuickTap && onQuickTap()) return;
+            start = this.time.now;
+            timer = this.time.addEvent({
+              delay: 30, loop: true,
+              callback: () => {
+                const p = Math.min(1, (this.time.now - start) / ms);
+                ring.clear(); ring.lineStyle(4, ringCol, 1);
+                ring.beginPath(); ring.arc(0, 0, 21, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ring.strokePath();
+                if (p >= 1) { timer.remove(); ring.clear(); onComplete(); }
+              }
+            });
+          });
+          const cancel = () => { if (timer) { timer.remove(); timer = null; } ring.clear(); };
+          c.on('pointerup', cancel); c.on('pointerout', cancel);
+        };
+
+        makeHoldBtn(1234, 38, '⛶', 0xFFD93D, 1200,
+          () => document.exitFullscreen?.().catch(() => {}),
+          () => { if (!document.fullscreenElement) { document.documentElement.requestFullscreen?.().catch(() => {}); return true; } return false; }
+        );
+        makeHoldBtn(42, 38, '🏠', 0x4ECDC4, 1400, () => { window.location.href = '../../index.html'; }, null);
+      }
+
+      // -----------------------------------------------------------------------
+      // BUCLE DE ANIMACIÓN ESQUELÉTICA A 60 FPS
+      // -----------------------------------------------------------------------
+      update(time, delta) {
+        const dt = Math.min(delta / 1000, 0.05);
+
+        // Respiración viva del esqueleto de Mamá
+        if (!this.mamaBusy) {
+          this.mamaRig.torsoBone.scaleY = 1 + Math.sin(time * 0.0024) * 0.028;
+          this.mamaRig.tailBone.angle = Math.sin(time * 0.002) * 5;
+          this.mamaRig.neckBone.angle = this.isNight ? 14 : Math.sin(time * 0.0018) * 4;
+          this.mamaRig.headBone.angle = this.isNight ? 12 : Math.sin(time * 0.0022 + 1) * 4;
+        }
+
+        // Pelota
+        if (this.ball && this.ball.active) {
+          const b = this.ball;
+          b.vy += 620 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.angle += b.vx * dt * 0.45;
+          if (b.y > 550) { b.y = 550; if (Math.abs(b.vy) > 90) sfxBounce(); b.vy = -b.vy * 0.72; b.vx *= 0.94; }
+          if (b.x < 100) { b.x = 100; b.vx = Math.abs(b.vx) * 0.8; }
+          if (b.x > 1180) { b.x = 1180; b.vx = -Math.abs(b.vx) * 0.8; }
+        }
+
+        // Juegos espontáneos entre dos bebés
+        if (!this.isNight && this.dinos.length >= 2) {
+          this.playInteractionTimer -= dt;
+          if (this.playInteractionTimer <= 0) {
+            this.playInteractionTimer = Phaser.Math.FloatBetween(7, 11);
+            const free = this.dinos.filter((dd) => {
+              const s = dd.dinoState;
+              return !s.sleeping && !s.held && !s.carriedByMama && !s.eatingMode && !s.drinkingHeldBottle && !s.rollingInMud && s.playingTimer <= 0;
+            });
+            if (free.length >= 2) {
+              const a = free[0], b = free[1];
+              const midX = Phaser.Math.Clamp((a.x + b.x) / 2, 260, 880);
+              const midY = Phaser.Math.Clamp((a.y + b.y) / 2, 435, 540);
+              a.dinoState.playingTimer = 3.2; b.dinoState.playingTimer = 3.2;
+              a.dinoState.playPartner = b; b.dinoState.playPartner = a;
+              a.dinoState.targetX = midX - 42; a.dinoState.targetY = midY;
+              b.dinoState.targetX = midX + 42; b.dinoState.targetY = midY;
+              sfxChirp(a.dinoState.pitch);
+              this.heartEmitter.emitParticleAt(midX, midY - 40, 4);
+            }
+          }
+        }
+
+        for (let i = 0; i < this.dinos.length; i++) {
+          const d = this.dinos[i];
+          const st = d.dinoState;
+
+          if (!st.held && !st.carriedByMama) d.setDepth(15 + Math.floor(d.y / 24));
+          if (st.mudCooldown > 0) st.mudCooldown -= dt;
+
+          if (st.happyTimer > 0) {
+            st.happyTimer -= dt;
+            if (st.happyTimer <= 0 && !st.sleeping) { st.eyeHappy.setVisible(false); st.eyeOpen.setVisible(true); }
+          }
+
+          // Cola viva de 2 tramos con desfase (auténtico efecto cartoon!)
+          const tailSpeed = (st.bitingRope || st.playingTimer > 0 || st.eatingMode) ? 0.016 : 0.0055;
+          st.tailBase.angle = Math.sin(time * tailSpeed + i) * 14;
+          st.tailTip.angle = Math.sin(time * tailSpeed + i - 0.9) * 20;
+
+          if (st.held || st.carriedByMama) {
+            const p = time * 0.018;
+            st.legFrontNear.angle = Math.sin(p) * 28; st.legFrontFar.angle = -Math.sin(p) * 28;
+            st.legBackNear.angle = -Math.sin(p) * 28; st.legBackFar.angle = Math.sin(p) * 28;
+            continue;
+          }
+
+          if (st.sleeping) {
+            st.pelvis.y = 14 + Math.sin(time * 0.0025 + i) * 2;
+            st.neckBone.angle = 26; st.headBone.angle = 18;
+            st.legFrontNear.angle = -55; st.legFrontFar.angle = -55;
+            st.legBackNear.angle = 55; st.legBackFar.angle = 55;
+            st.zzzText.y = -48 + Math.sin(time * 0.004 + i) * 5;
+            continue;
+          }
+
+          // BIBERÓN SOSTENIDO CON EL DEDO/RATÓN
+          if (this.heldBottle && this.heldBottle.active && this.heldBottle.isBeingHeld) {
+            const distB = Phaser.Math.Distance.Between(d.x, d.y, this.heldBottle.x, this.heldBottle.y);
+            if (distB < 155) {
+              if (!st.drinkingHeldBottle) { st.drinkingHeldBottle = true; st.rollingInMud = false; st.playingTimer = 0; sfxDrink(); }
+              st.facing = this.heldBottle.x >= d.x ? 1 : -1;
+              d.scaleX = st.facing;
+              st.neckBone.angle = -26 + Math.sin(time * 0.012) * 5;
+              st.headBone.angle = -18;
+              st.jawBone.angle = 10 + Math.abs(Math.sin(time * 0.016)) * 16;
+              st.drinkSoundCd -= dt;
+              if (st.drinkSoundCd <= 0) {
+                st.drinkSoundCd = 0.65; sfxDrink();
+                this.milkEmitter.emitParticleAt(this.heldBottle.x, this.heldBottle.y + 16, 2);
+                if (Math.random() < 0.5) this.heartEmitter.emitParticleAt(d.x, d.y - 44, 1);
+              }
+              continue;
+            } else if (st.drinkingHeldBottle) {
+              st.drinkingHeldBottle = false;
+              st.neckBone.angle = 0; st.headBone.angle = 0; st.jawBone.angle = 0;
+            }
+          }
+
+          // COMIENDO CARNE O FRUTA (animación esquelética diferenciada!)
+          if (st.eatingMode) {
+            st.eatingTimer -= dt;
+            if (st.eatingMode === 'carne') {
+              st.neckBone.angle = 26 + Math.sin(time * 0.024) * 10;
+              st.headBone.angle = Math.sin(time * 0.024) * 14;
+              st.jawBone.angle = 12 + Math.abs(Math.sin(time * 0.024)) * 26;
+              if (st.eatingProp) st.eatingProp.angle = Math.sin(time * 0.024) * 16;
+              if (Math.random() < 0.14) this.crumbEmitter.emitParticleAt(d.x + 36 * st.facing, d.y + 4, 1);
+            } else {
+              st.pelvis.y = -Math.abs(Math.sin(time * 0.016)) * 12;
+              st.neckBone.angle = 10 + Math.sin(time * 0.018) * 6;
+              st.jawBone.angle = 6 + Math.abs(Math.sin(time * 0.028)) * 18;
+              if (Math.random() < 0.12) this.berryEmitter.emitParticleAt(d.x + 32 * st.facing, d.y - 4, 1);
+            }
+            if (st.eatingTimer <= 0) {
+              st.pelvis.y = 0; this.stopEating(d);
+              this.setBabyHappy(d, 1.6);
+              this.heartEmitter.emitParticleAt(d.x, d.y - 42, 5);
+              sfxChirp(st.pitch);
+            }
+            continue;
+          }
+
+          // MORDIENDO Y TIRANDO DEL MORDEDOR
+          if (st.bitingRope && this.ropeToy && this.ropeToy.active) {
+            d.x += (this.ropeToy.x - 46 * st.facing - d.x) * Math.min(1, dt * 6);
+            d.y += (this.ropeToy.y + 8 - d.y) * Math.min(1, dt * 6);
+            st.neckBone.angle = -14 + Math.sin(time * 0.024) * 10;
+            st.jawBone.angle = 28;
+            st.legFrontNear.angle = -24; st.legBackNear.angle = 22;
+            continue;
+          }
+
+          // REVOLCÓN OCASIONAL EN EL BARRO
+          if (st.rollingInMud) {
+            st.rollTimer -= dt;
+            st.pelvis.angle = Math.sin(time * 0.018) * 32;
+            st.mud = Math.min(1, st.mud + dt * 0.7);
+            this.updateMudVisuals(d);
+            if (Math.random() < 0.15) { sfxSplash(); this.mudEmitter.emitParticleAt(d.x + Phaser.Math.Between(-25, 25), d.y + 18, 4); }
+            if (st.rollTimer <= 0) {
+              st.rollingInMud = false; st.pelvis.angle = 0;
+              st.targetX = Phaser.Math.Between(240, 720); st.targetY = Phaser.Math.Between(440, 550);
+              sfxChirp(st.pitch);
+            }
+            continue;
+          }
+
+          // JUGANDO CON OTRO BEBÉ
+          if (st.playingTimer > 0 && st.playPartner && st.playPartner.active) {
+            st.playingTimer -= dt;
+            const pdx = st.targetX - d.x, pdy = st.targetY - d.y, pdist = Math.hypot(pdx, pdy);
+            if (pdist > 14) {
+              d.x += (pdx / pdist) * 145 * dt; d.y += (pdy / pdist) * 145 * dt;
+              st.facing = pdx >= 0 ? 1 : -1; d.scaleX = st.facing;
+            } else {
+              st.facing = st.playPartner.x >= d.x ? 1 : -1; d.scaleX = st.facing;
+            }
+            st.pelvis.y = -Math.abs(Math.sin(time * 0.015 + i)) * 18;
+            st.pelvis.angle = Math.sin(time * 0.016 + i) * 16;
+            st.neckBone.angle = -12 + Math.sin(time * 0.02) * 10;
+            if (Math.random() < 0.03) this.heartEmitter.emitParticleAt(d.x, d.y - 44, 1);
+            if (st.playingTimer <= 0) { st.pelvis.y = 0; st.pelvis.angle = 0; st.neckBone.angle = 0; st.playPartner = null; }
+            continue;
+          }
+
+          // IA normal (charco solo MUY de vez en cuando!)
+          let speed = this.isNight ? 55 : 110;
+          let targetFood = null;
+          if (this.isNight) {
+            if (Phaser.Math.Distance.Between(d.x, d.y, this.nestPos.x, this.nestPos.y) < 115) { this.putDinoToSleep(d); continue; }
+          } else if (this.foods.length > 0) {
+            let bestDist = Infinity;
+            for (const f of this.foods) {
+              const dist = Phaser.Math.Distance.Between(d.x, d.y, f.x, f.y);
+              if (dist < bestDist) { bestDist = dist; targetFood = f; }
+            }
+            if (targetFood) {
+              st.targetX = targetFood.x; st.targetY = targetFood.y; speed = 150;
+              if (bestDist < 58) { this.startEating(d, targetFood); continue; }
+            }
+          } else if (this.ball && this.ball.active && Phaser.Math.Distance.Between(d.x, d.y, this.ball.x, this.ball.y) < 340) {
+            st.targetX = this.ball.x; st.targetY = Math.max(415, this.ball.y); speed = 148;
+            if (Phaser.Math.Distance.Between(d.x, d.y, this.ball.x, this.ball.y) < 62) {
+              this.ball.vx = (this.ball.x >= d.x ? 1 : -1) * Phaser.Math.Between(180, 300);
+              this.ball.vy = -Phaser.Math.Between(220, 320);
+              sfxBounce(); sfxChirp(st.pitch); this.setBabyHappy(d, 1.0);
+            }
+          } else {
+            st.nextDecision -= dt;
+            if (st.nextDecision <= 0) {
+              st.nextDecision = Phaser.Math.FloatBetween(2.6, 5.2);
+              const roll = Math.random();
+              // Solo ~6% de probabilidad de ir al charco y solo si pasó su cooldown!
+              if (roll < 0.06 && st.mud < 0.3 && st.mudCooldown <= 0) {
+                st.targetX = this.puddlePos.x + Phaser.Math.Between(-40, 40);
+                st.targetY = this.puddlePos.y + Phaser.Math.Between(-12, 12);
+              } else {
+                // Zona principal limpia lejos del charco
+                st.targetX = Phaser.Math.Between(190, 800);
+                st.targetY = Phaser.Math.Between(415, 555);
+              }
+            }
+          }
+
+          // MARCHA CUADRÚPEDA REAL DE 4 PATAS (FL+BR opuesto a FR+BL!)
+          const dx = st.targetX - d.x, dy = st.targetY - d.y, dist = Math.hypot(dx, dy);
+          if (dist > 10) {
+            d.x += (dx / dist) * speed * dt;
+            d.y += (dy / dist) * speed * dt;
+            st.facing = dx >= 0 ? 1 : -1;
+            d.scaleX = st.facing;
+
+            st.walkPhase += dt * (speed * 0.13);
+            const swing = Math.sin(st.walkPhase) * 26;
+            st.legFrontNear.angle = swing;
+            st.legBackFar.angle = swing;
+            st.legFrontFar.angle = -swing;
+            st.legBackNear.angle = -swing;
+            st.pelvis.y = -Math.abs(Math.sin(st.walkPhase)) * 5;
+            st.neckBone.angle = Math.sin(st.walkPhase) * 7;
+            st.headBone.angle = -Math.sin(st.walkPhase) * 5;
+          } else {
+            st.legFrontNear.angle *= 0.85; st.legFrontFar.angle *= 0.85;
+            st.legBackNear.angle *= 0.85; st.legBackFar.angle *= 0.85;
+            st.pelvis.y = Math.sin(time * 0.003 + i) * 2;
+            st.neckBone.angle = Math.sin(time * 0.0025 + i) * 5;
+            st.headBone.angle = Math.sin(time * 0.003 + i) * 4;
+          }
+
+          // Mamá recoge al bebé si se acerca mucho
+          st.mamaAutoCooldown -= dt;
+          if (!this.mamaBusy && st.mamaAutoCooldown <= 0 &&
+              Phaser.Math.Distance.Between(d.x, d.y, this.mamaRoot.x + 95, this.mamaRoot.y + 65) < 125) {
+            st.mamaAutoCooldown = 24;
+            this.mamaCarryBabyToNest(d);
+          }
+
+          // Charco de barro (si pasa por encima, se mancha visiblemente!)
+          const p = this.puddlePos;
+          const normMud = Math.pow((d.x - p.x) / p.rx, 2) + Math.pow((d.y + 18 - p.y) / p.ry, 2);
+          if (normMud < 1.0 && st.mudCooldown <= 0) {
+            if (st.mud < 1) {
+              const wasClean = st.mud < 0.15;
+              st.mud = Math.min(1, st.mud + dt * 1.25);
+              this.updateMudVisuals(d);
+              if (wasClean || Math.random() < 0.2) { sfxSplash(); this.mudEmitter.emitParticleAt(d.x, d.y + 20, 6); }
+            }
+            if (!this.isNight && normMud < 0.5 && !st.rollingInMud && Math.random() < 0.015) {
+              st.rollingInMud = true; st.rollTimer = 2.2;
+              sfxSplash(); this.mudEmitter.emitParticleAt(d.x, d.y + 18, 9);
+            }
+          }
+        }
+      }
+    }
+
+    new Phaser.Game({
+      type: Phaser.AUTO,
+      parent: 'game-container',
+      width: 1280,
+      height: 720,
+      backgroundColor: '#0D2533',
+      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+      scene: [SkeletalDinoScene],
+    });
+  </script>
+</body>
+</html>
