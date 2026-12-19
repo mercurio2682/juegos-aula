@@ -665,8 +665,20 @@
         root.on('dragend', () => {
           const st = root.dinoState;
           st.held = false; root.setScale(1);
+          const p = this.puddlePos;
+          const normMudDrop = Math.pow((root.x - p.x) / (p.rx * 1.15), 2) + Math.pow((root.y + 18 - p.y) / (p.ry * 1.35), 2);
           if (this.isNight && Phaser.Math.Distance.Between(root.x, root.y, this.nestPos.x, this.nestPos.y) < 175) {
             this.putDinoToSleep(root);
+          } else if (normMudDrop < 1.0) {
+            // Soltado deliberadamente en el charco -> ¡se mancha y chapotea al instante!
+            root.y = Phaser.Math.Clamp(root.y, 435, 520);
+            st.mudCooldown = 0;
+            st.mud = Math.max(st.mud, 0.8);
+            this.updateMudVisuals(root);
+            st.rollingInMud = true;
+            st.rollTimer = 1.6;
+            sfxSplash();
+            this.mudEmitter.emitParticleAt(root.x, root.y + 20, 14);
           } else {
             root.y = Phaser.Math.Clamp(root.y, 385, 560);
           }
@@ -882,7 +894,8 @@
 
       activateBottleAt(x, y, stayDraggable = false) {
         if (this.heldBottle) this.heldBottle.destroy();
-        this.heldBottle = this.add.image(x, y, 'obj_biberon').setScale(0.58).setAngle(-42).setDepth(54);
+        // Tetina inclinada hacia abajo (-135°) para dar el biberón de forma realista
+        this.heldBottle = this.add.image(x, y, 'obj_biberon').setScale(0.58).setAngle(-135).setDepth(54);
         this.heldBottle.isBeingHeld = !stayDraggable;
         if (stayDraggable) {
           this.heldBottle.setInteractive({ useHandCursor: true, draggable: true });
@@ -1116,6 +1129,8 @@
               }
               st.facing = this.heldBottle.x >= d.x ? 1 : -1;
               d.scaleX = st.facing;
+              // Orientar la tetina hacia abajo apuntando hacia la boquita del bebé
+              this.heldBottle.setAngle(this.heldBottle.x >= d.x ? -135 : 135);
               st.pelvis.angle = -5 + Math.sin(time * 0.013) * 6;
               st.drinkSoundCd -= dt;
               if (st.drinkSoundCd <= 0) {
