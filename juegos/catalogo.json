@@ -1,4 +1,13 @@
 {
+  "el-nido-de-los-dinos": {
+    "title": "El Nido de los Dinos",
+    "description": "Tamagotchi 2D ilustrado para 2 años: eclosiona los 5 huevos de Maiasaura, dales biberón, carne y fruta, juega con la pelota y el mordedor, báñalos y llévalos a dormir al nido.",
+    "asignatura": "Infantil",
+    "curso": "2 años",
+    "emoji": "🦕",
+    "color": "#14b8a6",
+    "enConstruccion": false
+  },
   "el-tren-de-los-numeros": {
     "title": "El Tren de los Números",
     "description": "Completa el vagón anterior y posterior en 3 niveles (2, 3 y 4 cifras) practicando cambios de decena, centena y millar.",
