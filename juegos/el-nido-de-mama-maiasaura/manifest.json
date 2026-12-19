@@ -1,0 +1,9 @@
+{
+  "name": "El Nido de Mamá Maiasaura",
+  "short_name": "Maiasaura",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0F2937",
+  "theme_color": "#0F2937"
+}

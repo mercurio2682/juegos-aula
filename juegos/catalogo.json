@@ -1,12 +1,21 @@
 {
-  "el-nido-de-los-dinos": {
-    "title": "El Nido de los Dinos",
-    "description": "Tamagotchi 2D ilustrado para 2 años: eclosiona los 5 huevos de Maiasaura, dales biberón, carne y fruta, juega con la pelota y el mordedor, báñalos y llévalos a dormir al nido.",
+  "el-nido-de-mama-maiasaura": {
+    "title": "El Nido de Mamá Maiasaura",
+    "description": "Cuento interactivo y Tamagotchi 2D ilustrado para 2 años: eclosión pausada de 5 huevos, bebés de 4 patas con animaciones diferenciadas, cuidados de Mamá Maiasaura, barro, esponja y noche estrellada.",
     "asignatura": "Infantil",
     "curso": "2 años",
     "emoji": "🦕",
-    "color": "#14b8a6",
+    "color": "#0d9488",
     "enConstruccion": false
+  },
+  "el-nido-de-los-dinos": {
+    "title": "El Nido de los Dinos (Prototipo)",
+    "description": "Primera versión prototipo del Tamagotchi 2D de dinosaurios.",
+    "asignatura": "Infantil",
+    "curso": "2 años",
+    "emoji": "🥚",
+    "color": "#14b8a6",
+    "enConstruccion": true
   },
   "el-tren-de-los-numeros": {
     "title": "El Tren de los Números",
