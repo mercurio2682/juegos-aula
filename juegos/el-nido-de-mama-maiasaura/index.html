@@ -179,7 +179,7 @@
         this.ropeToy = null;
         this.sponge = null;
         this.heldBottle = null;
-        this.playInteractionTimer = 9;
+        this.playInteractionTimer = 5;
         this.isNight = false;
         this.playSeconds = 0;
         this.nightTriggered = false;
@@ -316,8 +316,8 @@
       }
 
       createNightOverlay() {
-        // Oscurecimiento suave uniforme sin barras que corten la escena
-        this.nightTint = this.add.rectangle(640, 360, 1280, 720, 0x09162E, 0).setDepth(36);
+        // Oscurecimiento suave uniforme (fillAlpha=1, se anima alpha 0 -> 0.48)
+        this.nightTint = this.add.rectangle(640, 360, 1280, 720, 0x09162E, 1).setDepth(36).setAlpha(0);
 
         this.starsGroup = this.add.container(0, 0).setDepth(37).setAlpha(0);
         for (let i = 0; i < 65; i++) {
@@ -374,16 +374,16 @@
         this.mama = this.add.container(this.mamaBaseX, this.mamaBaseY).setDepth(7);
 
         const mamaImg = this.add.image(0, 0, 'mama').setScale(0.72);
-        // Posición exacta del ojo de Mamá (dentro de la mancha roja)
-        const eyeX = mamaImg.displayWidth * 0.324;
-        const eyeY = -mamaImg.displayHeight * 0.308;
+        // Posición exacta del ojo de Mamá (460x339 * 0.72 = 331x244)
+        const eyeX = 107;
+        const eyeY = -74;
 
         this.mamaOpenEye = this.add.container(eyeX, eyeY);
-        const eyePatchCover = this.add.ellipse(0, 0, 24, 15, 0xC85A44);
-        const eyeWhite = this.add.ellipse(0, 0, 17, 13, 0xFFFDF7).setStrokeStyle(1.8, 0x3B2316);
-        const eyeIris = this.add.circle(1.5, 0, 5.2, 0x5C3317);
-        const eyePupil = this.add.circle(2, 0, 3.0, 0x1A0F0A);
-        const eyeShine = this.add.circle(3.8, -2.2, 1.8, 0xFFFFFF);
+        const eyePatchCover = this.add.ellipse(0, 0, 30, 20, 0xC85A44, 1);
+        const eyeWhite = this.add.ellipse(0, 0, 22, 16, 0xFFFDF7, 1).setStrokeStyle(2.2, 0x3B2316, 1);
+        const eyeIris = this.add.circle(2, 0, 6.5, 0x5C3317, 1);
+        const eyePupil = this.add.circle(2.5, 0, 3.8, 0x1A0F0A, 1);
+        const eyeShine = this.add.circle(4.5, -2.8, 2.2, 0xFFFFFF, 1);
         this.mamaOpenEye.add([eyePatchCover, eyeWhite, eyeIris, eyePupil, eyeShine]);
 
         this.mama.add([mamaImg, this.mamaOpenEye]);
@@ -392,8 +392,9 @@
 
         this.mamaIdleTween = this.tweens.add({
           targets: this.mama,
-          scaleY: 1.03,
-          y: this.mamaBaseY - 4,
+          scaleY: 1.035,
+          angle: { from: -1.5, to: 2.5 },
+          y: this.mamaBaseY - 5,
           duration: 2100,
           yoyo: true,
           repeat: -1,
@@ -654,13 +655,13 @@
         const shadow = this.add.ellipse(0, 38, 86, 22, 0x2B1810, 0.28);
         const sp = this.add.image(0, 0, 'dino_walk').setScale(0.48).setTint(tintHex);
 
-        // 5 manchas de barro bien visibles sobre patas, barriga y lomo!
+        // 5 manchas de barro bien visibles (fillAlpha=1, se controla con setAlpha!)
         const mudSpots = [
-          this.add.ellipse(-20, 16, 32, 20, 0x542D14, 0).setStrokeStyle(2, 0x3B1D0B, 0),
-          this.add.ellipse(10, 20, 28, 18, 0x45220D, 0).setStrokeStyle(2, 0x3B1D0B, 0),
-          this.add.ellipse(26, 2, 24, 16, 0x63361A, 0).setStrokeStyle(2, 0x3B1D0B, 0),
-          this.add.ellipse(-4, -2, 30, 18, 0x542D14, 0).setStrokeStyle(2, 0x3B1D0B, 0),
-          this.add.ellipse(-32, 4, 24, 16, 0x45220D, 0).setStrokeStyle(2, 0x3B1D0B, 0),
+          this.add.ellipse(-20, 16, 34, 22, 0x542D14, 1).setStrokeStyle(2.5, 0x3B1D0B, 1).setAlpha(0),
+          this.add.ellipse(10, 20, 30, 20, 0x45220D, 1).setStrokeStyle(2.5, 0x3B1D0B, 1).setAlpha(0),
+          this.add.ellipse(26, 2, 26, 18, 0x63361A, 1).setStrokeStyle(2.5, 0x3B1D0B, 1).setAlpha(0),
+          this.add.ellipse(-4, -2, 32, 20, 0x542D14, 1).setStrokeStyle(2.5, 0x3B1D0B, 1).setAlpha(0),
+          this.add.ellipse(-32, 4, 26, 18, 0x45220D, 1).setStrokeStyle(2.5, 0x3B1D0B, 1).setAlpha(0),
         ];
 
         const zzzText = this.add.text(30, -56, '💤', { fontSize: '26px' }).setVisible(false);
@@ -934,17 +935,17 @@
 
           btn.on('dragstart', (p) => {
             dragged = true;
-            if (t.type === 'sponge') this.activateSpongeAt(p.x, p.y);
-            else if (t.type === 'rope') this.activateRopeAt(p.x, p.y);
-            else if (t.type === 'bottle') this.activateBottleAt(p.x, p.y);
-            else ghost = this.add.image(p.x, p.y, t.key).setScale(0.52).setDepth(55);
+            if (t.type === 'sponge') this.activateSpongeAt(p.worldX, p.worldY);
+            else if (t.type === 'rope') this.activateRopeAt(p.worldX, p.worldY);
+            else if (t.type === 'bottle') this.activateBottleAt(p.worldX, p.worldY, false);
+            else ghost = this.add.image(p.worldX, p.worldY, t.key).setScale(0.52).setDepth(55);
           });
 
           btn.on('drag', (p) => {
-            if (t.type === 'sponge' && this.sponge) this.moveSponge(p.x, p.y);
-            else if (t.type === 'rope' && this.ropeToy) this.moveRope(p.x, p.y);
-            else if (t.type === 'bottle' && this.heldBottle) this.moveBottle(p.x, p.y);
-            else if (ghost) ghost.setPosition(p.x, p.y);
+            if (t.type === 'sponge' && this.sponge) this.moveSponge(p.worldX, p.worldY);
+            else if (t.type === 'rope' && this.ropeToy) this.moveRope(p.worldX, p.worldY);
+            else if (t.type === 'bottle' && this.heldBottle) this.moveBottle(p.worldX, p.worldY);
+            else if (ghost) ghost.setPosition(p.worldX, p.worldY);
           });
 
           btn.on('dragend', (p) => {
@@ -953,8 +954,8 @@
             else if (t.type === 'bottle') this.releaseBottle();
             else if (ghost) {
               ghost.destroy(); ghost = null;
-              const dx = Phaser.Math.Clamp(p.x, 150, 1130);
-              const dy = Phaser.Math.Clamp(p.y, 380, 560);
+              const dx = Phaser.Math.Clamp(p.worldX, 150, 1130);
+              const dy = Phaser.Math.Clamp(p.worldY, 380, 560);
               if (t.type === 'food') this.spawnFood(t.key, t.kind, dx, dy);
               if (t.type === 'ball') this.spawnBall(dx, Math.min(dy, 480));
             }
@@ -968,9 +969,8 @@
               else if (t.type === 'ball') this.spawnBall(rx, 240);
               else if (t.type === 'rope') this.activateRopeAt(rx, ry);
               else if (t.type === 'bottle') {
-                // El biberón se sostiene en la mano (arrastrar hacia un dino)
-                sfxDrink();
-                this.milkEmitter.emitParticleAt(t.x, 585, 5);
+                // Al tocarlo saca el biberón arrastrable al centro para sujetarlo cerca de un bebé
+                this.activateBottleAt(640, 440, true);
               }
               else if (t.type === 'sponge') {
                 sfxBubble();
@@ -1047,18 +1047,25 @@
         if (this.ropeToy) { this.ropeToy.destroy(); this.ropeToy = null; }
       }
 
-      activateBottleAt(x, y) {
+      activateBottleAt(x, y, stayDraggable = false) {
         if (this.heldBottle) this.heldBottle.destroy();
-        this.heldBottle = this.add.image(x, y, 'obj_biberon').setScale(0.56).setAngle(-42).setDepth(54);
+        this.heldBottle = this.add.image(x, y, 'obj_biberon').setScale(0.58).setAngle(-42).setDepth(54);
+        this.heldBottle.isBeingHeld = !stayDraggable;
+        if (stayDraggable) {
+          this.heldBottle.setInteractive({ useHandCursor: true, draggable: true });
+          this.heldBottle.on('dragstart', () => { this.heldBottle.isBeingHeld = true; });
+          this.heldBottle.on('drag', (p, dx, dy) => this.moveBottle(dx, dy));
+          this.heldBottle.on('dragend', () => { this.heldBottle.isBeingHeld = false; this.stopAllBottleDrinking(); });
+        }
       }
 
       moveBottle(x, y) {
         if (!this.heldBottle) return;
-        this.heldBottle.setPosition(x, y);
+        this.heldBottle.isBeingHeld = true;
+        this.heldBottle.setPosition(Phaser.Math.Clamp(x, 80, 1200), Phaser.Math.Clamp(y, 120, 575));
       }
 
-      releaseBottle() {
-        if (this.heldBottle) { this.heldBottle.destroy(); this.heldBottle = null; }
+      stopAllBottleDrinking() {
         this.dinos.forEach((d) => {
           const st = d.dinoState;
           if (st.drinkingHeldBottle) {
@@ -1069,6 +1076,11 @@
             sfxChirp(st.pitch);
           }
         });
+      }
+
+      releaseBottle() {
+        if (this.heldBottle) { this.heldBottle.destroy(); this.heldBottle = null; }
+        this.stopAllBottleDrinking();
       }
 
       activateSpongeAt(x, y) {
@@ -1093,9 +1105,8 @@
         const st = dino.dinoState;
         st.mudSpots.forEach((spot, idx) => {
           const thresh = idx * 0.16;
-          const localAlpha = Phaser.Math.Clamp((st.mud - thresh) / 0.22, 0, 0.94);
+          const localAlpha = Phaser.Math.Clamp((st.mud - thresh) / 0.20, 0, 0.95);
           spot.setAlpha(localAlpha);
-          spot.setStrokeStyle(2, 0x3B1D0B, localAlpha * 0.7);
         });
       }
 
@@ -1129,8 +1140,8 @@
         // Mamá cierra los ojos suavemente de noche y los abre de día
         if (this.mamaOpenEye) this.mamaOpenEye.setVisible(!toNight);
 
-        this.tweens.add({ targets: [this.starsGroup, this.moon, this.moonHalo], alpha: toNight ? 1 : 0, duration: 1700 });
-        this.tweens.add({ targets: this.nightTint, fillAlpha: toNight ? 0.42 : 0, duration: 1700 });
+        this.tweens.add({ targets: [this.starsGroup, this.moon, this.moonHalo], alpha: toNight ? 1 : 0, duration: 1500 });
+        this.tweens.add({ targets: this.nightTint, alpha: toNight ? 0.48 : 0, duration: 1500 });
 
         if (toNight) {
           this.sunMotes.stop();
@@ -1270,7 +1281,7 @@
         if (!this.isNight && this.dinos.length >= 2) {
           this.playInteractionTimer -= dt;
           if (this.playInteractionTimer <= 0) {
-            this.playInteractionTimer = Phaser.Math.FloatBetween(11, 17);
+            this.playInteractionTimer = Phaser.Math.FloatBetween(6.5, 10.5);
             const free = this.dinos.filter((dd) => {
               const s = dd.dinoState;
               return !s.sleeping && !s.held && !s.carriedByMama && !s.eatingMode && !s.drinkingHeldBottle && !s.rollingInMud && s.playingTimer <= 0;
@@ -1309,9 +1320,9 @@
           }
 
           // BIBERÓN SOSTENIDO CON EL RATÓN/DEDO: bebe activamente mientras lo sujetas cerca!
-          if (this.heldBottle && this.heldBottle.active) {
+          if (this.heldBottle && this.heldBottle.active && this.heldBottle.isBeingHeld) {
             const distB = Phaser.Math.Distance.Between(d.x, d.y, this.heldBottle.x, this.heldBottle.y);
-            if (distB < 120) {
+            if (distB < 155) {
               if (!st.drinkingHeldBottle) {
                 st.drinkingHeldBottle = true;
                 st.rollingInMud = false;
