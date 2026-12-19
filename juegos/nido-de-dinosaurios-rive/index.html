@@ -173,6 +173,19 @@
         this.load.image('obj_pelota', 'assets/obj_pelota.png');
         this.load.image('obj_mordedor', 'assets/obj_mordedor.png');
         this.load.image('obj_esponja', 'assets/obj_esponja.png');
+        // Piezas reales pintadas en gouache para el esqueleto 2D
+        this.load.image('part_mama_body', 'assets/part_mama_body.png');
+        this.load.image('part_mama_head', 'assets/part_mama_head.png');
+        this.load.image('part_baby_tail', 'assets/part_baby_tail.png');
+        this.load.image('part_baby_torso', 'assets/part_baby_torso.png');
+        this.load.image('part_baby_head', 'assets/part_baby_head.png');
+        this.load.image('part_baby_leg_bn', 'assets/part_baby_leg_bn.png');
+        this.load.image('part_baby_leg_bf', 'assets/part_baby_leg_bf.png');
+        this.load.image('part_baby_leg_fn', 'assets/part_baby_leg_fn.png');
+        this.load.image('part_baby_leg_ff', 'assets/part_baby_leg_ff.png');
+        this.load.image('dino_eat', 'assets/dino_eat.png');
+        this.load.image('dino_drink', 'assets/dino_drink.png');
+        this.load.image('dino_sleep', 'assets/dino_sleep.png');
       }
 
       create() {
@@ -305,92 +318,42 @@
       }
 
       // -----------------------------------------------------------------------
-      // MAMÁ MAIASAURA — ESQUELETO 2D ARTICULADO (Torso -> Cuello -> Cabeza -> Mandíbula)
+      // MAMÁ MAIASAURA — PIEZAS REALES PINTADAS EN GOUACHE SOBRE ESQUELETO 2D
       // -----------------------------------------------------------------------
       createMamaSkeletalRig() {
-        const mx = 258, my = 328;
+        const mx = 278, my = 312;
         this.mamaRoot = this.add.container(mx, my).setDepth(8);
 
-        const shadow = this.add.ellipse(0, 52, 240, 58, 0x2B1810, 0.30);
-
-        // Cola descansando (hueso propio que se mece)
-        const tailBone = this.add.container(-95, 22);
-        const tailG = this.add.graphics();
-        tailG.fillStyle(0xB8764A, 1); tailG.lineStyle(3.5, 0x3B2316, 1);
-        tailG.beginPath();
-        tailG.moveTo(15, -18); tailG.lineTo(-78, 18); tailG.lineTo(12, 22); tailG.closePath();
-        tailG.fillPath(); tailG.strokePath();
-        tailBone.add(tailG);
-
-        // Torso cálido con rayas crema y patas recogidas
         const torsoBone = this.add.container(0, 0);
-        const torsoG = this.add.graphics();
-        torsoG.fillStyle(0xD69666, 1); torsoG.lineStyle(4, 0x3B2316, 1);
-        torsoG.fillEllipse(-12, 8, 210, 118); torsoG.strokeEllipse(-12, 8, 210, 118);
-        // Rayitas crema
-        torsoG.lineStyle(7, 0xFFF2D9, 0.58);
-        [-58, -32, -6, 20].forEach((rx) => torsoG.lineBetween(rx, -44, rx + 8, 4));
-        // Patas delanteras y traseras recogidas con uñas suaves
-        torsoG.fillStyle(0xC68253, 1); torsoG.lineStyle(3.5, 0x3B2316, 1);
-        torsoG.fillEllipse(-48, 44, 78, 34); torsoG.strokeEllipse(-48, 44, 78, 34);
-        torsoG.fillEllipse(42, 46, 72, 30); torsoG.strokeEllipse(42, 46, 72, 30);
-        torsoBone.add(torsoG);
+        const bodyImg = this.add.image(0, 0, 'part_mama_body').setScale(0.72);
+        torsoBone.add(bodyImg);
 
-        // HUESO DEL CUELLO (pivota desde el hombro x=68, y=-10)
-        const neckBone = this.add.container(68, -10);
-        const neckG = this.add.graphics();
-        neckG.fillStyle(0xDCA072, 1); neckG.lineStyle(3.8, 0x3B2316, 1);
-        neckG.fillRoundedRect(-24, -92, 54, 108, 24);
-        neckG.strokeRoundedRect(-24, -92, 54, 108, 24);
-        // Pecho clarito
-        neckG.fillStyle(0xF6DEC2, 0.7);
-        neckG.fillRoundedRect(4, -76, 20, 80, 10);
-        neckBone.add(neckG);
+        // Hueso del cuello/cabeza real pintada en gouache (pivota desde la base del cuello)
+        const neckBone = this.add.container(92, -32);
+        const headBone = this.add.container(0, 0);
+        const headImg = this.add.image(6, -34, 'part_mama_head').setScale(0.72);
 
-        // HUESO DE LA CABEZA (hijo del cuello, pivota en x=6, y=-86)
-        const headBone = this.add.container(6, -86);
-
-        // HUESO DE LA MANDÍBULA INFERIOR (se abre de verdad al coger al bebé!)
-        const jawBone = this.add.container(8, 12);
-        const jawG = this.add.graphics();
-        jawG.fillStyle(0xD08F60, 1); jawG.lineStyle(3.5, 0x3B2316, 1);
-        jawG.fillRoundedRect(-6, -6, 62, 22, 10);
-        jawG.strokeRoundedRect(-6, -6, 62, 22, 10);
-        jawBone.add(jawG);
-
-        // Cráneo y hocico superior
-        const skullG = this.add.graphics();
-        skullG.fillStyle(0xE3A97B, 1); skullG.lineStyle(3.8, 0x3B2316, 1);
-        skullG.fillEllipse(18, -6, 98, 54); skullG.strokeEllipse(18, -6, 98, 54);
-        // Cresta suave de Maiasaura
-        skullG.fillEllipse(-4, -28, 36, 18); skullG.strokeEllipse(-4, -28, 36, 18);
-        // Mancha roja característica del ojo
-        skullG.fillStyle(0xDC4C3E, 0.92);
-        skullG.fillEllipse(12, -12, 34, 22);
-        // Fosa nasal
-        skullG.fillStyle(0x3B2316, 1);
-        skullG.fillCircle(52, -6, 3.2);
-
-        // Ojo abierto de día (con pupila y brillo) y párpado cerrado de noche
-        const eyeOpen = this.add.container(12, -12);
+        // Ojo abierto de día sobre la mancha roja real de la cabeza pintada
+        const eyeOpen = this.add.container(18, -42);
         eyeOpen.add([
-          this.add.ellipse(0, 0, 20, 16, 0xFFFDF7, 1).setStrokeStyle(2.2, 0x3B2316, 1),
-          this.add.circle(2.5, 0, 6.2, 0x5C3317, 1),
-          this.add.circle(3, 0, 3.5, 0x1A0F0A, 1),
-          this.add.circle(5, -2.5, 2, 0xFFFFFF, 1),
+          this.add.ellipse(0, 0, 26, 18, 0xC85A44, 1),
+          this.add.ellipse(0, 0, 20, 15, 0xFFFDF7, 1).setStrokeStyle(2, 0x3B2316, 1),
+          this.add.circle(2, 0, 6, 0x5C3317, 1),
+          this.add.circle(2.5, 0, 3.4, 0x1A0F0A, 1),
+          this.add.circle(4.2, -2.5, 2, 0xFFFFFF, 1),
         ]);
-        const eyeClosed = this.add.graphics().setVisible(false);
-        eyeClosed.lineStyle(3.5, 0x3B2316, 1);
-        eyeClosed.beginPath(); eyeClosed.arc(12, -10, 9, 0.2, Math.PI - 0.2, false); eyeClosed.strokePath();
+        const eyeClosed = this.add.graphics().setVisible(false); // Al ocultarse eyeOpen se ve el ojo cerrado pintado original!
 
-        headBone.add([jawBone, skullG, eyeOpen, eyeClosed]);
+        const jawBone = this.add.container(0, 0); // Pivote auxiliar compatible con la secuencia
+        const tailBone = this.add.container(0, 0);
+
+        headBone.add([headImg, eyeOpen, eyeClosed, jawBone]);
         neckBone.add(headBone);
 
-        this.mamaRoot.add([shadow, tailBone, torsoBone, neckBone]);
+        this.mamaRoot.add([tailBone, torsoBone, neckBone]);
         this.mamaRig = { root: this.mamaRoot, torsoBone, tailBone, neckBone, headBone, jawBone, eyeOpen, eyeClosed };
 
-        // Hit area interactiva sobre Mamá
-        this.mamaRoot.setSize(260, 220);
+        this.mamaRoot.setSize(320, 240);
         this.mamaRoot.setInteractive({ useHandCursor: true });
 
         // Parpadeo natural de día
@@ -398,9 +361,9 @@
           delay: 3400, loop: true,
           callback: () => {
             if (this.isNight) return;
-            eyeOpen.setVisible(false); eyeClosed.setVisible(true);
+            eyeOpen.setVisible(false);
             this.time.delayedCall(150, () => {
-              if (!this.isNight) { eyeClosed.setVisible(false); eyeOpen.setVisible(true); }
+              if (!this.isNight) eyeOpen.setVisible(true);
             });
           }
         });
@@ -408,7 +371,7 @@
         this.mamaRoot.on('pointerdown', () => {
           if (this.mamaBusy) return;
           sfxMamaPurr();
-          this.heartEmitter.emitParticleAt(this.mamaRoot.x + 85, this.mamaRoot.y - 105, 6);
+          this.heartEmitter.emitParticleAt(this.mamaRoot.x + 85, this.mamaRoot.y - 95, 6);
 
           const nearBaby = this.dinos.find((d) => {
             const s = d.dinoState;
@@ -419,10 +382,8 @@
           if (nearBaby) {
             this.mamaCarryBabyToNest(nearBaby);
           } else {
-            // Saludo cariñoso articulado: dobla el cuello, asiente y abre un poco la boca
             this.tweens.add({ targets: neckBone, angle: 16, duration: 280, yoyo: true, ease: 'Sine.easeInOut' });
             this.tweens.add({ targets: headBone, angle: -10, duration: 280, yoyo: true, ease: 'Sine.easeInOut' });
-            this.tweens.add({ targets: jawBone, angle: 18, duration: 240, yoyo: true, ease: 'Sine.easeInOut' });
           }
         });
       }
@@ -580,121 +541,81 @@
       }
 
       // -----------------------------------------------------------------------
-      // BEBÉ MAIASAURA — RIG ESQUELÉTICO 2D COMPLETO (4 PATAS + COLA 2 TRAMOS + CUELLO + MANDÍBULA!)
+      // BEBÉ MAIASAURA — PIEZAS REALES PINTADAS EN GOUACHE SOBRE ESQUELETO 2D (4 PATAS!)
       // -----------------------------------------------------------------------
       spawnBabySkeletalRig(x, y, pal, index) {
         const root = this.add.container(x, y).setDepth(18);
         const pitch = 0.90 + (index % 5) * 0.08;
-        const shadow = this.add.ellipse(0, 34, 86, 20, 0x2B1810, 0.28);
+        const tintHex = [0xFFFFFF, 0xFFEAD4, 0xFDE6C4, 0xFFDCC4, 0xFFF4E0][index % 5];
+        const sc = 0.50;
 
-        // Pelvis / cuerpo principal (pivote de rebote y respiración)
+        const shadow = this.add.ellipse(0, 38, 92, 22, 0x2B1810, 0.28);
         const pelvis = this.add.container(0, 0);
 
-        // Helper para dibujar una pata articulada (muslo + piececito)
-        const makeLeg = (lx, ly, color) => {
-          const leg = this.add.container(lx, ly);
-          const lg = this.add.graphics();
-          lg.fillStyle(color, 1); lg.lineStyle(3, 0x3B2316, 1);
-          lg.fillRoundedRect(-7, -2, 14, 28, 7); lg.strokeRoundedRect(-7, -2, 14, 28, 7);
-          lg.fillEllipse(2, 25, 16, 9); lg.strokeEllipse(2, 25, 16, 9);
-          leg.add(lg);
-          return leg;
-        };
+        // Pose especial ilustrada (para comer, beber y dormir acurrucado)
+        const poseSprite = this.add.image(0, 0, 'dino_eat').setScale(0.48).setTint(tintHex).setVisible(false);
 
-        // 2 patas del lado lejano (detrás del torso)
-        const legBackFar = makeLeg(-18, 10, pal.dark);
-        const legFrontFar = makeLeg(18, 10, pal.dark);
+        // Rig de piezas pintadas en gouache (activo al caminar, jugar, rodar y saludar!)
+        const rigGroup = this.add.container(0, 0);
 
-        // COLA DE 2 TRAMOS ARTICULADOS (base -> punta, onda fluida 60fps!)
-        const tailBase = this.add.container(-28, 2);
-        const tbG = this.add.graphics();
-        tbG.fillStyle(pal.main, 1); tbG.lineStyle(3, 0x3B2316, 1);
-        tbG.beginPath(); tbG.moveTo(4, -10); tbG.lineTo(-28, -5); tbG.lineTo(-28, 7); tbG.lineTo(4, 12); tbG.closePath();
-        tbG.fillPath(); tbG.strokePath();
-        tailBase.add(tbG);
+        // 2 patas traseras/delanteras del lado lejano
+        const legBackFar = this.add.container(-4, 16);
+        legBackFar.add(this.add.image(0, 12, 'part_baby_leg_bf').setScale(sc).setTint(tintHex));
 
-        const tailTip = this.add.container(-26, 1);
-        const ttG = this.add.graphics();
-        ttG.fillStyle(pal.main, 1); ttG.lineStyle(3, 0x3B2316, 1);
-        ttG.beginPath(); ttG.moveTo(2, -6); ttG.lineTo(-26, -1); ttG.lineTo(2, 6); ttG.closePath();
-        ttG.fillPath(); ttG.strokePath();
-        tailTip.add(ttG);
+        const legFrontFar = this.add.container(28, 12);
+        legFrontFar.add(this.add.image(6, 12, 'part_baby_leg_ff').setScale(sc).setTint(tintHex));
+
+        // Cola pintada articulada (pivota desde la base)
+        const tailBase = this.add.container(-32, -2);
+        tailBase.add(this.add.image(-18, -4, 'part_baby_tail').setScale(sc).setTint(tintHex));
+        const tailTip = this.add.container(0, 0);
         tailBase.add(tailTip);
 
-        // Torso con barriguita crema y rayas de Maiasaura
-        const torsoG = this.add.graphics();
-        torsoG.fillStyle(pal.main, 1); torsoG.lineStyle(3.2, 0x3B2316, 1);
-        torsoG.fillEllipse(0, 2, 68, 40); torsoG.strokeEllipse(0, 2, 68, 40);
-        torsoG.fillStyle(pal.belly, 0.85);
-        torsoG.fillEllipse(2, 13, 46, 15);
-        torsoG.lineStyle(4.5, 0xFFF3DB, 0.72);
-        [-16, -4, 8].forEach((rx) => torsoG.lineBetween(rx, -16, rx + 3, 2));
+        // Torso pintado con rayitas crema
+        const torsoImg = this.add.image(0, 2, 'part_baby_torso').setScale(sc).setTint(tintHex);
 
-        // 2 patas del lado cercano (delante del torso — 4 PATAS REALES!)
-        const legBackNear = makeLeg(-12, 12, pal.main);
-        const legFrontNear = makeLeg(12, 12, pal.main);
+        // 2 patas del lado cercano (4 patas reales pintadas!)
+        const legBackNear = this.add.container(-26, 10);
+        legBackNear.add(this.add.image(-2, 16, 'part_baby_leg_bn').setScale(sc).setTint(tintHex));
 
-        // CUELLO ARTICULADO -> CABEZA -> MANDÍBULA
-        const neckBone = this.add.container(24, -6);
-        const nkG = this.add.graphics();
-        nkG.fillStyle(pal.main, 1); nkG.lineStyle(3, 0x3B2316, 1);
-        nkG.fillRoundedRect(-8, -24, 20, 30, 9); nkG.strokeRoundedRect(-8, -24, 20, 30, 9);
-        neckBone.add(nkG);
+        const legFrontNear = this.add.container(12, 12);
+        legFrontNear.add(this.add.image(2, 16, 'part_baby_leg_fn').setScale(sc).setTint(tintHex));
 
-        const headBone = this.add.container(4, -22);
-        // Mandíbula articulada
-        const jawBone = this.add.container(6, 5);
-        const jG = this.add.graphics();
-        jG.fillStyle(pal.dark, 1); jG.lineStyle(2.8, 0x3B2316, 1);
-        jG.fillRoundedRect(-4, -3, 24, 11, 5); jG.strokeRoundedRect(-4, -3, 24, 11, 5);
-        jawBone.add(jG);
-
-        const hG = this.add.graphics();
-        hG.fillStyle(pal.main, 1); hG.lineStyle(3.2, 0x3B2316, 1);
-        hG.fillEllipse(8, -2, 46, 28); hG.strokeEllipse(8, -2, 46, 28);
-        // Mancha roja característica del ojo
-        hG.fillStyle(0xE63946, 0.92);
-        hG.fillEllipse(6, -6, 17, 11);
-
-        const eyeOpen = this.add.container(7, -6);
-        eyeOpen.add([
-          this.add.circle(0, 0, 5.5, 0xFFFDF7, 1).setStrokeStyle(1.8, 0x2B1810, 1),
-          this.add.circle(1.5, 0, 3, 0x1A0F0A, 1),
-          this.add.circle(2.5, -1.5, 1.3, 0xFFFFFF, 1),
-        ]);
+        // Cuello + Cabeza pintada articulada
+        const neckBone = this.add.container(24, -12);
+        const headBone = this.add.container(0, 0);
+        const headImg = this.add.image(16, -12, 'part_baby_head').setScale(sc).setTint(tintHex);
+        const jawBone = this.add.container(0, 0);
+        const eyeOpen = this.add.container(0, 0);
         const eyeHappy = this.add.graphics().setVisible(false);
-        eyeHappy.lineStyle(2.8, 0x2B1810, 1);
-        eyeHappy.beginPath(); eyeHappy.arc(7, -4, 5, Math.PI, 0, false); eyeHappy.strokePath();
-
         const eyeClosed = this.add.graphics().setVisible(false);
-        eyeClosed.lineStyle(2.8, 0x2B1810, 1);
-        eyeClosed.lineBetween(2, -6, 12, -6);
-
-        headBone.add([jawBone, hG, eyeOpen, eyeHappy, eyeClosed]);
+        headBone.add([headImg, jawBone, eyeOpen, eyeHappy, eyeClosed]);
         neckBone.add(headBone);
 
-        // 5 manchas de barro con fillAlpha=1 (controladas con setAlpha)
+        rigGroup.add([legBackFar, legFrontFar, tailBase, torsoImg, legBackNear, legFrontNear, neckBone]);
+
+        // 5 manchas de barro visibles (fillAlpha=1, controladas con setAlpha)
         const mudSpots = [
-          this.add.ellipse(-18, 12, 26, 16, 0x542D14, 1).setAlpha(0),
-          this.add.ellipse(8, 16, 24, 15, 0x45220D, 1).setAlpha(0),
-          this.add.ellipse(18, -2, 20, 14, 0x63361A, 1).setAlpha(0),
-          this.add.ellipse(-4, -2, 24, 15, 0x542D14, 1).setAlpha(0),
-          this.add.ellipse(-28, 4, 20, 13, 0x45220D, 1).setAlpha(0),
+          this.add.ellipse(-18, 14, 28, 18, 0x542D14, 1).setAlpha(0),
+          this.add.ellipse(8, 18, 26, 16, 0x45220D, 1).setAlpha(0),
+          this.add.ellipse(20, 0, 22, 14, 0x63361A, 1).setAlpha(0),
+          this.add.ellipse(-4, 0, 26, 16, 0x542D14, 1).setAlpha(0),
+          this.add.ellipse(-28, 6, 22, 14, 0x45220D, 1).setAlpha(0),
         ];
 
-        const zzzText = this.add.text(32, -52, '💤', { fontSize: '24px' }).setVisible(false);
+        const zzzText = this.add.text(32, -54, '💤', { fontSize: '24px' }).setVisible(false);
 
-        pelvis.add([legBackFar, legFrontFar, tailBase, torsoG, legBackNear, legFrontNear, neckBone, ...mudSpots]);
+        pelvis.add([rigGroup, poseSprite, ...mudSpots]);
         root.add([shadow, pelvis, zzzText]);
 
         root.dinoState = {
-          pelvis, tailBase, tailTip, legBackFar, legFrontFar, legBackNear, legFrontNear,
+          pelvis, rigGroup, poseSprite, tailBase, tailTip, legBackFar, legFrontFar, legBackNear, legFrontNear,
           neckBone, headBone, jawBone, eyeOpen, eyeHappy, eyeClosed, mudSpots, zzzText,
           targetX: Phaser.Math.Between(300, 820),
           targetY: Phaser.Math.Between(445, 550),
           walkPhase: Math.random() * 6,
           mud: 0,
-          mudCooldown: 18, // Evita que vayan seguido al charco!
+          mudCooldown: 18,
           sleeping: false,
           held: false,
           carriedByMama: false,
@@ -778,12 +699,24 @@
         st.eyeOpen.setVisible(false); st.eyeClosed.setVisible(false); st.eyeHappy.setVisible(true);
       }
 
+      setBabyPoseMode(dino, poseKey) {
+        const st = dino.dinoState;
+        if (!poseKey) {
+          st.rigGroup.setVisible(true);
+          st.poseSprite.setVisible(false);
+        } else {
+          st.rigGroup.setVisible(false);
+          st.poseSprite.setTexture(poseKey).setVisible(true);
+        }
+      }
+
       startEating(dino, foodObj) {
         const st = dino.dinoState;
         st.eatingMode = foodObj.foodKind;
         st.eatingTimer = foodObj.foodKind === 'carne' ? 2.6 : 2.3;
         st.eatingProp = foodObj;
         this.foods = this.foods.filter((x) => x !== foodObj);
+        this.setBabyPoseMode(dino, 'dino_eat');
         foodObj.setDepth(dino.depth + 1);
         foodObj.setPosition(dino.x + 44 * st.facing, dino.y + 8).setScale(0.50);
         if (st.eatingMode === 'carne') sfxChomp();
@@ -795,13 +728,15 @@
         if (st.eatingProp && st.eatingProp.active) st.eatingProp.destroy();
         st.eatingProp = null; st.eatingMode = null; st.eatingTimer = 0;
         st.jawBone.angle = 0; st.neckBone.angle = 0; st.headBone.angle = 0;
+        st.pelvis.angle = 0;
+        if (!st.sleeping) this.setBabyPoseMode(dino, null);
       }
 
       putDinoToSleep(dino) {
         const st = dino.dinoState;
         this.stopEating(dino);
         st.sleeping = true; st.bitingRope = false;
-        st.eyeOpen.setVisible(false); st.eyeHappy.setVisible(false); st.eyeClosed.setVisible(true);
+        this.setBabyPoseMode(dino, 'dino_sleep');
         st.zzzText.setVisible(true);
         sfxSleep();
         this.tweens.add({
@@ -815,7 +750,7 @@
       wakeDino(dino) {
         const st = dino.dinoState;
         st.sleeping = false;
-        st.eyeClosed.setVisible(false); st.eyeOpen.setVisible(true);
+        this.setBabyPoseMode(dino, null);
         st.zzzText.setVisible(false);
         st.pelvis.y = 0; st.neckBone.angle = 0; st.headBone.angle = 0;
         st.targetX = Phaser.Math.Between(280, 840);
@@ -968,8 +903,8 @@
           const st = d.dinoState;
           if (st.drinkingHeldBottle) {
             st.drinkingHeldBottle = false;
-            st.neckBone.angle = 0; st.headBone.angle = 0; st.jawBone.angle = 0;
-            this.setBabyHappy(d, 1.4);
+            st.pelvis.angle = 0;
+            if (!st.sleeping) this.setBabyPoseMode(d, null);
             this.heartEmitter.emitParticleAt(d.x, d.y - 40, 4);
             sfxChirp(st.pitch);
           }
@@ -1170,16 +1105,18 @@
             continue;
           }
 
-          // BIBERÓN SOSTENIDO CON EL DEDO/RATÓN
+          // BIBERÓN SOSTENIDO CON EL DEDO/RATÓN (usa pose gouache bebiendo!)
           if (this.heldBottle && this.heldBottle.active && this.heldBottle.isBeingHeld) {
             const distB = Phaser.Math.Distance.Between(d.x, d.y, this.heldBottle.x, this.heldBottle.y);
             if (distB < 155) {
-              if (!st.drinkingHeldBottle) { st.drinkingHeldBottle = true; st.rollingInMud = false; st.playingTimer = 0; sfxDrink(); }
+              if (!st.drinkingHeldBottle) {
+                st.drinkingHeldBottle = true; st.rollingInMud = false; st.playingTimer = 0;
+                this.setBabyPoseMode(d, 'dino_drink');
+                sfxDrink();
+              }
               st.facing = this.heldBottle.x >= d.x ? 1 : -1;
               d.scaleX = st.facing;
-              st.neckBone.angle = -26 + Math.sin(time * 0.012) * 5;
-              st.headBone.angle = -18;
-              st.jawBone.angle = 10 + Math.abs(Math.sin(time * 0.016)) * 16;
+              st.pelvis.angle = -5 + Math.sin(time * 0.013) * 6;
               st.drinkSoundCd -= dt;
               if (st.drinkSoundCd <= 0) {
                 st.drinkSoundCd = 0.65; sfxDrink();
@@ -1189,7 +1126,8 @@
               continue;
             } else if (st.drinkingHeldBottle) {
               st.drinkingHeldBottle = false;
-              st.neckBone.angle = 0; st.headBone.angle = 0; st.jawBone.angle = 0;
+              st.pelvis.angle = 0;
+              this.setBabyPoseMode(d, null);
             }
           }
 
